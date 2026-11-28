@@ -42,7 +42,9 @@ The atlas covers the 27 EU member states. Country membership and source coverage
 
 English message IDs index the UTF-8 dictionaries in `strings-<locale>.json`. Each interface element, hint and guide chapter references a key. Android and the journal use the phone or Android per-app language, with an English fallback per missing message. Czech and English have authored text. Additional languages use offline-generated translation drafts with curated navigation labels in major languages. Technical, legal and fish names have separate sources. User input and the source law are never sent to a translation service.
 
-The 24 official EU languages, including English, are available in the app and in Android language settings. All 24 dictionaries must contain every message ID, guide step and field hint. Check placeholders, units and meaning when editing. Run `python3 scripts/index-translations.py --check --coverage` to verify the dictionaries and Android registry.
+The 24 official EU languages, including English, are available in the app and in Android language settings. All 24 dictionaries must contain every message ID, guide step and field hint; only unreviewed dictionaries may omit the legal messages described below. Check placeholders, units and meaning when editing. Run `python3 scripts/index-translations.py --check --coverage` to verify the dictionaries and Android registry.
+
+`translation-status.json` records the review state. A native speaker has checked the languages under `reviewed`; the language picker and Settings label every other packaged language as machine translation. Consent, legal acknowledgements and the terms and privacy documents always come from one legal language under `legal.languages` (Czech or English today). An unreviewed interface therefore shows them in English with a short note, and its dictionary may omit the IDs under `legal.messages`. A legal language must be reviewed, ship `terms-`, `privacy-` and `optional-profile-<code>.txt` and contain every legal message. The validator checks all of this.
 
 ## Community tips and ratings
 

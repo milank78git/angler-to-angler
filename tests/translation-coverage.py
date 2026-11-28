@@ -61,6 +61,44 @@ class LocaleRegistryTest(unittest.TestCase):
             self.validate()
 
 
+class ReviewStatusTest(unittest.TestCase):
+    english = {"sync.consent": "Save trips privately to your account.", "common.ok": "OK"}
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.assets = Path(directory.name)
+        self.enterContext(patch.multiple(translations, ASSETS=self.assets))
+        for code in ("cs", "en"):
+            for document in translations.LEGAL_DOCUMENTS:
+                (self.assets / f"{document}-{code}.txt").write_text("Text")
+
+    def status(self, reviewed=("cs", "en"), languages=("cs", "en"), messages=("sync.consent",)):
+        (self.assets / "translation-status.json").write_text(json.dumps(
+            {"reviewed": list(reviewed), "legal": {"languages": list(languages), "messages": list(messages)}}))
+        return translations.review_status(self.english, ["cs", "de", "en"])
+
+    def test_valid_registry_returns_legal_languages_and_messages(self):
+        self.assertEqual(self.status(), ({"cs", "en"}, {"sync.consent"}))
+
+    def test_unreviewed_legal_language_fails(self):
+        with self.assertRaisesRegex(ValueError, "legal languages must be reviewed"):
+            self.status(languages=("cs", "de", "en"))
+
+    def test_legal_language_needs_its_documents(self):
+        (self.assets / "privacy-cs.txt").unlink()
+        with self.assertRaisesRegex(ValueError, "Legal language cs lacks privacy-cs.txt"):
+            self.status()
+
+    def test_unknown_legal_message_fails(self):
+        with self.assertRaisesRegex(ValueError, "unknown legal messages.*retention.policy"):
+            self.status(messages=("retention.policy",))
+
+    def test_review_of_an_unpackaged_language_fails(self):
+        with self.assertRaisesRegex(ValueError, "reviewed must list packaged languages"):
+            self.status(reviewed=("cs", "en", "br"))
+
+
 class GuideContentTest(unittest.TestCase):
     steps = {"atlas.help"}
     titles = {"help-topics.waters.title"}
