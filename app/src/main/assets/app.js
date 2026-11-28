@@ -5,6 +5,7 @@ import { anglerDetails, bindLicenseNotice } from './angler-details.js';
 import { parkingEditor } from './parking-editor.js';
 import { journalStatistics } from './journal-statistics.js';
 import { createWaterDirectory, waterDistances } from './water-directory.js';
+import { dismissWaterPicker } from './water-picker.js';
 import { fishCatalogue, fishDetail, setFishingRules } from './fish-catalogue.js';
 import { openGuide, closeGuide, attachHints } from './guide.js';
 import { contentLanguage } from './i18n.js';
@@ -71,6 +72,7 @@ const nav = new Navigation(
       destructive: true,
     }),
   () => window.scrollY,
+  dismissWaterPicker,
 );
 
 /** Forward native navigation and device events to the current screen. */

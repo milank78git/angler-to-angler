@@ -936,7 +936,7 @@
  "field-hints.water-country": "The country ye choose applies tae search results, favourites an nearby watters.",
  "field-hints.water-name": "Name the watter for this private trip. Yer ain name disna go intae the watter atlas.",
  "field-hints.water-parking": "Shaw watters wi a catalogue or shared parkin place on the list or map. Open a watter tae choose a cair park an get directions.",
- "field-hints.water-search": "Search the offline atlas by name or number. Tap a suggestion, or use whit ye typed as a private watter name for this trip. Clear the search tae bring back yer last choice.",
+ "field-hints.water-search": "Search the offline atlas by name or number. Tap a suggestion, or use whit ye typed as a private watter name for this trip.",
  "fish_catalogue.fishing_licence_required": "Ye need a fishin licence",
  "fish_catalogue.no_retention": "The fish maun gang back",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Ootwith the dates this rule is valid. Check the current regulation.",

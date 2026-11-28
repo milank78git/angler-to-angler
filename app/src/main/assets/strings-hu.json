@@ -937,7 +937,7 @@
  "field-hints.water-country": "A kiválasztott ország a keresési eredményekre, a kedvencekre és a közeli vizekre vonatkozik.",
  "field-hints.water-name": "Nevezze meg a vizet erre a privát kirándulásra. Az egyéni név a vízatlason kívül marad.",
  "field-hints.water-parking": "Mutasd a katalógussal vagy közös parkolóhellyel rendelkező vizeket a listában vagy a térképen. Nyissa meg a víz, hogy válasszon egy parkoló és indítsa el a navigációt.",
- "field-hints.water-search": "Keresés az offline atlaszban név vagy szám szerint. Koppintson egy javaslatra, vagy használja a szöveget privát víznévként ehhez az úthoz. A keresés törlése visszaállítja az utolsó választást.",
+ "field-hints.water-search": "Keresés az offline atlaszban név vagy szám szerint. Koppintson egy javaslatra, vagy használja a szöveget privát víznévként ehhez az úthoz.",
  "fish_catalogue.fishing_licence_required": "Horgász engedély szükséges",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Az érvényességi időszakon kívül. Ellenőrizze a jelenlegi szabályozást.",
  "fish_catalogue.rules_for_all_species_on_the_listed": "A felsorolt vizeken élő valamennyi fajra vonatkozó szabályok",

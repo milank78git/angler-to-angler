@@ -941,7 +941,7 @@
  "field-hints.water-country": "Izvēlētā valsts attiecas uz meklēšanas rezultātiem, favorītiem un tuvējiem ūdeņiem.",
  "field-hints.water-name": "Nosauciet ūdeni šim privātajam braucienam. Pielāgots nosaukums paliek ārpus ūdens atlasa.",
  "field-hints.water-parking": "Rādīt ūdeņus ar katalogu vai koplietošanas stāvvietu sarakstā vai kartē. Atveriet ūdeni, lai izvēlētos autostāvvietu un sākt navigāciju.",
- "field-hints.water-search": "Meklēt bezsaistes atlasu pēc nosaukuma vai numura. Pieskarieties ieteikumam vai izmantojiet tekstu kā privātu ūdens nosaukumu šim braucienam. Notīrot meklēšanu, tiek atjaunota pēdējā izvēle.",
+ "field-hints.water-search": "Meklēt bezsaistes atlasu pēc nosaukuma vai numura. Pieskarieties ieteikumam vai izmantojiet tekstu kā privātu ūdens nosaukumu šim braucienam.",
  "fish_catalogue.fishing_licence_required": "Nepieciešama makšķerēšanas licence",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Ārpus derīguma termiņa. Pārbaudiet spēkā esošo regulējumu.",
  "fish_catalogue.rules_for_all_species_on_the_listed": "Noteikumi visām sugām uzskaitītajos ūdeņos",

@@ -915,7 +915,7 @@
  "group_catch.reported": "Le catture sono state segnalate per revisione.",
  "water_reports.withdraw_report": "Rapporto di ritiro",
  "parking.no_score": "Senza un rating",
- "field-hints.water-search": "Cerca l'atlas offline per nome o numero. Tocca un suggerimento o usa il testo come nome d'acqua privato per questo viaggio. Eliminare la ricerca ripristina la tua ultima scelta.",
+ "field-hints.water-search": "Cerca l'atlas offline per nome o numero. Tocca un suggerimento o usa il testo come nome d'acqua privato per questo viaggio.",
  "waters.water_body": "Corpo d'acqua",
  "license.title": "Licenza di pesca",
  "license.permission_info": "I ricordi sono visibili nell'app. Abilita Android notifiche per ricevere una mentre l'app è chiusa.",

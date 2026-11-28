@@ -940,7 +940,7 @@
  "field-hints.water-country": "Vendi i zgjedhur aplikohet tek rezultatet e kërkimit, të preferuarit dhe ujërat pranë.",
  "field-hints.water-name": "Emri i ujit për këtë udhëtim privat. Një emër i personalizuar qëndron jashtë atlasit të ujit.",
  "field-hints.water-parking": "Shfaq ujrat me një katalog ose pikë të përbashkët parkimi në listë apo hartë. Hape një ujë për të zgjedhur një park dhe fillo navigimin.",
- "field-hints.water-search": "Kërko në atlasin jashtë linje sipas emrit ose numrit. Prek një sugjerim, ose përdor tekstin si një emër privat uji për këtë udhëtim. Duke pastruar kërkimin rikthehet zgjedhja juaj e fundit.",
+ "field-hints.water-search": "Kërko në atlasin jashtë linje sipas emrit ose numrit. Prek një sugjerim, ose përdor tekstin si një emër privat uji për këtë udhëtim.",
  "fish_catalogue.fishing_licence_required": "Liçenca e peshkimit është e nevojshme",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Jashtë periudhës së vlefshmërisë. Kontrollo rregullat aktuale.",
  "fish_catalogue.rules_for_all_species_on_the_listed": "Rregullat për të gjitha speciet në ujrat e renditura",

@@ -797,7 +797,7 @@
  "field-hints.water-country": "Buinidh an dùthaich a thagh thu ri toraidhean luirg, annsachdan agus àiteachan iasgaich faisg ort.",
  "field-hints.water-name": "Thoir ainm don àite airson an turais phrìobhaidich seo. Cha tèid an t-ainm agad fhèin a chur san atlas.",
  "field-hints.water-parking": "Seall air an liosta no air a’ mhapa àiteachan le pàirc-chàraichean sa chatalog no a chaidh a cho-roinn. Fosgail àite, tagh pàirc agus tòisich an stiùireadh.",
- "field-hints.water-search": "Lorg san atlas far loidhne le ainm no àireamh. Tagh moladh no cleachd an teacsa mar ainm prìobhaideach airson an turais seo. Falamhaich an lorg gus an roghainn mu dheireadh fhaighinn air ais.",
+ "field-hints.water-search": "Lorg san atlas far loidhne le ainm no àireamh. Tagh moladh no cleachd an teacsa mar ainm prìobhaideach airson an turais seo.",
  "guide.read_related_chapter": "Leugh an caibideil co-cheangailte",
  "catch_picker.scope": "Raon an rannsachaidh",
  "commerce.price": "Prìs ann an creideasan (1 chreideas = 1 CZK)",

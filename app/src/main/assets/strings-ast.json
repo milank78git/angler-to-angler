@@ -866,7 +866,7 @@
  "field-hints.tagline": "Escribe una llínea curtia pa presentate nel to perfil de pescador.",
  "field-hints.trip-search": "Atopa los viaxes aforraos pol nome de l'agua o el so númberu publicáu . Los espacios y acentos son opcionales. Llimpia la busca pa ver tolos viaxes.",
  "field-hints.water-name": "Noma l'agua pa esti viaxe priváu . Un nome personalizáu permanez fora del atles d'agua.",
- "field-hints.water-search": "Busque nel atles fora de llínea per nome o númberu . Toque una suxerencia o use el testu como nome priváu d'agua pa esti viaxe . Llimpiar la busca restaura la so última opción.",
+ "field-hints.water-search": "Busque nel atles fora de llínea per nome o númberu . Toque una suxerencia o use el testu como nome priváu d'agua pa esti viaxe .",
  "fish_catalogue.fishing_licence_required": "Llicencia de pesca riquida",
  "fish_catalogue.no_retention": "Nun se dexa caltener les captures",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Fora del períodu de validez. Compruebe el reglamentu actual.",

@@ -115,7 +115,7 @@ export async function rulesScreen({ view, pack, nav, waterDirectory, hints }) {
   const fixed = contextual && !route.country && site;
   const picker = fixed
     ? selectField('rule-water', t('common.water'), [[site.key, waterOption(site)]], site.key)
-    : waterPicker('rule-water', t('common.water'), t('seasons.choose_water'), { suggestions: true });
+    : waterPicker('rule-water', t('common.water'), t('seasons.choose_water'));
   replaceMarkup(
     screen,
     (contextual ? back(route.country ? t('common.back') : site?.name || t('atlas.title')) : '') +
@@ -173,7 +173,6 @@ export async function rulesScreen({ view, pack, nav, waterDirectory, hints }) {
       },
     );
     by('rule-water').onchange = () => {
-      by('rule-water').focus({ preventScroll: true });
       showWater(selection());
     };
     await showWater(selection());

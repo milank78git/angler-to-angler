@@ -117,7 +117,7 @@ export async function tripForm({ view, nav, pack, waterDirectory }) {
     screen,
     back(t('common.back')) +
       `<div class="page-intro"><div class="title-mark">${icon('notebook-pen')}</div><h1>${t(original ? 'trips.edit' : 'trips.new_trip')}</h1></div>
-  <form id="form" class="entry-form"><section class="surface">${waterPicker('water', t('trips.fishing_water'), t('trips.other_water'), { suggestions: true })}
+  <form id="form" class="entry-form"><section class="surface">${waterPicker('water', t('trips.fishing_water'), t('trips.other_water'))}
   ${button('use-water-name', t('trips.use_private_name'), 'secondary')}
   <div id="custom">${textInput('water-name', t('trips.water_name'), '', 'maxlength="100"')}</div>
   ${textInput('day', t('common.trip_date'), original?.day || Domain.today(initialWater?.zone), 'type="date" required')}
@@ -126,6 +126,8 @@ export async function tripForm({ view, nav, pack, waterDirectory }) {
   );
   bindBack(nav);
   const selectedWater = bindWaterPicker('water', view, waterDirectory, initialWater?.key);
+  // Keep the private-name action beside the suggestions so tapping it cannot dismiss the lookup first.
+  by('water-popup').append(by('use-water-name'));
   trackEdits(by('form'), view);
   const search = by('water-search'),
     water = by('water'),
@@ -133,12 +135,14 @@ export async function tripForm({ view, nav, pack, waterDirectory }) {
   customName.value = original?.waterName || '';
   by('notes').value = original?.notes || '';
   search.maxLength = customName.maxLength;
+  let privateWater = !!original && !initialWater;
   /** Keep the draft water identity and displayed location fields consistent. */
   function updateWaterFields() {
-    const pending = !!search.value.trim();
+    const pending = !water.value && !!search.value.trim();
     by('use-water-name').hidden = !pending;
-    by('custom').hidden = pending || !!water.value;
+    by('custom').hidden = pending || !!water.value || !privateWater;
     customName.required = !by('custom').hidden;
+    search.required = !privateWater;
     search.setCustomValidity(pending ? t('trips.confirm_water') : '');
   }
   search.addEventListener('input', updateWaterFields);
@@ -153,6 +157,7 @@ export async function tripForm({ view, nav, pack, waterDirectory }) {
     autoDay = null;
   };
   water.onchange = () => {
+    privateWater = !water.value;
     updateWaterFields();
     if (by('day').value === autoDay) by('day').value = autoDay = Domain.today(selectedWater()?.zone);
   };

@@ -936,7 +936,7 @@
  "field-hints.water-country": "Seçilen ülke arama sonuçları, favoriler ve yakındaki sulara uygulanır.",
  "field-hints.water-name": "Bu özel yolculuk için su ismini söyle. Özel bir isim su atlasının dışında kalır.",
  "field-hints.water-parking": "Listede veya haritada bir katalog veya paylaşılan park noktası ile suları göster. Park yeri seçmek için bir su açın ve navigasyonu başlatın.",
- "field-hints.water-search": "Adı veya numarası ile çevrimdışı atlası arayın. Bir öneriye dokunun veya bu yolculuk için özel bir su adı olarak metni kullanın. Aramayı silmek son seçiminizi geri getirir.",
+ "field-hints.water-search": "Adı veya numarası ile çevrimdışı atlası arayın. Bir öneriye dokunun veya bu yolculuk için özel bir su adı olarak metni kullanın.",
  "fish_catalogue.fishing_licence_required": "Balıkçılık ruhsatı gerekiyor",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Geçerlilik süresi bitti. Mevcut düzenlemeleri kontrol et.",
  "fish_catalogue.rules_for_all_species_on_the_listed": "Listelenen sulardaki tüm türler için kurallar",

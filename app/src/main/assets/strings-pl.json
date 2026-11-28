@@ -927,7 +927,7 @@
  "field-hints.water-country": "Wybrany kraj dotyczy wyników wyszukiwania, ulubionych i pobliskich wód.",
  "field-hints.water-name": "Nazwij wodę dla tej prywatnej wycieczki. Niestandardowa nazwa pozostaje poza atlasem wody.",
  "field-hints.water-parking": "Pokaż wody z katalogu lub wspólnego miejsca parkingowego na liście lub mapie. Otwórz wodę, aby wybrać parking i rozpocząć nawigację.",
- "field-hints.water-search": "Przeszukaj atlas offline według nazwy lub numeru. Stuknij sugestię lub użyj tekstu jako prywatnej nazwy wody dla tej wycieczki. Wyczyszczenie wyszukiwania przywraca ostatni wybór.",
+ "field-hints.water-search": "Przeszukaj atlas offline według nazwy lub numeru. Stuknij sugestię lub użyj tekstu jako prywatnej nazwy wody dla tej wycieczki.",
  "fish_catalogue.fishing_licence_required": "Wymagana licencja wędkarska",
  "fish_catalogue.no_retention": "Zakaz zatrzymywania złowionych ryb",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Poza okresem ważności. Sprawdź aktualne przepisy.",

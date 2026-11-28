@@ -943,7 +943,7 @@
  "field-hints.water-country": "Hautatutako herrialdea bilaketaren emaitzei, gogokoei eta hurbileko urei aplikatzen zaie.",
  "field-hints.water-name": "Eman izena irteera pribatu honetako arrantza-urari. Zuk emandako izena ez da atlasean sartuko.",
  "field-hints.water-parking": "Erakutsi katalogoa edo aparkaleku partekatua duten urak zerrendan edo mapan. Ireki ur bat aparkaleku bat aukeratzeko eta nabigazioa hasteko.",
- "field-hints.water-search": "Bilatu lineaz kanpoko atlasa izenaren edo zenbakiaren arabera. Sakatu iradokizun bat, edo erabili testua bidaia honetarako uraren izen pribatu gisa. Bilaketa garbitzeak zure azken aukera berrezartzen du.",
+ "field-hints.water-search": "Bilatu lineaz kanpoko atlasa izenaren edo zenbakiaren arabera. Sakatu iradokizun bat, edo erabili testua bidaia honetarako uraren izen pribatu gisa.",
  "fish_catalogue.fishing_licence_required": "Arrantza-baimena behar da",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Baliozkotasun-alditik kanpo. Egiaztatu uneko araudia.",
  "fish_catalogue.rules_for_all_species_on_the_listed": "Espezie guztien arauak zerrendatutako uretan",

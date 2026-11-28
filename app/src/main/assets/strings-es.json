@@ -914,7 +914,7 @@
  "group_catch.reported": "Las capturas han sido comunicadas para su revisión.",
  "water_reports.withdraw_report": "Informe de retirada",
  "parking.no_score": "Sin calificación",
- "field-hints.water-search": "Busque en el atlas fuera de línea por nombre o número. Toque una sugerencia o use el texto como nombre privado de agua para este viaje. Limpiar la búsqueda restaura su última opción.",
+ "field-hints.water-search": "Busque en el atlas fuera de línea por nombre o número. Toque una sugerencia o use el texto como nombre privado de agua para este viaje.",
  "waters.water_body": "Cuerpo de agua",
  "license.title": "Permiso de pesca",
  "license.permission_info": "Los recordatorios son visibles en la aplicación. Habilitar Android notificaciones para recibir una mientras la aplicación está cerrada.",

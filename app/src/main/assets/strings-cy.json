@@ -951,7 +951,7 @@
  "field-hints.water-country": "Mae’r wlad a ddewiswyd yn berthnasol i ganlyniadau chwilio, ffefrynnau a dyfroedd cyfagos.",
  "field-hints.water-name": "Rho enw i’r dŵr ar gyfer y daith breifat hon. Ni chaiff enw personol ei ychwanegu at yr atlas.",
  "field-hints.water-parking": "Dangos ar y rhestr neu’r map ddyfroedd sydd â man parcio o’r catalog neu un a rannwyd. Agora ddŵr i ddewis maes parcio a dechrau llywio.",
- "field-hints.water-search": "Chwilia’r atlas all-lein yn ôl enw neu rif. Tapia awgrym, neu defnyddia’r testun fel enw preifat ar y dŵr ar gyfer y daith hon. Mae clirio’r chwiliad yn adfer dy ddewis diwethaf.",
+ "field-hints.water-search": "Chwilia’r atlas all-lein yn ôl enw neu rif. Tapia awgrym, neu defnyddia’r testun fel enw preifat ar y dŵr ar gyfer y daith hon.",
  "fish_catalogue.fishing_licence_required": "Mae angen trwydded bysgota",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Y tu allan i’r cyfnod dilysrwydd. Gwiriwch y rheoliad cyfredol.",
  "fish_catalogue.rules_for_all_species_on_the_listed": "Rheolau i bob rhywogaeth yn y dyfroedd a restrir",

@@ -950,7 +950,7 @@
  "field-hints.water-country": "Izbrana država velja za rezultate iskanja, priljubljene in bližnje vode.",
  "field-hints.water-name": "Poimenujte vodo za to zasebno potovanje. Ime po meri ostane zunaj vodnega atlasa.",
  "field-hints.water-parking": "Prikaži vode s katalogom ali skupno parkirno mesto na seznamu ali zemljevidu. Odprite vodo, da izberete parkirišče in začnete navigacijo.",
- "field-hints.water-search": "Iskanje offline atlasa po imenu ali številki. Tapnite predlog ali uporabite besedilo kot zasebno ime vode za to potovanje. Če počistite iskanje, se obnovi vaša zadnja izbira.",
+ "field-hints.water-search": "Iskanje offline atlasa po imenu ali številki. Tapnite predlog ali uporabite besedilo kot zasebno ime vode za to potovanje.",
  "fish_catalogue.fishing_licence_required": "Potrebna je ribiška dovolilnica",
  "fish_catalogue.no_retention": "Ujeto ribo je treba izpustiti nazaj v vodo",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Izven obdobja veljavnosti. Preverite veljavno uredbo.",

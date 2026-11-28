@@ -1,40 +1,63 @@
-import { by, button, esc, selectField, t, textInput } from './ui.js';
+import { by, button, esc, field, icon, t } from './ui.js';
 import { fold } from './domain.js';
 import { matchesWater } from './water-directory.js';
 
-/** Render the search and selection controls with optional keyboard-accessible suggestions. */
-export function waterPicker(id, label, emptyLabel, { suggestions = false } = {}) {
-  const select = selectField(id, label, emptyLabel ? [['', emptyLabel]] : [], '');
-  const footer =
-    button(id + '-more', t('waters.show_more_waters'), 'secondary') +
-    '<p id="' +
-    id +
-    '-empty" role="status" hidden>' +
-    esc(t('waters.no_matching_water')) +
-    '</p>';
-  const attrs = suggestions
-    ? 'type="search" role="combobox" autocomplete="off" aria-autocomplete="list" ' +
-      'aria-expanded="false" aria-controls="' +
-      id +
-      '-suggestions" enterkeyhint="search"'
-    : 'type="search"';
-  const search = textInput(id + '-search', t('market.find_a_water_by_name_or_number'), '', attrs);
-  if (!suggestions) return search + select + footer;
+let openPicker;
+
+/** Dismiss the current suggestion list before Android Back leaves its screen. */
+export function dismissWaterPicker() {
+  if (!openPicker) return false;
+  const picker = openPicker;
+  if (!picker.host.isConnected) {
+    openPicker = undefined;
+    return false;
+  }
+  picker.close(true);
+  return true;
+}
+
+/** Render one searchable field; the hidden select preserves the existing form value contract. */
+export function waterPicker(id, label, emptyLabel) {
   return (
-    '<div class="water-lookup">' +
-    search +
+    '<div id="' +
+    id +
+    '-lookup" class="water-lookup">' +
+    field(
+      id + '-search',
+      label,
+      '<div class="water-input">' +
+        icon('search') +
+        '<input id="' +
+        id +
+        '-search" ' +
+        'type="search" role="combobox" autocomplete="off" aria-autocomplete="list" ' +
+        'aria-expanded="false" aria-controls="' +
+        id +
+        '-suggestions" enterkeyhint="search" ' +
+        'placeholder="' +
+        esc(t('market.find_a_water_by_name_or_number')) +
+        '"></div>',
+    ) +
+    '<select id="' +
+    id +
+    '" hidden aria-hidden="true" tabindex="-1">' +
+    (emptyLabel ? '<option value="">' + esc(emptyLabel) + '</option>' : '') +
+    '</select>' +
+    '<div id="' +
+    id +
+    '-popup" class="water-options" hidden>' +
     '<div id="' +
     id +
     '-suggestions" class="water-suggestions" role="listbox" aria-label="' +
     esc(label) +
-    '" hidden></div>' +
-    '<div id="' +
+    '"></div>' +
+    '<p id="' +
     id +
-    '-browse">' +
-    select +
-    '</div>' +
-    footer +
-    '</div>'
+    '-empty" role="status" hidden>' +
+    esc(t('waters.no_matching_water')) +
+    '</p>' +
+    button(id + '-more', t('waters.show_more_waters'), 'secondary') +
+    '</div></div>'
   );
 }
 
@@ -45,166 +68,194 @@ export function waterOption(water) {
     .join(' · ');
 }
 
-/** Present the same filtered identities as the native picker while the user edits the query. */
-function bindSuggestions(id, search, select) {
-  const list = by(id + '-suggestions'),
-    browse = by(id + '-browse');
-  let open = false,
-    active;
+/** Keep typed queries separate from committed identities in forms and live rule lookups. */
+export function bindWaterPicker(id, view, directory, selectedKey, country, onSearch) {
+  const host = by(id + '-lookup');
+  const search = /** @type {HTMLInputElement} */ (by(id + '-search'));
+  const select = /** @type {HTMLSelectElement} */ (by(id));
+  const popup = by(id + '-popup');
+  const list = by(id + '-suggestions');
+  const more = by(id + '-more');
+  const empty = select.options[0]?.text;
+  const pageSize = 60;
+  let confirmedKey = selectedKey || '';
+  let retained = directory.byKey.get(confirmedKey);
+  let query = search.value;
+  let editing = !!query;
+  let limit = pageSize;
+  let opened = false;
+  let active;
 
-  /** Collapse suggestions and clear the accessible active option. */
-  function close() {
-    open = false;
+  /** Retain a selected historical record when a refreshed edition no longer includes it. */
+  const record = (key) => directory.byKey.get(key) || (retained?.key === key ? retained : undefined);
+  const selection = () => record(select.value);
+  const label = (key) => (key ? (record(key) ? waterOption(record(key)) : key) : '');
+
+  /** Keep a committed identity available even when it is outside the visible result page. */
+  function setValue(key) {
+    if (key && !Array.from(select.options).some((option) => option.value === key))
+      select.add(new Option(label(key), key));
+    select.value = key || '';
+  }
+
+  /** Rebuild the bounded suggestions without changing an in-progress query or its caret. */
+  function populate() {
+    const folded = editing ? fold(query) : '';
+    const matches = [];
+    for (const water of directory.waters) {
+      if ((country && water.country !== country) || !matchesWater(water, folded)) continue;
+      matches.push(water);
+      if (matches.length > limit) break;
+    }
+    const visible = matches.slice(0, limit);
+    const key = editing ? (onSearch && folded && matches.length === 1 ? matches[0].key : '') : confirmedKey;
+    select.replaceChildren(
+      ...(empty ? [new Option(empty, '')] : []),
+      ...visible.map((water) => new Option(waterOption(water), water.key)),
+    );
+    setValue(key);
+    if (!editing) search.value = label(confirmedKey);
+    search.title = editing ? '' : search.value;
+    search.setCustomValidity(!onSearch && editing && query.trim() ? t('seasons.choose_water') : '');
+    const rows = visible.map((water) => [water.key, waterOption(water)]);
+    if (!folded && confirmedKey && !visible.some((water) => water.key === confirmedKey))
+      rows.unshift([confirmedKey, label(confirmedKey)]);
+    if (!folded && empty) rows.unshift(['', empty]);
+    list.replaceChildren(
+      ...rows.map(([key, text], index) => {
+        const option = document.createElement('div');
+        option.id = list.id + '-' + index;
+        option.dataset.key = key;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(key === select.value));
+        option.textContent = text;
+        return option;
+      }),
+    );
     active = undefined;
-    list.hidden = true;
-    browse.hidden = false;
+    search.removeAttribute('aria-activedescendant');
+    more.hidden = matches.length <= limit;
+    by(id + '-empty').hidden = matches.length > 0;
+  }
+
+  /** Close the list; Escape and native Back also cancel an uncommitted query. */
+  function close(restore = false) {
+    opened = false;
+    popup.hidden = true;
+    active = undefined;
     search.setAttribute('aria-expanded', 'false');
     search.removeAttribute('aria-activedescendant');
+    if (openPicker?.host === host) openPicker = undefined;
+    if (restore && editing) commit(confirmedKey);
   }
 
-  /** Expose only the currently filtered options in the suggestion list. */
-  function render() {
-    if (!open || !search.value.trim()) return close();
-    active = undefined;
-    search.removeAttribute('aria-activedescendant');
-    const rows = Array.from(select.options)
-      .filter((option) => option.value)
-      .map((option, i) => {
-        const row = document.createElement('div');
-        row.id = list.id + '-' + i;
-        row.dataset.key = option.value;
-        row.setAttribute('role', 'option');
-        row.setAttribute('aria-selected', 'false');
-        row.textContent = option.text;
-        return row;
-      });
-    list.replaceChildren(...rows);
-    list.hidden = !rows.length;
-    browse.hidden = true;
-    search.setAttribute('aria-expanded', String(!list.hidden));
-  }
-
-  /** Open the suggestions for the current query and reset their scroll position. */
+  /** Show suggestions for the existing query or browse from the current selection. */
   function show() {
-    open = true;
-    render();
-    list.scrollTop = 0;
+    if (!view.active() || search.disabled) return;
+    if (openPicker && openPicker.host !== host) openPicker.close();
+    if (!opened) list.scrollTop = 0;
+    opened = true;
+    openPicker = { host, close };
+    popup.hidden = false;
+    search.setAttribute('aria-expanded', 'true');
   }
 
-  /** Commit the selected water and emit the same change event as the native select. */
-  function choose(row) {
-    select.value = row.dataset.key;
-    close();
-    select.focus({ preventScroll: true });
+  /** Notify existing consumers only after a deliberate selection or clear. */
+  function commit(key) {
+    setValue(key);
     select.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  search.onfocus = show;
+  // External form actions also use this change event, including converting a trip to a private water.
+  select.addEventListener('change', () => {
+    confirmedKey = select.value;
+    retained = record(confirmedKey);
+    query = '';
+    editing = false;
+    limit = pageSize;
+    populate();
+    close();
+    if (onSearch) onSearch(selection(), '');
+  });
+
+  search.oninput = () => {
+    query = search.value;
+    editing = true;
+    limit = pageSize;
+    if (!query.trim()) {
+      commit('');
+      if (view.active() && host.isConnected) show();
+      return;
+    }
+    populate();
+    show();
+    if (onSearch) onSearch(selection(), query);
+  };
+  search.onfocus = () => {
+    show();
+    if (!editing && confirmedKey) search.select();
+  };
   search.onclick = () => {
-    if (!open) show();
+    if (!opened) show();
   };
-  search.parentElement.onfocusout = (event) => {
-    if (!search.parentElement.contains(event.relatedTarget)) close();
+  host.addEventListener('focusout', (event) => {
+    if (!host.contains(/** @type {Node} */ (event.relatedTarget))) close();
+  });
+  /** Close on outside taps, including non-focusable areas, without discarding the query. */
+  const outside = (event) => {
+    if (!host.contains(event.target)) close();
   };
-  // Keep the input focused until the click commits, including a synthesized touch click.
+  document.addEventListener('pointerdown', outside);
+  // Preserve input focus on a mouse click; touch scrolling must keep its native gesture handling.
   list.onmousedown = (event) => event.preventDefault();
   list.onclick = (event) => {
-    const row =
-      event.target instanceof Element && /** @type {HTMLElement} */ (event.target.closest('[role="option"]'));
-    if (row) choose(row);
+    const option = event.target instanceof Element && event.target.closest('[role="option"]');
+    if (!option || !list.contains(option) || !view.active() || search.disabled) return;
+    search.focus({ preventScroll: true });
+    commit(/** @type {HTMLElement} */ (option).dataset.key);
   };
   search.onkeydown = (event) => {
     if (event.isComposing) return;
-    if (event.key === 'Escape' && open) {
+    if (event.key === 'Escape' && (opened || editing)) {
       event.preventDefault();
-      close();
-    } else if (event.key === 'Enter' && !list.hidden) {
+      event.stopPropagation();
+      close(true);
+    } else if (event.key === 'Enter' && opened) {
       event.preventDefault();
-      const row = active || (list.childElementCount === 1 && list.firstElementChild);
-      if (row) choose(row);
+      const option = active || (list.childElementCount === 1 && list.firstElementChild);
+      if (option) commit(option.dataset.key);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      if (!open) show();
-      if (list.hidden) return;
       event.preventDefault();
+      show();
+      if (!list.childElementCount) return;
       const down = event.key === 'ArrowDown';
-      const next = active
+      active = active
         ? (down ? active.nextElementSibling : active.previousElementSibling) || active
         : down
           ? list.firstElementChild
           : list.lastElementChild;
-      active?.setAttribute('aria-selected', 'false');
-      active = next;
-      active.setAttribute('aria-selected', 'true');
+      for (const option of list.children) option.setAttribute('aria-selected', String(option === active));
       search.setAttribute('aria-activedescendant', active.id);
       active.scrollIntoView({ block: 'nearest' });
     }
   };
-  return { show, render };
-}
-
-/** Search the whole edition, while keeping the native list small and the selected identity visible. */
-export function bindWaterPicker(id, view, directory, selectedKey, country, onSearch) {
-  const search = /** @type {HTMLInputElement} */ (by(id + '-search'));
-  const select = /** @type {HTMLSelectElement} */ (by(id));
-  const more = by(id + '-more');
-  const suggestions = by(id + '-suggestions') && bindSuggestions(id, search, select);
-  // A form commits an identity on selection. Only a live rule lookup previews a unique match.
-  const confirmChoice = suggestions && !onSearch;
-  let confirmedKey = selectedKey;
-  const empty = select.options[0]?.text;
-  const pageSize = 60;
-  let limit = pageSize,
-    retained;
-  /** Rebuild the bounded page while distinguishing a typed query from a committed identity. */
-  function populate(key, typing = false) {
-    const query = fold(search.value);
-    const selected = directory.byKey.get(key) || (retained?.key === key ? retained : undefined);
-    const options = empty ? [new Option(empty, '')] : [];
-    let matches = 0,
-      visible = false;
-    for (const water of directory.waters) {
-      if ((country && water.country !== country) || !matchesWater(water, query)) continue;
-      if (++matches > limit) break;
-      options.push(new Option(waterOption(water), water.key));
-      if (water.key === key) visible = true;
-    }
-    if (confirmChoice && typing && query) {
-      key = '';
-    } else if (onSearch && typing) {
-      key = query && matches === 1 ? options[options.length - 1].value : '';
-    } else if (key && !visible) {
-      // Editors can retain historical identities. A live lookup only displays matching waters.
-      if (onSearch && query && (!selected || !matchesWater(selected, query))) key = '';
-      else options.push(new Option(selected ? waterOption(selected) : key, key));
-    }
-    select.replaceChildren(...options);
-    select.value = key || '';
-    more.hidden = matches <= limit;
-    by(id + '-empty').hidden = matches > 0;
-    if (selected) retained = selected;
-    if (typing) suggestions?.show();
-    else suggestions?.render();
-  }
-  populate(selectedKey);
-  search.oninput = () => {
-    limit = pageSize;
-    populate(confirmChoice ? confirmedKey : select.value, true);
-    if (onSearch) onSearch(directory.byKey.get(select.value), search.value);
-  };
-  if (confirmChoice)
-    select.addEventListener('change', () => {
-      confirmedKey = select.value;
-      search.value = '';
-      populate(confirmedKey);
-    });
   more.onclick = () => {
     limit += pageSize;
-    populate(select.value);
+    populate();
+    show();
   };
   view.refreshWaters = (updated) => {
-    retained = directory.byKey.get(select.value) || retained;
+    retained = record(confirmedKey);
     directory = updated;
-    populate(select.value);
+    populate();
+    if (onSearch && editing) onSearch(selection(), query);
   };
-  return () => directory.byKey.get(select.value) || (retained?.key === select.value ? retained : undefined);
+  const dispose = view.dispose;
+  view.dispose = () => {
+    close();
+    document.removeEventListener('pointerdown', outside);
+    dispose?.();
+  };
+  populate();
+  return selection;
 }

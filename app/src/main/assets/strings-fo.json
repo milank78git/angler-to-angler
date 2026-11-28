@@ -800,7 +800,7 @@
  "field-hints.water-country": "Valda landið er galdandi fyri leitiúrslit, yndisøki og fiskiøki í nánd.",
  "field-hints.water-name": "Gev fiskiøkinum navn til henda privata túrin. Eitt sjálvvalt navn verður ikki lagt í atlasið.",
  "field-hints.water-parking": "Vís fiskiøki við parkeringsplássi úr skránni ella frá øðrum brúkarum á listanum ella kortinum. Lat økið upp fyri at velja pláss og byrja vegleiðingina.",
- "field-hints.water-search": "Leita í atlasinum uttan net eftir navni ella nummari. Vel eitt uppskot ella nýt tekstin sum privat navn á fiskiøkinum á hesum túri. Tømir tú teigin, fært tú seinasta valið aftur.",
+ "field-hints.water-search": "Leita í atlasinum uttan net eftir navni ella nummari. Vel eitt uppskot ella nýt tekstin sum privat navn á fiskiøkinum á hesum túri.",
  "guide.read_related_chapter": "Les viðkomandi part",
  "catch_picker.scope": "Leitiøki",
  "commerce.price": "Prísur í kredittum (1 kreditt = 1 CZK)",
