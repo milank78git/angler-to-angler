@@ -304,7 +304,9 @@ export async function tripScreen({ view, nav, pack, waterDirectory }) {
     bind('trip-rules', () => nav.open('waterRules', { id: water.id, day: trip.day }));
     if (by('trip-activity')) bind('trip-activity', () => nav.open('activityContribution', { id }));
   }
-  if (by('offer-technique')) bind('offer-technique', () => nav.open('marketEditor', { day: trip.day }));
+  // The marketplace picker uses the catalogue key, including for trips with older local water IDs.
+  if (by('offer-technique'))
+    bind('offer-technique', () => nav.open('marketEditor', { day: trip.day, water: water?.key }));
   bind('share-tip', () => nav.open('shareCard', { tripId: id }));
   bind('delete', async () => {
     const confirmed = await confirmAction({
