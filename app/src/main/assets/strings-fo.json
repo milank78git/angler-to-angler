@@ -803,7 +803,7 @@
  "field-hints.water-search": "Leita í atlasinum uttan net eftir navni ella nummari. Vel eitt uppskot ella nýt tekstin sum privat navn á fiskiøkinum á hesum túri.",
  "guide.read_related_chapter": "Les viðkomandi part",
  "catch_picker.scope": "Leitiøki",
- "commerce.price": "Prísur í kredittum (1 kreditt = 1 CZK)",
+ "commerce.price": "Prísur í kredittum",
  "discussion.what_did_you_observe_or_what_would": "Hvat legði tú til merkis, ella hvat vilt tú spyrja um?",
  "fish_rules.water_class": "Slag av fiskivatni",
  "market.find_a_water_by_name_or_number": "Finn eitt fiskivatn eftir navni ella nummari",

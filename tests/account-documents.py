@@ -11,7 +11,8 @@ root = Path(__file__).resolve().parents[1]
 assets = root / "app/src/main/assets"
 store = (root / "app/src/main/java/app/anglers/journal/AccountStore.java").read_text()
 revision = re.search(r'String REVISION = "([0-9.-]+)"', store)[1]
-pins = json.loads((root / "data/account-document-revisions.json").read_bytes())[revision]
+history = json.loads((root / "data/account-document-revisions.json").read_bytes())
+pins = history[revision]
 actual = {}
 with tempfile.TemporaryDirectory() as temp:
     subprocess.run(["python3", root / "scripts/build-account-pages.py", temp], check=True)
@@ -25,6 +26,17 @@ with tempfile.TemporaryDirectory() as temp:
             page = (Path(temp) / route / "index.html").read_text()
             assert all(html.escape(part) in page for part in paragraphs), file.name
 assert pins == actual, "Publish changed legal texts under a new revision"
+
+# The payment-terms release changes only the headings of the shared privacy
+# bundle. Compare normalized bytes with the previously accepted immutable pins.
+if revision == "2026-11-28":
+    for locale in ("cs", "en"):
+        for document in ("privacy", "optional-profile"):
+            file = assets / f"{document}-{locale}.txt"
+            heading, body = file.read_bytes().split(b"\n", 1)
+            previous = heading.replace(revision.encode(), b"2026-11-26.2") + b"\n" + body
+            assert hashlib.sha256(previous).hexdigest() == history["2026-11-26.2"][file.name], \
+                "The payment terms release must preserve the existing privacy notice contents"
 
 # The installed revision and the current database revision must agree before packaging.
 helpers = []

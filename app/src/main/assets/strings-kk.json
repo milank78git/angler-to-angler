@@ -800,7 +800,7 @@
  "field-hints.water-search": "Интернетсіз атластан атауы не нөмірі бойынша іздеңіз. Ұсынылған жерді таңдаңыз немесе мәтінді осы сапардың жеке атауы ретінде қолданыңыз.",
  "guide.read_related_chapter": "Қатысты бөлімді оқу",
  "catch_picker.scope": "Іздеу аумағы",
- "commerce.price": "Кредитпен көрсетілген баға (1 кредит = 1 CZK)",
+ "commerce.price": "Кредитпен көрсетілген баға",
  "discussion.what_did_you_observe_or_what_would": "Не байқадыңыз немесе не сұрағыңыз келеді?",
  "fish_rules.water_class": "Балық аулайтын су айдынының түрі",
  "market.find_a_water_by_name_or_number": "Су айдынын атауы немесе нөмірі бойынша табу",

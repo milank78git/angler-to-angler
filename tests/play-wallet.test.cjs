@@ -52,7 +52,7 @@ test('wallet keeps independent errors, updates the current balance and retires c
   const balance = panel.children.find(el => el.textContent === dictionary['commerce.balance'].replace('{amount}', '10'));
   const shows = key => status.textContent.includes(dictionary[key]);
   const settle = () => new Promise(resolve => setImmediate(resolve));
-  const prices = { credits_50_czk: { credits: 50, price: 'CZK 50' } };
+  const prices = { credits_50: { credits: 50, price: '£1.99', currency: 'GBP', priceMicros: 1990000 } };
 
   report('purchases', { pending: true });
   report('prices', prices);
@@ -71,7 +71,7 @@ test('wallet keeps independent errors, updates the current balance and retires c
   assert.equal(retry.hidden, false);
   retry.onclick();
   assert.equal(checks, 2);
-  assert.deepEqual(purchases, ['credits_50_czk']);
+  assert.deepEqual(purchases, ['credits_50']);
 
   report('inventoryLoaded');
   report('balanceChanged');

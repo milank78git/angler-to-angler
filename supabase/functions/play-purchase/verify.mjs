@@ -1,20 +1,25 @@
 /** Reject empty, non-string or oversized purchase tokens before contacting the store. */
 const validToken = token => typeof token === 'string' && token.length > 0 && token.length <= 4096;
-const skuSet=new Set(['credits_50_czk','credits_100_czk']);
+// Retired regional IDs remain valid for receipt recovery, but new checkout uses credit-only IDs.
+const skuSet=new Set(['credits_50','credits_100','credits_50_czk','credits_100_czk']);
 /** Hash the UTF-8 purchase identifier before using it as a ledger key. */
 export const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),
   x=>x.toString(16).padStart(2,'0')).join('');
 
 /** Verify the Google response and its account binding before making a durable, idempotent grant. */
 export async function fulfill({token,holder,mode,lookup,credit,consume}) {
-  if (!['test','live'].includes(mode) || typeof token!=='string' || !token.length || token.length>4096) throw Error('Invalid request');
+  if (!['test','live'].includes(mode) || !validToken(token) || typeof holder!=='string' || !holder.length) throw Error('Invalid request');
   const purchase=await lookup(token);
-  const lines=purchase.productLineItem;
-  if (purchase.obfuscatedExternalAccountId!==await digest(holder) || !purchase.orderId ||
+  const lines=purchase?.productLineItem;
+  if (!purchase || purchase.obfuscatedExternalAccountId!==await digest(holder) ||
+    typeof purchase.orderId!=='string' || !purchase.orderId.length ||
     purchase.purchaseStateContext?.purchaseState!=='PURCHASED' || Boolean(purchase.testPurchaseContext)!==(mode==='test') ||
-    purchase.regionCode!=='CZ' || !Array.isArray(lines) || lines.length!==1) throw new IneligiblePurchase('Ineligible purchase');
+    typeof purchase.regionCode!=='string' || !/^[A-Z]{2}$/.test(purchase.regionCode) ||
+    !Array.isArray(lines) || lines.length!==1 || !lines[0]) throw new IneligiblePurchase('Ineligible purchase');
   const {productId:sku,productOfferDetails:offer}=lines[0];
   if (!skuSet.has(sku) || !offer || offer.quantity!==1 || offer.refundableQuantity!==1 ||
+      offer.rentOfferDetails!=null || offer.preorderOfferDetails!=null ||
+      (offer.offerId!=null && offer.offerId!=='') ||
       !['CONSUMPTION_STATE_CONSUMED','CONSUMPTION_STATE_YET_TO_BE_CONSUMED'].includes(offer.consumptionState))
     throw new IneligiblePurchase('Unsupported product');
   await credit({mode,sku,holder,order:purchase.orderId,hash:await digest(token)});
