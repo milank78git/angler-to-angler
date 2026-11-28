@@ -88,7 +88,9 @@ export function bindWaterPicker(id, view, directory, selectedKey, country, onSea
 
   /** Retain a selected historical record when a refreshed edition no longer includes it. */
   const record = (key) => directory.byKey.get(key) || (retained?.key === key ? retained : undefined);
+  /** Resolve the selected key or unique rules preview, including retained historical records. */
   const selection = () => record(select.value);
+  /** Display a resolved water label, preserve an unknown key verbatim, and keep empty selections blank. */
   const label = (key) => (key ? (record(key) ? waterOption(record(key)) : key) : '');
 
   /** Keep a committed identity available even when it is outside the visible result page. */
