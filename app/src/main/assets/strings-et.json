@@ -1204,5 +1204,8 @@
  "tips.title": "Kalastusnõuanded",
  "tips.publish": "Avalda nõuanne",
  "tips.mine": "Minu nõuanded",
- "tips.rate_once": "Teise kalastaja nõuannet saad hinnata ühe korra."
+ "tips.rate_once": "Teise kalastaja nõuannet saad hinnata ühe korra.",
+  "settings.machine_translation": "masintõlge",
+  "settings.machine_translation_notice": "Selles keeles kasutatakse masintõlget, mida ükski emakeelne kõneleja pole veel üle vaadanud. Mõni tekst võib olla ebatäpne. Õigustekstid ja nõusolek kuvatakse inglise keeles.",
+  "account.legal_text_in_english": "Õigustekstid ja nõusolek kuvatakse inglise keeles, sest selle keele jaoks pole neid ülevaadatud tõlkes saadaval."
 }

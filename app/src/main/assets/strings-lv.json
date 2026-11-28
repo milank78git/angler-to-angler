@@ -1204,5 +1204,8 @@
  "tips.title": "Makšķerēšanas padomi",
  "tips.publish": "Publicēt padomu",
  "tips.mine": "Mani padomi",
- "tips.rate_once": "Cita makšķernieka padomu vari novērtēt vienu reizi."
+ "tips.rate_once": "Cita makšķernieka padomu vari novērtēt vienu reizi.",
+  "settings.machine_translation": "mašīntulkojums",
+  "settings.machine_translation_notice": "Šajā valodā tiek izmantots mašīntulkojums, ko vēl nav pārbaudījis dzimtās valodas runātājs. Daži teksti var būt neprecīzi. Juridiskie teksti un piekrišana tiek rādīti angļu valodā.",
+  "account.legal_text_in_english": "Juridiskie teksti un piekrišana tiek rādīti angļu valodā, jo šai valodai tie nav pieejami pārbaudītā tulkojumā."
 }

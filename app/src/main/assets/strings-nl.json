@@ -1204,5 +1204,8 @@
  "tips.title": "Vistips",
  "tips.publish": "Tip publiceren",
  "tips.mine": "Mijn tips",
- "tips.rate_once": "Je kunt de tip van een andere visser één keer beoordelen."
+ "tips.rate_once": "Je kunt de tip van een andere visser één keer beoordelen.",
+  "settings.machine_translation": "machinevertaling",
+  "settings.machine_translation_notice": "Deze taal gebruikt een machinevertaling die nog niet door een moedertaalspreker is gecontroleerd. Sommige teksten kunnen onnauwkeurig zijn. Juridische teksten en toestemming worden in het Engels getoond.",
+  "account.legal_text_in_english": "Juridische teksten en toestemming worden in het Engels getoond, omdat ze voor deze taal niet in een gecontroleerde vertaling beschikbaar zijn."
 }

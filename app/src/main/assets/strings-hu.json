@@ -1204,5 +1204,8 @@
  "tips.title": "Horgásztippek",
  "tips.publish": "Tipp közzététele",
  "tips.mine": "Tippjeim",
- "tips.rate_once": "Egy másik horgász tippjét egyszer értékelheted."
+ "tips.rate_once": "Egy másik horgász tippjét egyszer értékelheted.",
+  "settings.machine_translation": "gépi fordítás",
+  "settings.machine_translation_notice": "Ez a nyelv gépi fordítást használ, amelyet anyanyelvi beszélő még nem ellenőrzött. Egyes szövegek pontatlanok lehetnek. A jogi szövegek és a hozzájárulás angolul jelennek meg.",
+  "account.legal_text_in_english": "A jogi szövegek és a hozzájárulás angolul jelennek meg, mert ehhez a nyelvhez nem érhetők el ellenőrzött fordításban."
 }

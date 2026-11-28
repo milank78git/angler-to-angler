@@ -1204,5 +1204,8 @@
  "tips.title": "Žvejybos patarimai",
  "tips.publish": "Skelbti patarimą",
  "tips.mine": "Mano patarimai",
- "tips.rate_once": "Kito žvejo patarimą gali įvertinti vieną kartą."
+ "tips.rate_once": "Kito žvejo patarimą gali įvertinti vieną kartą.",
+  "settings.machine_translation": "mašininis vertimas",
+  "settings.machine_translation_notice": "Ši kalba naudoja mašininį vertimą, kurio dar nepatikrino gimtakalbis. Kai kurie tekstai gali būti netikslūs. Teisiniai tekstai ir sutikimas rodomi anglų kalba.",
+  "account.legal_text_in_english": "Teisiniai tekstai ir sutikimas rodomi anglų kalba, nes šiai kalbai jie neprieinami patikrintu vertimu."
 }

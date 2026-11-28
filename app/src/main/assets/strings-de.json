@@ -1204,5 +1204,8 @@
  "tips.title": "Angeltipps",
  "tips.publish": "Tipp veröffentlichen",
  "tips.mine": "Meine Tipps",
- "tips.rate_once": "Du kannst den Tipp eines anderen Anglers einmal bewerten."
+ "tips.rate_once": "Du kannst den Tipp eines anderen Anglers einmal bewerten.",
+  "settings.machine_translation": "maschinelle Übersetzung",
+  "settings.machine_translation_notice": "Diese Sprache verwendet eine maschinelle Übersetzung, die noch nicht von Muttersprachlern geprüft wurde. Einige Texte können ungenau sein. Rechtstexte und Einwilligungen werden auf Englisch angezeigt.",
+  "account.legal_text_in_english": "Rechtstexte und Einwilligungen werden auf Englisch angezeigt, weil sie für diese Sprache nicht in einer geprüften Übersetzung vorliegen."
 }

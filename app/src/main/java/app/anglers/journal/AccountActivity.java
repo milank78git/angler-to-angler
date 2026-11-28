@@ -136,6 +136,11 @@ public final class AccountActivity extends LocalizedActivity {
         });
   }
 
+  /** Explain why the consent and legal texts below use another language than the interface. */
+  private void legalLanguageNotice() {
+    if (AppLanguage.legalTextDiffers(this)) ui.label(text("account.legal_text_in_english"));
+  }
+
   /** Open the localized terms, privacy and licence reader. */
   private void documents() {
     action(text("account.terms_and_privacy"), AccountLayout.Action.LINK, documents::open);
@@ -199,6 +204,7 @@ public final class AccountActivity extends LocalizedActivity {
         .setEnabled(ready);
     LinearLayout social = providerSection();
     ui.label(text("age.before_signup"));
+    legalLanguageNotice();
     if (ready) loadProviders(social, send, "google", "facebook");
     else
       ui.message(text("account.sign_in_is_currently_unavailable"));
@@ -296,7 +302,10 @@ public final class AccountActivity extends LocalizedActivity {
     ui.page(
         recovery ? text("account.password_setup") : text("account.registration"),
         false);
-    if (!recovery) ui.label(text("age.before_signup"));
+    if (!recovery) {
+      ui.label(text("age.before_signup"));
+      legalLanguageNotice();
+    }
     LinearLayout social = recovery ? null : providerSection();
     ui.label(
         recovery
@@ -592,6 +601,7 @@ public final class AccountActivity extends LocalizedActivity {
       birth.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789-"));
       action(text("age.choose_date"), AccountLayout.Action.LINK, () -> chooseBirthDate(birth));
     }
+    legalLanguageNotice();
     CheckBox terms = ui.check(text("account.i_accept_the_terms_of_use"));
     CheckBox privacy =
         ui.check(

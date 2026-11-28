@@ -1204,5 +1204,8 @@
   "tips.title": "Fishing tips",
   "tips.publish": "Publish a tip",
   "tips.mine": "My tips",
-  "tips.rate_once": "You can rate another angler's tip once."
+  "tips.rate_once": "You can rate another angler's tip once.",
+  "settings.machine_translation": "machine translation",
+  "settings.machine_translation_notice": "This language uses a machine translation that no native speaker has reviewed yet. Some texts may be inaccurate. Legal texts and consent are shown in English.",
+  "account.legal_text_in_english": "Legal texts and consent are shown in English because they are not available in a reviewed translation for this language."
 }

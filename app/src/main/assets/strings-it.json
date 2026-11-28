@@ -1204,5 +1204,8 @@
  "tips.title": "Consigli di pesca",
  "tips.publish": "Pubblica un consiglio",
  "tips.mine": "I miei consigli",
- "tips.rate_once": "Puoi valutare una volta il consiglio di un altro pescatore."
+ "tips.rate_once": "Puoi valutare una volta il consiglio di un altro pescatore.",
+  "settings.machine_translation": "traduzione automatica",
+  "settings.machine_translation_notice": "Questa lingua usa una traduzione automatica che nessun madrelingua ha ancora revisionato. Alcuni testi potrebbero essere imprecisi. I testi legali e il consenso sono mostrati in inglese.",
+  "account.legal_text_in_english": "I testi legali e il consenso sono mostrati in inglese perché per questa lingua non sono disponibili in una traduzione revisionata."
 }

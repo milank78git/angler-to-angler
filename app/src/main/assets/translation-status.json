@@ -1,0 +1,18 @@
+{
+  "reviewed": ["cs", "en"],
+  "legal": {
+    "languages": ["cs", "en"],
+    "messages": [
+      "account.i_accept_the_terms_of_use",
+      "account.i_acknowledge_the_privacy_notice",
+      "account.privacy_notice",
+      "account.terms_and_privacy",
+      "account.terms_of_use",
+      "age.before_signup",
+      "age.registration_notice",
+      "retention.policy",
+      "stats.consent",
+      "sync.consent"
+    ]
+  }
+}

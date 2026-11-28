@@ -1204,5 +1204,8 @@
   "tips.title": "Ribiški nasveti",
   "tips.publish": "Objavi nasvet",
   "tips.mine": "Moji nasveti",
-  "tips.rate_once": "Nasvet drugega ribiča lahko oceniš enkrat."
+  "tips.rate_once": "Nasvet drugega ribiča lahko oceniš enkrat.",
+  "settings.machine_translation": "strojni prevod",
+  "settings.machine_translation_notice": "Ta jezik uporablja strojni prevod, ki ga še ni pregledal rojeni govorec. Nekatera besedila so lahko nenatančna. Pravna besedila in privolitev so prikazani v angleščini.",
+  "account.legal_text_in_english": "Pravna besedila in privolitev so prikazani v angleščini, ker za ta jezik niso na voljo v pregledanem prevodu."
 }

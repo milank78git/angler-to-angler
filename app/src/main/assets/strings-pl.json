@@ -1204,5 +1204,8 @@
  "tips.title": "Porady wędkarskie",
  "tips.publish": "Opublikuj poradę",
  "tips.mine": "Moje wskazówki",
- "tips.rate_once": "Poradę innego wędkarza możesz ocenić raz."
+ "tips.rate_once": "Poradę innego wędkarza możesz ocenić raz.",
+  "settings.machine_translation": "tłumaczenie maszynowe",
+  "settings.machine_translation_notice": "Ten język korzysta z tłumaczenia maszynowego, którego nie sprawdził jeszcze rodzimy użytkownik języka. Niektóre teksty mogą być niedokładne. Teksty prawne i zgody są wyświetlane po angielsku.",
+  "account.legal_text_in_english": "Teksty prawne i zgody są wyświetlane po angielsku, ponieważ dla tego języka nie ma ich sprawdzonego tłumaczenia."
 }
