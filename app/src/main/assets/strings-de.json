@@ -887,7 +887,7 @@
  "field-hints.water-country": "Das gewählte Land gilt für Suchergebnisse, Favoriten und nahe gelegene Gewässer.",
  "field-hints.water-name": "Gib einen Namen für das Gewässer dieses privaten Ausflugs ein. Eigene Namen werden nicht in den Gewässeratlas aufgenommen.",
  "field-hints.water-parking": "Gewässer mit einem katalogisierten oder geteilten Parkplatz in Liste oder Karte anzeigen. Öffne ein Gewässer, um einen Parkplatz zu wählen und die Navigation zu starten.",
- "field-hints.water-search": "Suche im Offline-Atlas nach Name oder Nummer. Tippe auf einen Vorschlag oder verwende deine Eingabe als privaten Gewässernamen für diesen Ausflug. Beim Leeren der Suche wird deine letzte Auswahl wiederhergestellt.",
+ "field-hints.water-search": "Suche im Offline-Atlas nach Name oder Nummer. Tippe auf einen Vorschlag oder verwende deine Eingabe als privaten Gewässernamen für diesen Ausflug.",
  "fish_catalogue.fishing_licence_required": "Fischereischein erforderlich",
  "fish_catalogue.no_retention": "Entnahme verboten",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Außerhalb des Gültigkeitszeitraums. Prüfe die aktuelle Vorschrift.",

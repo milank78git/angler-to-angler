@@ -259,7 +259,9 @@ export async function marketShelf({ view, nav, waterDirectory }) {
   if (shelf === 'browse') bindWaterPicker('market-water', view, waterDirectory, water);
   if (by('market-water'))
     by('market-water').onchange = () => {
-      view.route.water = by('market-water').value || null;
+      const selected = by('market-water').value || null;
+      if ((view.route.water || null) === selected) return;
+      view.route.water = selected;
       view.route.cursor = null;
       nav.show();
     };

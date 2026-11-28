@@ -97,6 +97,8 @@ Build the preview first. `bash scripts/android-smoke.sh` runs instrumentation on
 
 The phone has three primary destinations: Waters, Seasons and Journal. Each remembers its place. At 600 CSS pixels the navigation moves to a side rail. Contextual buttons create trips and catches. The field form keeps species, length and photo immediately visible and groups optional fishing and location details in expandable sections. Favorites, appearance and the journal work offline. The interface follows the system day/night preference until the user chooses a theme.
 
+Water fields in trips, seasonal rules and the tip market combine search and selection. Type a name or water number and tap a suggestion; the selected water stays in the same field. Clearing the field removes the selection. Unlisted journal waters can still use a private name.
+
 Design references: [Android adaptive navigation](https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns), [Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research), [Android touch targets](https://support.google.com/accessibility/android/answer/7101858), [Apple tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) and [WCAG 2.2 contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
 
 Private cloud copies of catch photos last 12 months. Open the individual photo or renew it in the journal to extend the term. Expiry preserves local photos and the catch record.

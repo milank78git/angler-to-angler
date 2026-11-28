@@ -942,7 +942,7 @@
  "field-hints.water-country": "Valið land gildir um leitarniðurstöður, uppáhalds og nálægt vatni.",
  "field-hints.water-name": "Nefndu vatnið fyrir þessa einkaferð. Sérsniðið nafn er utan vatnsatlasins.",
  "field-hints.water-parking": "Sýna vötn með verslun eða sameiginlegt bílastæði í listanum eða kortinu. Opnaðu vatn til að velja bílastæði og hefja siglingar.",
- "field-hints.water-search": "Leitaðu að offline atlas með nafni eða númeri. Pikkaðu á tillögu, eða nota textann sem einka vatn nafn fyrir þessa ferð. Hreinsa leit endurheimtir síðasta val þitt.",
+ "field-hints.water-search": "Leitaðu að offline atlas með nafni eða númeri. Pikkaðu á tillögu, eða nota textann sem einka vatn nafn fyrir þessa ferð.",
  "fish_catalogue.fishing_licence_required": "Veiðileyfis krafist",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Utan gildistíma. Athugaðu núverandi reglugerð.",
  "fish_catalogue.rules_for_all_species_on_the_listed": "Reglur fyrir allar tegundir í þeim vötnum sem skráð eru",

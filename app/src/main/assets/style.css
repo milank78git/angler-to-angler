@@ -729,6 +729,31 @@ textarea {
   padding: 10px 12px;
   font-size: 1rem;
 }
+.water-lookup { position: relative; min-width: 0; }
+.water-input { position: relative; }
+.water-input > .icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.water-input > input { padding-inline-start: 42px; }
+.water-options {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  z-index: 10;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--strong-outline);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / .18);
+}
+.water-options .water-suggestions { margin-top: 0; border: 0; }
+.water-options > button { margin-top: 6px; }
+.water-options > [role='status'] { margin-block: 8px; }
 .water-suggestions {
   margin-top: 6px;
   max-height: min(14rem, 32vh);
@@ -743,6 +768,7 @@ textarea {
   align-items: center;
   min-height: 48px;
   padding: .6rem .8rem;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .water-suggestions [role='option'] + [role='option'] {

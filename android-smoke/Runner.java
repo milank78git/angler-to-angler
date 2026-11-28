@@ -136,6 +136,43 @@ public final class Runner extends Instrumentation {
     js(readyControl(selector) + ".click()");
   }
 
+  /** Deliver a real touch at the rendered control, preserving pointerdown and focus event ordering. */
+  private void tapReady(String selector) throws Exception {
+    String element = readyControl(selector);
+    js(element + ".scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})");
+    waitForIdleSync();
+    String center = "(()=>{const el=" + element + ",r=el.getBoundingClientRect(),v=window.visualViewport;"
+        + "const x=r.left+r.width/2,y=r.top+r.height/2,left=v?.offsetLeft||0,top=v?.offsetTop||0;"
+        + "if(x<left||y<top||x>=left+(v?.width||innerWidth)||y>=top+(v?.height||innerHeight)"
+        + "||!el.contains(document.elementFromPoint(x,y)))return null;"
+        + "const scale=devicePixelRatio*(v?.scale||1);return [(x-left)*scale,(y-top)*scale]})()";
+    waitFor(center + "!==null");
+    org.json.JSONArray point = new org.json.JSONArray(js(center));
+    int[] origin = new int[2];
+    runOnMainSync(() -> web.getLocationOnScreen(origin));
+    float x = origin[0] + (float) point.getDouble(0);
+    float y = origin[1] + (float) point.getDouble(1);
+    long started = android.os.SystemClock.uptimeMillis();
+    android.view.MotionEvent down = android.view.MotionEvent.obtain(
+        started, started, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+    down.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+    try {
+      sendPointerSync(down);
+      // Keep the original position even if pointerdown changes layout; a retargeted tap must fail.
+      android.os.SystemClock.sleep(60);
+      android.view.MotionEvent up = android.view.MotionEvent.obtain(
+          started, android.os.SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_UP, x, y, 0);
+      up.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+      try {
+        sendPointerSync(up);
+      } finally {
+        up.recycle();
+      }
+    } finally {
+      down.recycle();
+    }
+  }
+
   /** Check the actual one-shot OS request on the phone, and the skip path on the wide layout. */
   private void checkAtlasLocationOffer() throws Exception {
     waitFor("!!document.querySelector('#atlas-location-use') && !document.querySelector('#atlas-location-offer').hidden");
@@ -171,8 +208,10 @@ public final class Runner extends Instrumentation {
     waitFor("!document.querySelector('#atlas-location-offer') && !!document.querySelector('[data-water]')");
   }
 
-  /** Type into the lookup without opening its select or dismissing the Android keyboard. */
+  /** Search and choose in one visible field without dismissing the Android keyboard. */
   private void checkLiveRuleSearch() throws Exception {
+    waitFor("document.querySelector('#rule-water').getClientRects().length===0"
+        + " && document.querySelector('#rule-water-search').getAttribute('role')==='combobox'");
     js("document.querySelector('#rule-water-search').focus()");
     setControl("#rule-water-search", "Lipno", "input");
     String lipnoKey = "CZ:CRS:4615686";
@@ -182,7 +221,8 @@ public final class Runner extends Instrumentation {
         + " && !document.querySelector('#section') && !document.querySelector('#watch-toggle')");
     clickReady(lipnoRow);
     waitFor("document.querySelector('#rule-water').value==='" + lipnoKey + "'"
-        + " && document.querySelector('#rule-water-suggestions').hidden"
+        + " && document.querySelector('#rule-water-suggestions').getClientRects().length===0"
+        + " && document.querySelector('#rule-water-search').value.includes('421 200')"
         + " && document.querySelector('#status a[href*=\"karta-reviru\"]')?.textContent.includes('LIPNO')");
     js("document.querySelector('#rule-water-search').focus()");
     setControl("#rule-water-search", "461 024", "input");
@@ -199,6 +239,7 @@ public final class Runner extends Instrumentation {
     setControl("#rule-water-search", "401009", "input");
     waitFor("document.querySelector('#rule-water').value==='CZ:401009' && !!document.querySelector('#section')");
     setControl("#rule-water-search", "", "input");
+    waitFor("document.querySelector('#rule-water').value==='' && document.querySelector('#rule-fields').textContent===''");
   }
 
   /** Exercise combined parking filters and route to the second car park on a catalog water. */
@@ -327,11 +368,17 @@ public final class Runner extends Instrumentation {
   private void checkPrivateWaterName(AccountChecks accounts) throws Exception {
     setControl("#water-search", "Lipno", "input");
     waitFor("!document.querySelector('#form').checkValidity() && document.querySelector('#water').value===''");
+    js("document.querySelector('#water-search').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+    waitFor("document.querySelector('#water').value==='IE:IFI:1'"
+        + " && document.querySelector('#water-search').value.includes('Atlas fixture water')"
+        + " && document.querySelector('#form').checkValidity()");
     setControl("#water-search", "", "input");
-    waitFor("document.querySelector('#water').value==='IE:IFI:1'");
+    waitFor("document.querySelector('#water').value==='' && !document.querySelector('#custom').hidden"
+        + " && !document.querySelector('#form').checkValidity()");
     setControl("#water-search", "Private fixture pond", "input");
-    clickReady("#use-water-name");
-    waitFor("document.querySelector('#water-name').value==='Private fixture pond' && document.querySelector('#form').checkValidity()");
+    tapReady("#use-water-name");
+    waitFor("document.querySelector('#water-name').value==='Private fixture pond' && document.querySelector('#form').checkValidity()"
+        + " && !document.querySelector('#guide-dialog').open && document.querySelector('#water-popup').hidden");
     clickReady("#form .savebar button");
     waitFor("document.querySelector('h1').textContent==='Private fixture pond' && !document.querySelector('#trip-rules')");
     clickReady("#back");
@@ -920,8 +967,11 @@ public final class Runner extends Instrumentation {
       js("document.querySelector('#theme').click()");
       waitFor("document.documentElement.dataset.theme==='dark'");
       checkLiveRuleSearch();
-      js("(() => { const water=document.querySelector('#rule-water'); water.selectedIndex=water.selectedIndex===0?1:0; water.dispatchEvent(new Event('change')); })()");
-      waitFor("!!document.querySelector('label[for=rule-water] + .field-hint') && document.activeElement.id==='rule-water'");
+      setControl("#rule-water-search", "401009", "input");
+      clickReady("#rule-water-suggestions [data-key='CZ:401009']");
+      waitFor("document.querySelector('#rule-water').value==='CZ:401009'"
+          + " && !!document.querySelector('label[for=rule-water-search] + .field-hint')"
+          + " && document.activeElement.id==='rule-water-search'");
       capture("seasons");
       js("document.querySelector('#theme').click();document.querySelector('#tabwaters').click()");
       waitFor("document.querySelector('#saved').getAttribute('aria-pressed')==='true'");

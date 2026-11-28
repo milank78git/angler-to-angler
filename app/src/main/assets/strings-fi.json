@@ -928,7 +928,7 @@
  "field-hints.water-country": "Valittu maa koskee hakutuloksia, suosikkeja ja lähellä olevia vesiä.",
  "field-hints.water-name": "Nimeä vesi tälle yksityiselle matkalle. Mukautettu nimi pysyy vesiatlaksen ulkopuolella.",
  "field-hints.water-parking": "Näytä luettelon tai yhteisen pysäköintipaikan sisältävät vedet luettelossa tai kartalla. Avaa vesi, valitse pysäköintialue ja aloita navigointi.",
- "field-hints.water-search": "Hae offline-atlaksesta nimen tai numeron perusteella. Napauta ehdotusta tai käytä tekstiä yksityisenä veden nimenä tälle matkalle. Haun tyhjentäminen palauttaa viimeisimmän valintasi.",
+ "field-hints.water-search": "Hae offline-atlaksesta nimen tai numeron perusteella. Napauta ehdotusta tai käytä tekstiä yksityisenä veden nimenä tälle matkalle.",
  "fish_catalogue.fishing_licence_required": "Kalastuslupa vaaditaan",
  "fish_catalogue.no_retention": "Kala on vapautettava",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Voimassaoloajan ulkopuolella. Tarkista voimassa oleva asetus.",

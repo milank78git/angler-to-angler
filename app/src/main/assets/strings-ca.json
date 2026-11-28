@@ -922,7 +922,7 @@
  "field-hints.water-country": "El país seleccionat s'aplica als resultats de cerca, favorits i aigües pròximes.",
  "field-hints.water-name": "Nomena l'aigua per a aquest viatge privat. Un nom personalitzat roman fora de l'atles d'aigua.",
  "field-hints.water-parking": "Mostrar les aigües amb un catàleg o punt d'estacionament compartit en la llista o mapa. Obrir una aigua per a triar un aparcament i començar la navegació.",
- "field-hints.water-search": "Busqui en l'atles fora de línia per nom o número. Toc un suggeriment o usi el text com a nom privat d'aigua per a aquest viatge. Netejar la cerca restaura la seva última opció.",
+ "field-hints.water-search": "Busqui en l'atles fora de línia per nom o número. Toc un suggeriment o usi el text com a nom privat d'aigua per a aquest viatge.",
  "fish_catalogue.fishing_licence_required": "Llicència de pesca requerida",
  "fish_catalogue.no_retention": "No es permet conservar les captures",
  "fish_catalogue.outside_the_period_of_validity_check_the": "Fora del període de validesa. Comprovi el reglament actual.",

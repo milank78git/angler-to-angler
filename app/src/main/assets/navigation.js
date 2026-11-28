@@ -1,10 +1,11 @@
 /** Owns destination history and the lifetime of the currently displayed screen. */
 export class Navigation {
   /** Initialize independent histories for waters, rules and the private journal. */
-  constructor(render, confirmDiscard, getScroll = () => 0) {
+  constructor(render, confirmDiscard, getScroll = () => 0, dismissTransient = () => false) {
     this.render = render;
     this.confirmDiscard = confirmDiscard;
     this.getScroll = getScroll;
+    this.dismissTransient = dismissTransient;
     this.area = 'waters';
     /** @type {Map<string, Array<{page: string, id?: string, threadId?: string, scroll?: number, additions?: Set<string>, onExit?: () => void}>>} */
     this.stacks = new Map(['waters', 'rules', 'trips'].map((page) => [page, [{ page }]]));
@@ -36,8 +37,9 @@ export class Navigation {
     });
   }
 
-  /** Let the current route handle Back before returning through its tab history. */
+  /** Close transient controls before asking about edits or returning through tab history. */
   back() {
+    if (this.dismissTransient()) return true;
     return this.leave(() => {
       const stack = this.stacks.get(this.area);
       if (this.current?.route.onExit) {
