@@ -46,6 +46,19 @@ const i18n = await import('../../app/src/main/assets/i18n.js');
 await i18n.loadDictionary();
 assert.equal(i18n.contentLanguage, locale);
 const dictionary = { ...json('strings-en.json'), ...json(`strings-${locale}.json`) };
+// Consent and legal acknowledgements come from the most specific reviewed legal language, never a draft.
+const { legal } = json('translation-status.json');
+const legalLanguage =
+  locale
+    .split('-')
+    .map((_, i, parts) => parts.slice(0, i + 1).join('-'))
+    .filter((code) => legal.languages.includes(code))
+    .pop() ?? 'en';
+const legalDictionary = {
+  ...json('strings-en.json'),
+  ...(legalLanguage === 'en' ? {} : json(`strings-${legalLanguage}.json`)),
+};
+for (const key of legal.messages) dictionary[key] = legalDictionary[key];
 function words(key) {
   assert.equal(typeof dictionary[key], 'string', `Missing reference message: ${key}`);
   return dictionary[key];
