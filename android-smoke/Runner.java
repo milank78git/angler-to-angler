@@ -1059,6 +1059,10 @@ public final class Runner extends Instrumentation {
       waitFor("!document.querySelector('[data-trip]') && !!document.querySelector('#trip-results').textContent");
       setControl("#trip-search", "401009", "input");
       waitFor("document.querySelector('[data-trip]')?.textContent.includes('401 009')");
+      clickReady("#journal-menu-toggle");
+      waitFor(
+          "document.querySelector('#journal-menu-toggle').getAttribute('aria-expanded')==='true'"
+              + " && !document.querySelector('#journal-menu').hidden");
       clickReady("#trip-stats");
       waitFor("document.querySelector('#screen').dataset.page==='journalStatistics' && document.querySelector('#screen').textContent.includes('Perch')");
       clickReady("#back");
