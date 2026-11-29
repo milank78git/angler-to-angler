@@ -110,14 +110,13 @@ function coverage(directory, country) {
       link('https://ris.rybsvaz.cz/soupisy', t('sources.crs.short')),
       link('https://mrsbrno.cz/reviry', 'MRS'),
     );
-  if (country === 'US') links.push(link('https://fwp.mt.gov/fish/fishing-access', 'Montana FWP'));
   const providers = Object.values(directory.sources.providers).filter((p) => p.country === country);
   links.push(...providers.map((p) => link(p.url, p.label + ' · ' + p.scope)));
   const local = directory.sources.directories[country];
   if (local) links.push(link(local[1], local[0]));
   const rules = directory.countries[country];
   if (rules) links.push(link(rules.authority || rules.url, t('waters.national_fishing_information')));
-  const missing = !providers.length && !['CZ', 'US'].includes(country);
+  const missing = !providers.length && country !== 'CZ';
   return (
     (missing ? '<p>' + t('waters.an_offline_directory_is_not_yet_available') + '</p>' : '') +
     links.map((l) => '<p>' + l + '</p>').join('')
@@ -151,7 +150,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     delete route.distances;
     route.geography = waterDirectory.geography;
   }
-  const countries = [...new Set([...Object.keys(waterDirectory.countries), 'CZ', 'US'])]
+  const countries = Object.keys(waterDirectory.countries)
     .map((code) => [code, countryName(code)])
     .sort((a, b) => a[1].localeCompare(b[1], languageTag));
   const subject = window.Device.subjectId();
@@ -547,10 +546,7 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
   if (!w) {
     const us = site.provider === 'FWP';
     const publisher =
-      site.publisher ||
-      { CRS: t('sources.crs.name'), MRS: t('sources.mrs.name'), FWP: 'Montana Fish, Wildlife & Parks' }[
-        site.provider
-      ];
+      site.publisher || { CRS: t('sources.crs.name'), MRS: t('sources.mrs.name') }[site.provider];
     const types = {
       section: t('waters.fishing_section'),
       management: t('waters.fishery_management_area_reference_point'),

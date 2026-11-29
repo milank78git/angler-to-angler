@@ -55,7 +55,7 @@ test('explicit atlas location updates both the list and the map without replayin
   const prague = { lon: 14.42, lat: 50.08, accuracy: 8, time: 1000 };
   const lipno = { lon: 14.16, lat: 48.66, accuracy: 12, time: 2000 };
   const waters = [
-    { id: 'denver', key: 'US:denver', country: 'US', name: 'A distant water', points: [[-104.99, 39.74]] },
+    { id: 'lisbon', key: 'PT:lisbon', country: 'PT', name: 'A distant water', points: [[-9.14, 38.72]] },
     { id: 'lipno', key: 'CZ:lipno', country: 'CZ', name: 'Lipno water', points: [[lipno.lon, lipno.lat]] },
     {
       id: 'prague',
@@ -87,7 +87,7 @@ test('explicit atlas location updates both the list and the map without replayin
       byId: new Map(waters.map((water) => [water.id, water])),
       byKey: new Map(waters.map((water) => [water.key, water])),
       geography,
-      countries: { CZ: {}, DE: {}, US: {} },
+      countries: { CZ: {}, DE: {}, PT: {} },
       sources: { providers: {}, directories: {} },
     };
     await listWaters({
@@ -169,7 +169,7 @@ test('explicit atlas location updates both the list and the map without replayin
     'a location obtained in list mode sorts nearby waters and centers the first map opening',
     async () => {
       const view = await mount({ mapOpen: false });
-      assert.equal(by('waters').querySelector('[data-water]').dataset.water, 'denver');
+      assert.equal(by('waters').querySelector('[data-water]').dataset.water, 'lisbon');
       await locate(prague);
       assert.equal(by('waters').querySelector('[data-water]').dataset.water, 'prague');
       assert.ok(view.route.distances.get('prague') < view.route.distances.get('lipno'));

@@ -49,7 +49,6 @@ function projection(points, width, height, padding) {
 const path = (line, xy) => 'M' + line.map((p) => xy(p).join(' ')).join('L');
 /** Load the available locator boundaries for this water's country. */
 async function countryOutline(country) {
-  if (country === 'US') return [];
   const borders = await countryBorders('europe').catch(() => ({}));
   return (borders[country] || []).filter((p) => p.length && p[0].length);
 }

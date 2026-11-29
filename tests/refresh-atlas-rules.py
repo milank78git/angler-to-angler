@@ -88,7 +88,11 @@ class DailyRulesTest(unittest.TestCase):
         pins = json.loads((sources.DATA.parent / "source-fingerprints.json").read_bytes())
         data = json.loads(bundled["europe-rules.json"])
         waters = json.loads(bundled["catalog.json"])["waters"]
-        url = data["sources"]["gbsize"]["url"]
+        # Exercise the numeric parser with a synthetic source independent of the live authority list.
+        url = "https://example.test/size"
+        data["sources"]["gbsize"] = dict(data["sources"]["cz11"], url=url)
+        data["entries"].append(dict(data["entries"][0], source="gbsize", species=["Esox lucius"]))
+        fixture = dict(bundled, **{"europe-rules.json": json.dumps(data)})
         tracked_url = data["sources"]["sk"]["url"]
         keys = {row["url"]: key for key, row in data["sources"].items()}
         config = json.loads(sources.DATA.read_bytes())
@@ -105,7 +109,7 @@ class DailyRulesTest(unittest.TestCase):
             return "changed" if target == tracked_url else pins[keys[target]]
 
         def refresh(previous, when):
-            return job["refresh_rules"](bundled, previous, when, fetch, fingerprints)
+            return job["refresh_rules"](fixture, previous, when, fetch, fingerprints)
 
         with tempfile.TemporaryDirectory() as folder:
             config_file = Path(folder) / "rule-imports.json"

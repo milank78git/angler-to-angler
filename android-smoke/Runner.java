@@ -248,7 +248,7 @@ public final class Runner extends Instrumentation {
     clickReady("#water-parking");
     waitFor("!!document.querySelector('[data-water=\"CZ:CRS:4615396\"]')"
         + " && !!document.querySelector('[data-water=\"401009\"]')");
-    setControl("#water-country", "US", "change");
+    setControl("#water-country", "IE", "change");
     waitFor("document.querySelectorAll('[data-water]').length===0");
     clickReady("#map-toggle");
     waitFor("document.querySelector('#map-count')?.textContent.includes('0 / 0')");
@@ -949,10 +949,10 @@ public final class Runner extends Instrumentation {
       waitFor("document.querySelector('#search').value==='461 024'");
       checkWaterReport();
       checkParkingFilter();
-      setControl("#water-country", "US", "change");
+      setControl("#water-country", "IE", "change");
       waitFor("document.querySelectorAll('[data-water]').length===0");
       setControl("#search", "", "input");
-      waitFor("document.querySelectorAll('[data-water]').length===3");
+      waitFor("!!document.querySelector('[data-water^=\"IE:IFI:\"]') && !document.querySelector('[data-water]:not([data-water^=\"IE:IFI:\"]))");
       setControl("#water-country", "", "change");
       runOnMainSync(() -> web.getSettings().setTextZoom(200));
       waitFor("document.documentElement.scrollWidth<=window.innerWidth+1");

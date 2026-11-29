@@ -23,8 +23,9 @@ class LocaleRegistryTest(unittest.TestCase):
         self.android = self.root / "app/src/main/res/xml/locales_config.xml"
         self.android.parent.mkdir(parents=True)
         self.enterContext(patch.multiple(translations, ROOT=self.root, ASSETS=self.assets))
-        self.registry(["br", "en"], ["br", "en"])
-        for locale in ("br", "en"):
+        self.enterContext(patch.object(translations, "EU_LANGUAGES", {"de", "en"}))
+        self.registry(["de", "en"], ["de", "en"])
+        for locale in ("de", "en"):
             (self.assets / f"strings-{locale}.json").write_text("{}")
         self.git("init", "-q")
         self.git("add", ".")
@@ -40,23 +41,24 @@ class LocaleRegistryTest(unittest.TestCase):
                                 + tags + '</locale-config>')
 
     def validate(self):
-        translations.registered_locales(sorted(self.assets.glob("strings-*.json")), "HEAD")
+        translations.registered_locales(sorted(self.assets.glob("strings-*.json")))
 
     def test_complete_removal_fails_against_release(self):
-        (self.assets / "strings-br.json").unlink()
+        (self.assets / "strings-de.json").unlink()
         self.registry(["en"], ["en"])
-        with self.assertRaisesRegex(ValueError, "Previously shipped languages removed.*br"):
+        with self.assertRaisesRegex(ValueError, "official EU languages.*de"):
             self.validate()
 
     def test_missing_android_entry_fails(self):
-        self.registry(["br", "en"], ["en"])
+        self.registry(["de", "en"], ["en"])
         with self.assertRaisesRegex(ValueError, "Android locales_config.xml"):
             self.validate()
 
-    def test_new_regional_dictionary_can_be_added(self):
+    def test_unlisted_regional_dictionary_cannot_be_added(self):
         (self.assets / "strings-en-gb.json").write_text("{}")
-        self.registry(["br", "en", "en-gb"], ["br", "en", "en-GB"])
-        self.validate()
+        self.registry(["de", "en", "en-gb"], ["de", "en", "en-GB"])
+        with self.assertRaisesRegex(ValueError, "official EU languages"):
+            self.validate()
 
 
 class GuideContentTest(unittest.TestCase):

@@ -15,7 +15,7 @@ args.add_argument("--cache",type=Path,required=True)
 cfg=args.parse_args()
 source=json.loads(cfg.names.read_text())
 names=sorted({f["latin"] for f in source["species"]})
-langs="en cs sk de fr pl es it uk nl pt ro hu el sv fi da bg hr sl lt lv et ga ru sr tr is sq bs mk hy ka az be lb cy gd gl ca br fy ast oc kk yi nb nn mt eu fo rm se".split()
+langs=json.loads((assets/"ui-locales.json").read_text())
 known=json.loads(cfg.cache.read_text()) if cfg.cache.exists() else {}
 missing=[n for n in names if n not in known]
 for pos in range(0,len(missing),24):

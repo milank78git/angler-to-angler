@@ -12,7 +12,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_activity.parking_list(text)` | [20261125153400](../supabase/migrations/20261125153400_parking_edit_ownership.sql#L6) |  |
 | `angler_activity.parking_note_items(uuid, bigint)` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L133) |  |
 | `angler_activity.parking_save(text, uuid, integer, numeric, numeric, text)` | [20261125153400](../supabase/migrations/20261125153400_parking_edit_ownership.sql#L20) |  |
-| `angler_activity.parking_waters()` | [20261125045854](../supabase/migrations/20261125045854_community_parking.sql#L32) |  |
+| `angler_activity.parking_waters()` | [20261129071000](../supabase/migrations/20261129071000_eu_water_directory.sql#L56) |  |
 | `angler_activity.rating(text, integer, boolean)` | [20261124122638](../supabase/migrations/20261124122638_water_reviews_and_visit_statistics.sql#L11) |  |
 | `angler_activity.receipt(angler_activity.trips)` | [20261123171108](../supabase/migrations/20261123171108_water_activity.sql#L26) |  |
 | `angler_activity.restore_parking(uuid, integer, integer)` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L122) |  |
@@ -22,8 +22,9 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_activity.summary(text, date, text, angler_activity.method)` | [20261126140000](../supabase/migrations/20261126140000_catalogue_activity_targets.sql#L49) |  |
 | `angler_activity.target_key(text)` | [20261126140000](../supabase/migrations/20261126140000_catalogue_activity_targets.sql#L7) |  |
 | `angler_activity.top_species()` | [20261126021000](../supabase/migrations/20261126021000_audit_publication_controls.sql#L100) |  |
-| `angler_activity.top_waters()` | [20261126021000](../supabase/migrations/20261126021000_audit_publication_controls.sql#L90) |  |
-| `angler_atlas.install(jsonb, text)` | [20261124060000](../supabase/migrations/20261124060000_water_directory.sql#L17) |  |
+| `angler_activity.top_waters()` | [20261129071000](../supabase/migrations/20261129071000_eu_water_directory.sql#L46) |  |
+| `angler_atlas.eu_water(text)` | [20261129071000](../supabase/migrations/20261129071000_eu_water_directory.sql#L2) |  |
+| `angler_atlas.install(jsonb, text)` | [20261129071000](../supabase/migrations/20261129071000_eu_water_directory.sql#L10) |  |
 | `angler_atlas.refresh()` | [20261124060300](../supabase/migrations/20261124060300_water_directory_schedule.sql#L4) |  |
 | `angler_commerce.cancel_payout(uuid, uuid)` | [20261128163012](../supabase/migrations/20261128163012_international_credits_and_payouts.sql#L178) |  |
 | `angler_commerce.credit_receipt(uuid, text, angler_commerce.lots, jsonb)` | [20261128163012](../supabase/migrations/20261128163012_international_credits_and_payouts.sql#L217) |  |

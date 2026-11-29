@@ -99,3 +99,31 @@ begin
   begin perform public.angler_tips('detail',request); raise exception 'Withdrawn revision still public';
   exception when sqlstate 'PT404' then null; end;
 end $$;
+
+\ir ../supabase/migrations/20261129071000_eu_water_directory.sql
+
+-- An upgrade may retain old targets but can never announce a new mixed-region registry.
+do $$
+declare rows text; metadata jsonb; testkey text := 'IE:TEST:eu-only'; old_manifest jsonb;
+begin
+  select public.angler_water_manifest() into old_manifest;
+  perform pg_temp.check_that(angler_atlas.eu_water('CZ:401009') and not angler_atlas.eu_water('US-MT:39754243')
+    and not angler_atlas.eu_water('GB:DAERA:old'), 'Unexpected catalogue geography');
+  rows := jsonb_build_array(jsonb_build_array(testkey,'River','Europe/Dublin'),
+    jsonb_build_array('GB:TEST:retired','Old','Europe/London'))::text;
+  metadata:=jsonb_build_object('format',1,'commit',repeat('a',40),'sha256',repeat('a',64),'asOf','2026-11-29',
+    'bytes',10,'unpacked',20,'registrySha256',encode(sha256(convert_to(rows,'UTF8')),'hex'));
+  begin
+    perform angler_atlas.install(metadata,rows);
+    raise exception 'Mixed atlas accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Invalid water identity, label or timezone' then raise; end if;
+  end;
+  perform pg_temp.check_that(not exists(select from angler_discussions.waters where key=testkey)
+    and public.angler_water_manifest() is not distinct from old_manifest,'Partial atlas imported');
+  rows:=jsonb_build_array(jsonb_build_array(testkey,'River','Europe/Dublin'))::text;
+  metadata:=metadata||jsonb_build_object('registrySha256',encode(sha256(convert_to(rows,'UTF8')),'hex'));
+  perform angler_atlas.install(metadata,rows);
+  perform pg_temp.check_that(exists(select from angler_discussions.waters where key=testkey)
+    and public.angler_water_manifest()=metadata,'Irish edition not installed');
+end $$;

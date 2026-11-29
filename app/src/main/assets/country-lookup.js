@@ -40,9 +40,9 @@ export function countryAt(borders, { lon, lat }) {
   );
 }
 
-/** Check bundled European and US borders without transmitting the device location. */
+/** Check bundled EU member state borders without transmitting the device location. */
 export async function atlasCountryAt(fix) {
-  return countryAt(await countryBorders('europe'), fix) || countryAt(await countryBorders('us'), fix);
+  return countryAt(await countryBorders('europe'), fix);
 }
 
 /** Prefer the registered network, then an unambiguous catalogue time zone, then the device locale. */

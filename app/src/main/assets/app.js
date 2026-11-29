@@ -207,7 +207,15 @@ async function start() {
           const release = await json('water-update.json?revision=' + encodeURIComponent(key));
           if (release.anglingRules) {
             currentPack = JSON.parse(release.anglingRules['catalog.json']);
-            currentRules = JSON.parse(release.anglingRules['europe-rules.json']);
+            const updatedRules = JSON.parse(release.anglingRules['europe-rules.json']);
+            // A previously downloaded edition may still advertise countries retired in this release.
+            const codes = Object.keys(updatedRules.countries);
+            if (
+              codes.length === Object.keys(rules.countries).length &&
+              codes.every((code) => Object.hasOwn(rules.countries, code))
+            ) {
+              currentRules = updatedRules;
+            }
           }
           directory = createWaterDirectory(
             currentPack,

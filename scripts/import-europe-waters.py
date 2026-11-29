@@ -26,7 +26,6 @@ SRZ = "https://srzrada.sk/rybarske-poriadky/"
 ARCGIS = {
     "IFI": ("https://services-eu1.arcgis.com/tnPmSZbB6GEKJjh8/arcgis/rest/services/AccessibleAnglingSites_shp/FeatureServer/0", "OBJECTID", "NAME", "IFI_OFFICE"),
     "ICNF": ("https://sigservices.icnf.pt/server/rest/services/BDG/concessoes_pesca/MapServer/0", "gid", "curso_agua", "bacia"),
-    "DAERA": ("https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/Public_Angling_Estate/FeatureServer/0", "GlobalID", "PAE_Name", "County"),
 }
 
 
@@ -286,34 +285,6 @@ def castile_leon():
     return rows
 
 
-def zurich():
-    terms = SOURCE_TERMS["CH"]
-    # The third WFS layer describes administrative areas on land. Use the two actual water layers.
-    url = "https://maps.zh.ch/wfs/OGDZHWFS?"
-    rows = {}
-    for suffix in terms["layers"]:
-        params = {"service":"WFS","version":"2.0.0","request":"GetFeature","typeNames":terms["layerPrefix"] + suffix}
-        count = int(ElementTree.fromstring(get(url + urlencode({**params,"resultType":"hits"}))).attrib["numberMatched"])
-        seen = set()
-        for offset in range(0,count,1000):
-            query = {**params, "srsName":"EPSG:4326", "outputFormat":"application/json", "sortBy":"geodb_oid",
-                     "count":1000, "startIndex":offset}
-            features = json.loads(get(url + urlencode(query)))["features"]
-            for f in features:
-                p = f["properties"]
-                seen.add(p["geodb_oid"])
-                if not p.get(terms["number"]) or not (p.get(terms["name"]) or "").strip():
-                    continue
-                number = str(p[terms["number"]])
-                record = rows.setdefault(number, {"code":number, "number":number, "name":p[terms["name"]].strip()})
-                for key, pieces in source_geometry(f["geometry"]).items():
-                    record.setdefault(key, []).extend(pieces)
-        if len(seen) != count:
-            raise ValueError("Incomplete Zurich fishery layer: " + suffix)
-    return list(rows.values())
-
-
-
 def polish_union():
     # PZW's public paginated directory embeds the records used by its map alongside each results page.
     base = "https://pzw.pl/strefa-wedkarza/lowiska-i-wody-pzw"
@@ -358,7 +329,7 @@ def polish_union():
 
 
 ADAPTERS = {"PZW":polish_union, "AGE":luxembourg, "FVO":swedish, "BERLIN":berlin, "SRZ":slovak,
-            "DORIS":upper_austria, "DDT49":maine_loire, "GEOFA":danish, "CYL":castile_leon, "ZH":zurich}
+            "DORIS":upper_austria, "DDT49":maine_loire, "GEOFA":danish, "CYL":castile_leon}
 
 
 def build(provider, previous=None):
