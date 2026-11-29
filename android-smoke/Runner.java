@@ -369,8 +369,7 @@ public final class Runner extends Instrumentation {
     setControl("#water-search", "Lipno", "input");
     waitFor("!document.querySelector('#form').checkValidity() && document.querySelector('#water').value===''");
     js("document.querySelector('#water-search').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
-      waitFor("document.querySelectorAll('#waters [data-water]').length > 0"
-          + " && [...document.querySelectorAll('#waters [data-water]')].every(row => row.dataset.water.startsWith('IE:IFI:'))");
+    waitFor("document.querySelector('#water').value==='IE:IFI:1'"
         + " && document.querySelector('#water-search').value.includes('Atlas fixture water')"
         + " && document.querySelector('#form').checkValidity()");
     setControl("#water-search", "", "input");
@@ -953,7 +952,8 @@ public final class Runner extends Instrumentation {
       setControl("#water-country", "IE", "change");
       waitFor("document.querySelectorAll('[data-water]').length===0");
       setControl("#search", "", "input");
-      waitFor("!!document.querySelector('[data-water^=\"IE:IFI:\"]') && !document.querySelector('[data-water]:not([data-water^=\"IE:IFI:\"]))");
+      waitFor("document.querySelectorAll('#waters [data-water]').length > 0"
+          + " && [...document.querySelectorAll('#waters [data-water]')].every(row => row.dataset.water.startsWith('IE:IFI:'))");
       setControl("#water-country", "", "change");
       runOnMainSync(() -> web.getSettings().setTextZoom(200));
       waitFor("document.documentElement.scrollWidth<=window.innerWidth+1");
