@@ -992,6 +992,7 @@ public final class Runner extends Instrumentation {
       waitFor("document.querySelectorAll('[data-water]').length===1");
       clickReady("[data-water]");
       waitFor("!!document.querySelector('#drive-0') && !!document.querySelector('#water-rating')");
+      waitFor("document.querySelector('#water-market span')?.textContent.endsWith('(1)')");
       capture("water");
       DiscussionChecks.run(this);
       ActivityChecks.report(this);

@@ -6,14 +6,20 @@ import org.json.JSONObject;
 /** Exercise free reading and rating through the installed Android bridge. */
 final class MarketChecks {
   private static final String ID="06ff0538-e318-4fab-acfe-bc1f8fd30127";
+  private static final String WATER="CZ:401009";
   private JSONObject rating;
   JSONObject response(String op, JSONObject request) throws Exception {
     if (!"tips".equals(op)) throw new AssertionError(op);
     JSONObject item=new JSONObject().put("id",ID).put("revision",2).put("title","River float")
-        .put("species","Carp").put("day","2026-01-01").put("access","shore").put("author","Pilot angler");
+        .put("species","Carp").put("day","2026-01-01").put("access","shore").put("author","Pilot angler").put("water",WATER);
     JSONObject args=request.getJSONObject("args");
     switch(request.getString("op")) {
-      case "list": return new JSONObject().put("items",new JSONArray().put(item));
+      case "count":
+        return new JSONObject().put("count", WATER.equals(args.getString("water")) ? 1 : 0);
+      case "list":
+        JSONArray items = new JSONArray();
+        if (args.isNull("water") || WATER.equals(args.getString("water"))) items.put(item);
+        return new JSONObject().put("items",items);
       case "detail": return item.put("technique","Fish along the reeds.").put("mine",false)
           .put("myRating",rating==null?JSONObject.NULL:rating);
       case "rate":
