@@ -20,6 +20,7 @@ import {
 
 /** Call the community tip API with the current verified identity. */
 export const tips = (op, args = {}) => rpc('tips', { op, args });
+/** Render the route heading with an accessible back action. */
 const heading = (label) => back(t('common.back')) + '<h1>' + esc(label) + '</h1>';
 
 /** Include the identifying fields and reader scores on both the list and detail. */

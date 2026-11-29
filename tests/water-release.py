@@ -73,6 +73,24 @@ class WaterReleaseTest(unittest.TestCase):
             self.assertEqual(len({row[0] for row in targets}), len(targets))
             self.assertTrue(any("changed" in row[1] for row in targets))
 
+    def test_previous_signed_atlas_cannot_restore_removed_countries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output, cache = Path(folder) / "out", Path(folder) / "cache"
+            output.mkdir()
+            previous = release["bundled"]()
+            for provider, country in (("DAERA", "GB"), ("ZH", "CH")):
+                previous["sources"]["providers"][provider] = {"country":country, "zone":"UTC"}
+                previous["europe"][provider] = {"asOf":"2026-11-24", "waters":[{"code":"old", "name":"Older record"}]}
+            (output / "atlas.json.gz").write_bytes(gzip.compress(release["encode"](previous)))
+            build(output, cache, "2026-11-29", False)
+            rebuilt = json.loads(gzip.decompress((output / "atlas.json.gz").read_bytes()))
+            for provider in ("ZH", "DAERA"):
+                self.assertNotIn(provider, rebuilt["europe"])
+                self.assertNotIn(provider, rebuilt["sources"]["providers"])
+            keys = {r[0] for r in release["read"](output / "registry.json")}
+            self.assertIn("IE:IFI:1", keys)
+            self.assertFalse(any(k.startswith(("GB:", "CH:")) for k in keys))
+
     def test_new_provider_is_announced_only_after_its_first_complete_import(self):
         with tempfile.TemporaryDirectory() as folder:
             output, cache = Path(folder) / "out", Path(folder) / "cache"

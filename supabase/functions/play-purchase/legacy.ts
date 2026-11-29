@@ -62,6 +62,7 @@ async function notification(req: Request, jwt: string) {
   return new Response(null, {status});
 }
 
+/** Verify a receipt in the retained implementation of the former Play endpoint. */
 export async function handleLegacyReceipt(req: Request) {
   if (req.method !== 'POST') return new Response(null, {status: 405});
   const auth = req.headers.get('Authorization');
