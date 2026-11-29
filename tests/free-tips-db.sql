@@ -1,3 +1,23 @@
+-- Model a limited pilot tip that already has a reader, a rating, and a later revision.
+create temporary table previous_tip as select gen_random_uuid() author, gen_random_uuid() reader, gen_random_uuid() id;
+do $$
+declare old previous_tip; person uuid;
+begin
+  select * into strict old from previous_tip;
+  foreach person in array array[old.author,old.reader] loop
+    insert into auth.users(id,email_confirmed_at) values(person,now());
+    perform set_config('request.jwt.claims','{}',true);
+    perform set_config('request.jwt.claim.sub',person::text,true);
+    perform public.angler_register('Pilot '||left(person::text,8),'2026-11-28','2026-11-28',date '1980-01-01');
+  end loop;
+  insert into angler_market.offers(id,seller,revision,sold) values(old.id,old.author,2,1);
+  insert into angler_market.versions(offer,revision,title,species,access,trip_day,technique,price,sale_limit)
+    values(old.id,1,'Historical tip','Esox lucius','shore','2025-01-01','Original description.',12,1),
+          (old.id,2,'Historical tip','Esox lucius','shore','2025-01-01','Latest description.',24,1);
+  insert into angler_market.orders(buyer,offer,revision) values(old.reader,old.id,1);
+  update angler_market.orders set rating_accuracy=4,rating_technique=3,rating_match=5 where offer=old.id;
+end $$;
+
 \ir ../supabase/migrations/20261129070000_free_community_tips.sql
 
 create or replace function pg_temp.check_that(ok boolean, detail text) returns void language plpgsql as $$
@@ -51,4 +71,31 @@ begin
   select count(*) into versions from angler_market.versions where offer=tip and price=0 and sale_limit is null;
   perform pg_temp.check_that(versions=1 and (select count(*) from angler_market.orders)=before_orders
     and (select count(*) from angler_market.wallets)=before_wallets and (select count(*) from angler_commerce.lots)=before_lots,'Unexpected financial side effect');
+end $$;
+
+-- A current reader sees the published revision. Only the original reader can retrieve the older copy.
+do $$
+declare prev previous_tip; request jsonb; user_id uuid; item jsonb;
+begin
+  select * into strict prev from previous_tip;
+  request:=jsonb_build_object('offer_id',prev.id);
+  foreach user_id in array array[prev.reader,prev.author] loop
+    perform set_config('request.jwt.claim.sub',user_id::text,true);
+    perform public.angler_register(null,'2026-11-29','2026-11-29',null);
+  end loop;
+  begin perform public.angler_tips('archive',request); raise exception 'Another account read the archive';
+  exception when sqlstate 'PT404' then null; end;
+  perform set_config('request.jwt.claim.sub',prev.reader::text,true);
+  item:=public.angler_tips('detail',request);
+  perform pg_temp.check_that(item->>'technique'='Latest description.' and item#>>'{myRating,match}'='5',
+    'Limited tip was locked or the historical rating was lost');
+  perform pg_temp.check_that(public.angler_tips('archive',request)->>'technique'='Original description.',
+    'Historical access returned the wrong revision');
+  perform set_config('request.jwt.claim.sub',prev.author::text,true);
+  perform public.angler_tips('withdraw',request);
+  perform set_config('request.jwt.claim.sub',prev.reader::text,true);
+  perform pg_temp.check_that(public.angler_tips('archive',request)->>'technique'='Original description.',
+    'Withdrawal revoked existing private access');
+  begin perform public.angler_tips('detail',request); raise exception 'Withdrawn revision still public';
+  exception when sqlstate 'PT404' then null; end;
 end $$;
