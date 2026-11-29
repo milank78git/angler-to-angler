@@ -31,101 +31,52 @@ export async function communityOnPhone(action, fixture, controls) {
     await market('mine');
     await click('#market-create');
     await page('marketEditor');
+    expect(!find('#offer-price') && !find('#offer-limit'), 'Free tip requested commercial terms');
     set('#offer-title', title);
     set('#offer-country', 'CZ');
     set('#species-filter', 'Esox lucius');
     set('#offer-species', 'Esox lucius');
     set('#offer-technique', original);
-    set('#offer-price', '23');
-    set('#offer-limit', '2');
     await click('#market-preview');
-    expect(
-      !find('#confirmation-message').textContent.includes(original),
-      'Public preview disclosed paid content',
-    );
+    expect(find('#confirmation-message').textContent.includes(original), 'Missing published text in preview');
     await confirm(false);
-    expect(find('#offer-technique').value === original, 'Cancelling publication lost the draft');
+    expect(find('#offer-technique').value === original, 'Lost tip draft');
     await click('#market-preview');
     await confirm(true);
     await page('marketShelf');
     await openListing();
-    expect(
-      find('#market-technique')?.textContent === original && !find('#market-buy'),
-      'Author rights or stored content incorrect',
-    );
-    return { offerTitle: title, seller: Device.subjectId() };
+    expect(!find('#rating-editor') && find('#market-technique').textContent===original, 'Owner tip access');
+    return { offerTitle:title,seller:Device.subjectId() };
   }
-  if (action === 'market-cancel-buy') {
+  if (action === 'market-read-rate') {
     await market('browse');
     await openListing();
-    expect(
-      !find('#screen').textContent.includes(original) && !find('#market-edit'),
-      'Buyer saw protected content or seller controls',
-    );
-    await click('#market-activate');
-    await click('#market-buy');
-    expect(
-      find('#confirmation-message').textContent.includes(title) &&
-        find('#confirmation-message').textContent.includes('23'),
-      'Wrong purchase terms',
-    );
+    expect(find('#market-technique')?.textContent===original && !find('#market-buy') && !find('#market-edit'),'Reader access');
+    await click('#rating-editor summary');
+    for (const [key,n] of [['accuracy',5],['technique',4],['match',3]]) await click('input[name="'+key+'"][value="'+n+'"]');
+    await click('#submit-rating');
     await confirm(false);
-    expect(shown(find('#market-buy')) && !find('#market-technique'), 'Cancellation unlocked the content');
-    return { buyer: Device.subjectId() };
-  }
-  if (action === 'market-lose-receipt' || action === 'market-retry') {
-    await click('#market-buy');
+    expect(!find('#my-rating'), 'Cancelled rating was stored');
+    await click('#submit-rating');
     await confirm(true);
-    if (action === 'market-lose-receipt') {
-      const { label } = await import('./i18n.js');
-      await until(
-        () =>
-          shown(find('#market-buy')) &&
-          find('#notice')?.textContent === label('market.connection_failed_please_retry'),
-        'retry after the lost receipt',
-      );
-      expect(!find('#market-technique'), 'UI claimed success without a purchase receipt');
-    } else {
-      await until(() => find('#market-technique')?.textContent === original, 'purchased technique');
-      expect(!find('#market-buy'), 'Purchased offer still has a buy action');
-    }
-    return;
+    await until(()=>find('#my-rating'), 'saved reader rating');
+    return {buyer:Device.subjectId()};
   }
   if (action === 'market-edit-and-withdraw') {
-    await market('mine');
-    await openListing();
-    await click('#market-edit');
-    await page('marketEditor');
+    await market('mine'); await openListing();
+    await click('#market-edit'); await page('marketEditor');
     set('#offer-technique', revised);
-    set('#offer-price', '37');
-    await click('#market-preview');
-    await confirm(true);
-    await until(() => find('#market-technique')?.textContent === revised, 'stored seller revision');
-    await click('#market-withdraw');
-    await confirm(false);
-    expect(shown(find('#market-edit')), 'Cancelled withdrawal removed seller controls');
-    await click('#market-withdraw');
-    await confirm(true);
-    await until(
-      () => !find('#market-withdraw') && find('#market-technique')?.textContent === revised,
-      'withdrawn offer detail',
-    );
+    await click('#market-preview'); await confirm(true);
+    await until(()=>find('#market-technique')?.textContent===revised,'published revision');
+    await click('#market-withdraw'); await confirm(false);
+    expect(shown(find('#market-edit')), 'Cancelled withdrawal changed the tip');
+    await click('#market-withdraw'); await confirm(true);
+    await until(()=>!find('#market-edit') && find('#market-technique')?.textContent===revised,'withdrawn owner copy');
     return;
   }
   if (action === 'market-reopen') {
     await market('browse');
-    expect(!listing(), 'Withdrawn offer still discoverable');
-    await click('#shelf-purchased');
-    await page('marketShelf');
-    await openListing();
-    expect(
-      find('#market-technique')?.textContent === original,
-      'Buyer lost the purchased revision after restart',
-    );
-    expect(
-      !find('#screen').textContent.includes(revised) && !find('#market-buy'),
-      'Later seller revision or a second charge offered to buyer',
-    );
+    expect(!listing() && !find('#shelf-archive'), 'Free reading created an entitlement to withdrawn content');
     return;
   }
 

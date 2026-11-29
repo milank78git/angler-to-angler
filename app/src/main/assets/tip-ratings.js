@@ -47,8 +47,8 @@ export function authorRating(summary, detailed = false) {
 }
 
 /** Show review controls for the buyer's purchase when the server allows it. */
-export function purchaseRating(item) {
-  if (!item.purchased || !('myRating' in item)) return '';
+export function purchaseRating(item, free = false) {
+  if ((!free && !item.purchased) || !('myRating' in item)) return '';
   if (item.myRating)
     return (
       '<section id="my-rating" class="surface"><h2>' +
@@ -59,7 +59,7 @@ export function purchaseRating(item) {
     );
   return (
     '<details class="surface fold" id="rating-editor"><summary>' +
-    t('tip_ratings.rate_purchased_tip') +
+    t(free ? 'market.this_tips_rating' : 'tip_ratings.rate_purchased_tip') +
     '</summary><form id="rating-form" class="fold-body"><p>' +
     t('tip_ratings.score_each_item_from_1_worst_to') +
     '</p>' +
@@ -91,7 +91,7 @@ export function purchaseRating(item) {
 }
 
 /** Submit the displayed purchase rating and recover the form after failure. */
-export function bindPurchaseRating(view, nav, offerId) {
+export function bindPurchaseRating(view, nav, offerId, revision = null) {
   const form = by('rating-form');
   if (!form) return;
   trackEdits(form, view);
@@ -104,19 +104,17 @@ export function bindPurchaseRating(view, nav, offerId) {
       message:
         criteria.map(([, label], i) => label + ' ' + scores[i] + '/5').join(' · ') +
         '. ' +
-        t('tip_ratings.you_can_rate_each_purchase_once'),
+        t(revision == null ? 'tip_ratings.you_can_rate_each_purchase_once' : 'tips.rate_once'),
       accept: t('tip_ratings.confirm'),
     });
     if (!confirmed) return;
+    const args = { offer_id: offerId, accuracy: scores[0], technique: scores[1], preview_match: scores[2] };
     await submitChange(
       view,
       () =>
-        rpc('market_rate', {
-          offer_id: offerId,
-          accuracy: scores[0],
-          technique: scores[1],
-          preview_match: scores[2],
-        }),
+        revision == null
+          ? rpc('market_rate', args)
+          : rpc('tips', { op: 'rate', args: { ...args, expected_revision: revision } }),
       () => {
         view.dirty = false;
         nav.show();
@@ -125,7 +123,11 @@ export function bindPurchaseRating(view, nav, offerId) {
         if (err.status === 429) {
           toast(t('limits.hourly'));
         } else if (err.status === 409) {
-          toast(t('tip_ratings.this_purchase_was_already_rated_loading_the'));
+          toast(
+            t(
+              revision == null ? 'tip_ratings.this_purchase_was_already_rated_loading_the' : 'common.refresh',
+            ),
+          );
           nav.show();
         } else {
           toast(

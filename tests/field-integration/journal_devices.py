@@ -3,7 +3,7 @@ import subprocess
 import time
 import registration as ui
 from field_state import check_discussion, check_evidence, check_parking, provision_reviewer
-from community_state import check_cancelled_publication, check_public_card, check_sale
+from community_state import check_cancelled_publication, check_public_card, check_tip
 
 FIRST = 'app.anglers.journal.preview'
 SECOND = 'app.anglers.journal'
@@ -66,22 +66,14 @@ def verify_installations(stage, owner, other):
 
     # Two distinct registered accounts drive the actual pilot UI, native bridge and disposable Supabase.
     run(FIRST, 'market-publish')
-    check_sale(stage, paid=False)
+    check_tip(stage)
     sign_in(SECOND, other, fresh=True)
-    run(SECOND, 'market-cancel-buy')
-    check_sale(stage, paid=False, balance=100)
-
-    receipt = stage / 'lose-next-purchase-receipt'
-    receipt.touch(exist_ok=False)
-    run(SECOND, 'market-lose-receipt')
-    assert not receipt.exists(), 'The proxy did not observe a committed purchase'
-    check_sale(stage, paid=True, balance=77)
-    run(SECOND, 'market-retry')
-    check_sale(stage, paid=True, balance=77)
+    run(SECOND, 'market-read-rate')
+    check_tip(stage, rated=True)
 
     sign_in(FIRST, owner)
     run(FIRST, 'market-edit-and-withdraw')
-    check_sale(stage, paid=True, revision=2, withdrawn=True, balance=77)
+    check_tip(stage, rated=True, revision=2, withdrawn=True)
     run(FIRST, 'card-draft')
     check_cancelled_publication(stage)
     run(FIRST, 'card-publish')
@@ -93,8 +85,8 @@ def verify_installations(stage, owner, other):
 
     sign_in(SECOND, other)
     run(SECOND, 'market-reopen')
-    check_sale(stage, paid=True, revision=2, withdrawn=True, balance=77)
-    print('Two-account market purchase, lost receipt, retry and immutable purchased revision verified. '
+    check_tip(stage, rated=True, revision=2, withdrawn=True)
+    print('Two-account free tip publication, reading, rating and withdrawal verified. '
           'Month-only publication, cancelled revocation and anonymous access after revocation verified.', flush=True)
 
     # The reviewer cannot grant itself privileges through the client. Use the independent operator fixture.

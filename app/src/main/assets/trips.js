@@ -293,7 +293,7 @@ export async function tripScreen({ view, nav, pack, waterDirectory }) {
     ${trip.notes ? `<p class="trip-note">${esc(trip.notes)}</p>` : ''}
     <div class="actions">${button('add', t('trips.add_catch'), 'primary', 'plus')}
       ${water ? button('trip-rules', t('dated_rules.trip'), 'secondary', 'calendar-days') : ''}
-      ${window.Device?.groupSharingOnly?.() ? '' : button('offer-technique', t('common.offer_a_technique'), 'secondary')}
+      ${window.Device?.groupSharingOnly?.() ? '' : button('offer-technique', t('tips.publish'), 'secondary')}
       ${button('share-tip', t('common.share_a_trip_tip'), 'secondary')}${
         water && !window.Device?.groupSharingOnly?.()
           ? button('trip-activity', t('common.trip_contribution'), 'secondary')

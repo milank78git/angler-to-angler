@@ -11,7 +11,7 @@ import { fishCatalogue, fishDetail, setFishingRules } from './fish-catalogue.js'
 import { openGuide, closeGuide, attachHints } from './guide.js';
 import { contentLanguage } from './i18n.js';
 import { by, screen, t, bind, button, icon, confirmAction, dismissConfirmation } from './ui.js';
-import { marketShelf, marketDetail, marketEditor } from './market.js';
+import { marketShelf, marketDetail, tipEditor as marketEditor } from './tips.js';
 import { Navigation } from './navigation.js';
 import { listWaters, waterScreen } from './waters.js';
 import { rulesScreen } from './seasons.js';
@@ -314,7 +314,7 @@ async function start() {
     if (notice === 'license') nav.open('anglerDetails');
     else if (notice === 'photoExpiry') nav.open('trips');
     else if (notice === 'messages') nav.open('messageInbox');
-    else if (notice === 'sales' || notice === 'ratings') nav.open('marketShelf', { shelf: 'mine' });
+    else if (notice === 'ratings') nav.open('marketShelf', { shelf: 'mine' });
     else if (['tips', 'catches', 'weekly'].includes(notice)) {
       nav.show();
       window.Device?.openGroups?.();

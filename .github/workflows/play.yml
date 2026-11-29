@@ -54,9 +54,19 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
           This workflow builds an **unsigned AAB** and does not upload it to Google Play.
           Regular PR/main bundles are compile checks. The explicit internal-test option validates
-          its isolated account configuration; signing, store setup and real billing acceptance
+          its isolated account configuration; signing and Play distribution
           remain separate steps in `docs/google-play.md`.
           SUMMARY
+      - name: Verify the Play bundle cannot request billing
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from zipfile import ZipFile
+          bundle, = Path('app/build/outputs/bundle/playRelease').glob('*.aab')
+          with ZipFile(bundle) as archive:
+              manifest = archive.read('base/manifest/AndroidManifest.xml')
+              assert b'com.android.vending.BILLING' not in manifest, 'Play Billing permission in free bundle'
+          PYTHON
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ github.event_name == 'workflow_dispatch' && inputs.internal_test && 'play-internal-test-unsigned-bundle' || 'play-release-bundle' }}

@@ -2,7 +2,7 @@
 
 An offline-first Android field journal for anglers. The Czech launcher name is **Rybáři sobě**. The journal keeps trips available offline and synchronizes them privately across a registered account’s devices. The offline atlas includes sourced waters and can receive new catalogue editions. A verified angler profile and acceptance of the current terms are required. Open **My journal** to log a trip on any named water.
 
-For the Google Play internal test, marketplace settlement and private journal synchronization, see [Google Play operations](docs/google-play.md).
+Community fishing tips can be published and read free of charge in every Android edition.
 
 ## Try the pilot
 
@@ -27,9 +27,9 @@ For the Google Play internal test, marketplace settlement and private journal sy
 
 14. From a saved catch choose **Public catch card**. The preview includes the fish species, display name and catch month. Exact day, an enabled catalog water, photo and reviewed length are individual choices. Confirm to create a link. Anyone who has the link can open it in a browser. Under **Profile → My public cards**, share or revoke a link even after deleting the trip from the phone.
 
-15. Open **Profile → Tip market** to browse fishing techniques. Choose **Offer a fishing tip** in the market or a journal trip. Opening the form from a trip prefills its date and its water if it is in the current catalogue; the water can be changed or omitted. Review the public preview and enter the written instructions separately. An account may claim 100 test credits once. Unlocking requires a separate confirmation at the displayed price. **Purchased tips** keeps the agreed version after a price change or withdrawal. The pilot has no cash payments, top-ups or payouts.
+15. Open **Fishing tips** on the home screen or profile. Choose **Publish a tip** to share a technique. Starting from a journal trip fills in the date and catalogue water. Only the text and fields you confirm are published. You can edit or withdraw the tip under **My tips**.
 
-16. In **Purchased tips**, open a technique and choose **Rate purchased tip**. Score its accuracy, technique description and match with the preview from 1 to 5. Review the three scores before confirming. Each purchase contributes once to the author’s average, including after edits or withdrawal. Verified anglers see the average and rating count before buying. The author’s profile also shows the averages by criterion.
+16. Open any active tip to read its full text. You can rate another angler’s tip once for accuracy, clarity and how closely the technique matches its description. The tip shows the average and number of ratings.
 
 ### Position on the atlas map
 
@@ -45,7 +45,7 @@ For the Google Play internal test, marketplace settlement and private journal sy
 - Reminders apply to the selected water and species. Android schedules approximate local 08:00 notifications on a seasonal transition and on the day after pack expiry. Restart and package replacement reschedule active subscriptions. If notifications are disabled, the app can still be used offline.
 - The APK includes the complete pilot pack. Reviewed updates to the local and European fishing rules travel in the signed water atlas. The map shows generalized river geometry, boundaries, selected restrictions and documented accesses. Check public access locally. A boundary point does not imply an access point.
 - International expansion should add regional packs, local authorities, languages and corresponding rule tests. The first pilot ships one pack. Unlisted waters work worldwide as user-named journal entries.
-- The journal ranks personal visits and actual catches. Shared trip and species totals require voluntary submissions. A fishing group can run an opt-in monthly challenge using weekly catch votes. Global individual and group rankings and automated photo measurement belong to later releases. The Play variant supports payout requests once the operator activates its marketplace. A future competition, record claim or prize would need a separate evidence standard, such as a continuous in-app clip with a randomized camera movement.
+- The journal ranks personal visits and actual catches. Shared trip and species totals require voluntary submissions. A fishing group can run an opt-in monthly challenge using weekly catch votes. Global individual and group rankings and automated photo measurement belong to later releases. A future competition, record claim or prize would need a separate evidence standard, such as a continuous in-app clip with a randomized camera movement.
 
 ## Daily water directory
 
@@ -97,7 +97,7 @@ Build the preview first. `bash scripts/android-smoke.sh` runs instrumentation on
 
 The phone has three primary destinations: Waters, Seasons and Journal. Each remembers its place. At 600 CSS pixels the navigation moves to a side rail. Contextual buttons create trips and catches. The field form keeps species, length and photo immediately visible and groups optional fishing and location details in expandable sections. Favorites, appearance and the journal work offline. The interface follows the system day/night preference until the user chooses a theme.
 
-Water fields in trips, seasonal rules and the tip market combine search and selection. Type a name or water number and tap a suggestion; the selected water stays in the same field. Clearing the field removes the selection. Unlisted journal waters can still use a private name.
+Water fields in trips, seasonal rules and community fishing tips combine search and selection. Type a name or water number and tap a suggestion; the selected water stays in the same field. Clearing the field removes the selection. Unlisted journal waters can still use a private name.
 
 Design references: [Android adaptive navigation](https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns), [Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research), [Android touch targets](https://support.google.com/accessibility/android/answer/7101858), [Apple tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) and [WCAG 2.2 contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
 

@@ -20,7 +20,7 @@ begin
     end if;
   end loop;
   if has_function_privilege('authenticated','public.angler_play_receipt(text,jsonb)','execute')
-     or not has_function_privilege('service_role','public.angler_play_receipt(text,jsonb)','execute') then
-    raise exception 'Only the settlement service may execute the Play receipt RPC';
+     or has_function_privilege('service_role','public.angler_play_receipt(text,jsonb)','execute') then
+    raise exception 'Payment receipt RPC is callable in the free service';
   end if;
 end $$;

@@ -182,7 +182,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
         : ''
     }
     <p id="nearby-status" role="status"></p>
-    <div class="quick-actions home-features">${button('home-market', t('market.title'), 'primary')}
+    <div class="quick-actions home-features">${button('home-market', t('tips.title'), 'primary')}
       ${button('home-fish', t('fish_catalogue.title'), 'secondary', 'fish-symbol')}</div>
     <div class="catalog-tools"><div class="search-box">${icon('search')}<label class="sr" for="search">
       ${t('waters.name_water_number_or_town')}</label><input type="search" id="search" value="${esc(route.query || '')}"
@@ -507,7 +507,7 @@ function waterActions() {
     button('open-rules', t('common.seasons_sizes'), 'secondary', 'calendar-days') +
     button('open-activity', t('common.water_activity'), 'secondary') +
     button('open-discussion', t('common.observations_and_questions'), 'secondary') +
-    button('water-market', t('waters.offers_on_this_water'), 'secondary') +
+    button('water-market', t('tips.title'), 'secondary') +
     '</div><section class="surface" id="parking"></section><section class="surface" id="water-rating"></section>'
   );
 }
@@ -658,12 +658,13 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
     'beforebegin',
     link(w.source, t('waters.official_fishery_record')),
   );
+
   const marketButton = by('water-market');
   // Availability is online. The atlas and the link remain usable while counts load or fail.
   if (!marketButton.hidden)
-    rpc('market_discover', { water_key: waterKey, before_position: null })
+    rpc('tips', { op: 'count', args: { water: waterKey } })
       .then((result) => {
-        if (view.active()) marketButton.querySelector('span').textContent += ' (' + result.stats.offers + ')';
+        if (view.active()) marketButton.querySelector('span').textContent += ' (' + result.count + ')';
       })
       .catch(() => {
         if (view.active())

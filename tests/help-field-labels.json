@@ -6,8 +6,6 @@
   "offer-title": ["market.technique_title"],
   "offer-access": ["market.where_to_fish"],
   "offer-technique": ["market.written_technique"],
-  "offer-limit": ["market.total_sales_limit_optional"],
-  "offer-price": ["commerce.price", "market.price_in_test_credits"],
   "offer-day": ["market.date_fished"],
   "discussion-day": ["discussion.trip_date_optional"],
   "day": ["common.trip_date"],

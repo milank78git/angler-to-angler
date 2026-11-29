@@ -1,12 +1,12 @@
-# European field guide and market
+# European field guide and fishing tips
 
-The Android home screen opens the fish catalogue and the tip market. A water detail shows the number of currently available offers whose seller disclosed that registered water. An unavailable network count is displayed separately from zero. The catalogue, names, maps and help chapters work offline after installation.
+The Android home screen opens the fish catalogue and community fishing tips. A water detail shows the number of active tips whose author selected that water. An unavailable network count is displayed separately from zero. The catalogue, names, maps and help chapters work offline after installation.
 
 ## Identify a fish and choose the right jurisdiction
 
-1. Search by scientific name, a published synonym, or a common name in the device language or English. A published market offer stores the scientific name and the water registry key. A private journal entry can keep a custom label.
+1. Search by scientific name, a published synonym, or a common name in the device language or English. A published fishing tip stores the scientific name and the water registry key. A private journal entry can keep a custom label.
 2. Select a country, or explicitly request a location fix. Country polygons run on the device. At borders, at sea and for territories outside the packaged European window, select a country manually. The app remembers the country, never the catalogue lookup coordinates.
-3. Open the species card. A recorded country occurrence indicates evidence of presence; records may include introduced species and historical specimens. The same country filter is available in the market editor. When editing an older offer, its existing species can be retained. A missing record is not a determination of absence. Choose All of Europe to see unassigned species.
+3. Open the species card. A recorded country occurrence indicates evidence of presence; records may include introduced species and historical specimens. The same country filter is available in the tip editor. When editing an older offer, its existing species can be retained. A missing record is not a determination of absence. Choose All of Europe to see unassigned species.
 4. On the card, choose the country where fishing will take place. Read each measurement, scope, season and source. Some limits are strict thresholds, maxima or combined bag limits. An entry may refer to one canton, basin, licence or year. Check the local permit and the original text. Separate articles can apply simultaneously. Water-wide rules appear in their own section on the card, including when a species has no individual rule or freshwater inventory flag.
 5. After the source review date, the app displays a review notice and the link in place of the old values. An unverified combination displays the country source directory. Legal gaps never become a zero minimum or a permission to retain fish.
 

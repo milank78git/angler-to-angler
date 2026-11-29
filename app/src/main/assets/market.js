@@ -432,19 +432,22 @@ export async function marketDetail({ view, nav, waterDirectory }) {
 
 /** An author explicitly writes the unlocked text. No notes, photos or coordinates are copied from a trip. */
 /** @param {import('../../../../types/screens.js').ScreenContext} context */
-export async function marketEditor({ view, nav, waterDirectory }) {
+export async function marketEditor({ view, nav, waterDirectory }, free = false) {
   const route = view.route;
   let old, directory;
   try {
     directory = await fishDirectory();
-    if (route.id) old = await rpc('market_detail', { offer_id: route.id });
+    if (route.id)
+      old = free
+        ? await rpc('tips', { op: 'detail', args: { offer_id: route.id } })
+        : await rpc('market_detail', { offer_id: route.id });
   } catch (err) {
     return loadError(view, nav, err);
   }
   if (!view.active()) return;
   if (route.id && (!old.mine || old.withdrawn)) return loadError(view, nav, { status: 404 });
   route.requestId ??= newJournalId();
-  const commercialTerms = old ? old.commercial === true : playEdition();
+  const commercialTerms = !free && (old ? old.commercial === true : playEdition());
   const initialWater = old?.water ?? route.water;
   const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   /** Use the selected water's timezone when validating an offer's local availability dates. */
@@ -452,7 +455,9 @@ export async function marketEditor({ view, nav, waterDirectory }) {
   const currentDay = today(zoneOf(waterDirectory.byKey.get(initialWater)));
   replaceMarkup(
     screen,
-    heading(old ? editLabel() : t('common.offer_a_technique')) +
+    heading(
+      free ? t(old ? 'groups.edit_tip' : 'tips.publish') : old ? editLabel() : t('common.offer_a_technique'),
+    ) +
       '<form id="market-form" class="entry-form"><fieldset class="surface"><legend>' +
       t('market.public_preview') +
       '</legend>' +
@@ -478,20 +483,22 @@ export async function marketEditor({ view, nav, waterDirectory }) {
         Object.entries(access()),
         old?.access ?? 'shore',
       ) +
-      textInput(
-        'offer-price',
-        t(commercialTerms ? 'commerce.price' : 'market.price_in_test_credits'),
-        old?.price ?? 10,
-        'required type="number" min="1" max="100"',
-      ) +
-      textInput(
-        'offer-limit',
-        t('market.total_sales_limit_optional'),
-        old?.limit ?? '',
-        'type="number" min="' + Math.max(1, old?.sold || 0) + '" max="10000"',
-      ) +
+      (free
+        ? ''
+        : textInput(
+            'offer-price',
+            t(commercialTerms ? 'commerce.price' : 'market.price_in_test_credits'),
+            old?.price ?? 10,
+            'required type="number" min="1" max="100"',
+          ) +
+          textInput(
+            'offer-limit',
+            t('market.total_sales_limit_optional'),
+            old?.limit ?? '',
+            'type="number" min="' + Math.max(1, old?.sold || 0) + '" max="10000"',
+          )) +
       '</fieldset><fieldset class="surface"><legend>' +
-      t('market.only_for_buyers') +
+      t(free ? 'market.fishing_technique' : 'market.only_for_buyers') +
       '</legend>' +
       field(
         'offer-technique',
@@ -566,8 +573,7 @@ export async function marketEditor({ view, nav, waterDirectory }) {
       timeZone: zoneOf(selectedWater()),
       access: val('access'),
       water: val('water') || null,
-      price: Number(val('price')),
-      limit: val('limit') ? Number(val('limit')) : null,
+      ...(free ? {} : { price: Number(val('price')), limit: val('limit') ? Number(val('limit')) : null }),
       technique: val('technique'),
     };
     if (!draft.title || !draft.species || draft.technique.length < 10) return toast(errorText(422));
@@ -575,30 +581,35 @@ export async function marketEditor({ view, nav, waterDirectory }) {
   };
   /** Present the terms that the seller is about to submit. */
   async function review(draft) {
-    const commercial = playEdition() && !old;
+    const commercial = !free && playEdition() && !old;
     const message = [
       draft.title,
       draft.species,
       displayDay(draft.day),
       access()[draft.access],
       selectedWater()?.name || draft.water,
-      offerPrice(draft.price, commercialTerms),
-      draft.limit == null ? t('market.unlimited') : t('market.sales_limit') + draft.limit,
+      free ? draft.technique : offerPrice(draft.price, commercialTerms),
+      free ? '' : draft.limit == null ? t('market.unlimited') : t('market.sales_limit') + draft.limit,
     ]
       .filter(Boolean)
       .join(' · ');
     if (
       !(await confirmAction({
-        title: t('market.publish_this_preview'),
+        title: t(free ? 'tips.publish' : 'market.publish_this_preview'),
         message: commercialTerms ? message + ' · ' + t('commerce.split') + ' ' + estimate() : message,
-        accept: t(commercial ? 'commerce.review_sale' : 'market.publish_offer'),
+        accept: t(free ? 'tips.publish' : commercial ? 'commerce.review_sale' : 'market.publish_offer'),
       }))
     )
       return;
     const args = { offer_id: old?.id ?? route.requestId, expected_revision: old?.revision ?? 0, draft };
     await submitChange(
       view,
-      () => (commercial ? commercePublish(args) : rpc('market_publish', args)),
+      () =>
+        free
+          ? rpc('tips', { op: 'publish', args })
+          : commercial
+            ? commercePublish(args)
+            : rpc('market_publish', args),
       () => {
         view.dirty = false;
         toast(t('market.offer_saved'));

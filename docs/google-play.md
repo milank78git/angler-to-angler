@@ -1,4 +1,8 @@
-# Google Play credits, internal testing and payouts
+# Google Play distribution
+
+The current Play bundle publishes community tips without a billing permission, checkout or wallet. The notes below document the retired implementation for maintainers. They do not describe an active service.
+
+## Archived implementation
 
 Tips are priced in **credits**. Google Play supplies the localized money price of
 each credit pack at checkout: a British buyer can pay in GBP and a euro-area buyer

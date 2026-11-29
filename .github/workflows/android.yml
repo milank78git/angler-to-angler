@@ -33,16 +33,10 @@ jobs:
           sudo -u postgres createdb angler_fixture
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d angler_fixture \
             -c "alter database angler_fixture set track_functions = 'all'"
-          sed 's/^rollback;$/commit;/' "$fixture/tests/profile-db.sql" > "$fixture/tests/committed.sql"
+          # Exercise archived financial code before installing the migration that closes its entry points.
+          sed '/^\\ir free-tips-db.sql$/d; /^\\ir function-access-db.sql$/d; s/^rollback;$/commit;/' "$fixture/tests/profile-db.sql" > "$fixture/tests/committed.sql"
           install -m644 tests/{market,journal-maintenance,photo-retention,payout}-race.py "$fixture/tests/"
           sudo -u postgres env PGTZ=UTC psql -X -v ON_ERROR_STOP=1 -d angler_fixture -f "$fixture/tests/committed.sql"
-          python3 scripts/index-db-functions.py --signatures | LC_ALL=C sort > "$fixture/expected"
-          sudo -u postgres psql -XAt -v ON_ERROR_STOP=1 -d angler_fixture \
-            -c "select n.nspname||'.'||p.proname||'('||pg_catalog.oidvectortypes(p.proargtypes)||')'
-                from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-                where n.nspname like 'angler%' or (n.nspname='public' and p.proname like 'angler%')" \
-            | LC_ALL=C sort > "$fixture/installed"
-          diff -u "$fixture/expected" "$fixture/installed"
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/market-race.py"
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/journal-maintenance-race.py"
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/photo-retention-race.py"
@@ -60,6 +54,14 @@ jobs:
           install -m644 scripts/play/settlement.py "$fixture/scripts/play/"
           install -m644 tests/play-operator-integration.py "$fixture/tests/"
           sudo -u postgres env PGDATABASE=angler_payment_test "$fixture/play-operator/bin/python" "$fixture/tests/play-operator-integration.py"
+          sudo -u postgres psql -X -1 -v ON_ERROR_STOP=1 -d angler_fixture -f "$fixture/tests/free-tips-db.sql" -f "$fixture/tests/function-access-db.sql"
+          python3 scripts/index-db-functions.py --signatures | LC_ALL=C sort > "$fixture/expected"
+          sudo -u postgres psql -XAt -v ON_ERROR_STOP=1 -d angler_fixture \
+            -c "select n.nspname||'.'||p.proname||'('||pg_catalog.oidvectortypes(p.proargtypes)||')'
+                from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+                where n.nspname like 'angler%' or (n.nspname='public' and p.proname like 'angler%')" \
+            | LC_ALL=C sort > "$fixture/installed"
+          diff -u "$fixture/expected" "$fixture/installed"
           mkdir -p build/coverage
           sudo -u postgres psql -X --csv -v ON_ERROR_STOP=1 -d angler_fixture \
             < scripts/source-review/database-coverage.sql > build/coverage/database-functions.csv
