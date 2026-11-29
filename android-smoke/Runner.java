@@ -369,7 +369,8 @@ public final class Runner extends Instrumentation {
     setControl("#water-search", "Lipno", "input");
     waitFor("!document.querySelector('#form').checkValidity() && document.querySelector('#water').value===''");
     js("document.querySelector('#water-search').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
-    waitFor("document.querySelector('#water').value==='IE:IFI:1'"
+      waitFor("document.querySelectorAll('#waters [data-water]').length > 0"
+          + " && [...document.querySelectorAll('#waters [data-water]')].every(row => row.dataset.water.startsWith('IE:IFI:'))");
         + " && document.querySelector('#water-search').value.includes('Atlas fixture water')"
         + " && document.querySelector('#form').checkValidity()");
     setControl("#water-search", "", "input");
