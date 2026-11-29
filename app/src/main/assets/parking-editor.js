@@ -8,7 +8,7 @@ import { by, back, bindBack, button, confirmAction, esc, screen, submitChange, t
 
 /** When the publisher has no reference point, show the country without preselecting a parking spot. */
 async function countryCamera(code) {
-  const borders = await countryBorders(code === 'US' ? 'us' : 'europe').catch(() => ({}));
+  const borders = await countryBorders('europe').catch(() => ({}));
   const rings = (borders[code] || []).map((polygon) => polygon[0]).filter((ring) => ring?.length);
   if (!rings.length) return null;
   const ring = rings.reduce((largest, next) => (next.length > largest.length ? next : largest));

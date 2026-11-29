@@ -39,7 +39,6 @@ final class JournalProfileRequests implements AutoCloseable {
       case "public_card_publish":
       case "public_card_withdraw":
       case "public_cards":
-      case "commerce":
       case "journal_sync":
       case "parking_waters":
       case "parking_list":
@@ -54,14 +53,6 @@ final class JournalProfileRequests implements AutoCloseable {
       case "top_species":
       case "water_report":
       case "water_alerts":
-      case "market_discover":
-      case "market_list":
-      case "market_detail":
-      case "market_activate":
-      case "market_publish":
-      case "market_withdraw":
-      case "market_buy":
-      case "market_rate":
       case "activity_state":
       case "activity_change":
       case "activity_summary":
@@ -79,6 +70,7 @@ final class JournalProfileRequests implements AutoCloseable {
       case "message_block":
       case "message_report":
       case "message_react":
+      case "tips":
       case "groups":
       case "group_catch_post":
       case "group_tip_post":

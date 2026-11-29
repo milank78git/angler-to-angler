@@ -15,7 +15,6 @@ import {
   trackEdits,
   toast,
 } from './ui.js';
-import { authorRating } from './tip-ratings.js';
 import { rpc, failure, photoPayload } from './profile-api.js';
 
 /** Prefer the uploaded image, then a known portrait index, then the generic fish icon. */
@@ -96,7 +95,6 @@ export async function profileScreen({ view, nav }) {
       '</h2><strong>' +
       esc(card.verifiedCount) +
       '</strong></section>' +
-      authorRating(card.authorRating, true) +
       '<section><h2>' +
       (own ? t('profiles.my_groups') : t('profiles.groups_in_common')) +
       '</h2>' +
@@ -118,7 +116,7 @@ export async function profileScreen({ view, nav }) {
           button('edit-card', t('profiles.edit_profile'), 'primary') +
           button('private-details', t('license.details'), 'secondary') +
           '<p id="private-summary" class="meta"></p>' +
-          button('tip-market', t('market.title'), 'secondary') +
+          button('tip-market', t('tips.title'), 'secondary') +
           button('my-public-cards', t('common.my_public_cards'), 'secondary') +
           button('my-activity', t('common.my_activity_contributions'), 'secondary') +
           button('weekly-groups', t('profiles.group_catch_of_the_week'), 'secondary') +

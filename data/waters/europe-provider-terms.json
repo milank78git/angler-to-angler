@@ -31,15 +31,6 @@
     "layer": "piscis:visor_tramos",
     "condition": "title ILIKE 'COTO-%'"
   },
-  "CH": {
-    "layers": [
-      "stillgewaesser_f",
-      "gewaessernetz_l"
-    ],
-    "layerPrefix": "ms:ogd-0314_giszhpub_fischrevier_",
-    "number": "reviernummer",
-    "name": "fischrevier"
-  },
   "DE": {
     "layer": "angelgewaesser:c_angel_gew"
   },

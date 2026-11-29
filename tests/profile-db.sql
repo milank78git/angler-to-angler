@@ -66,5 +66,6 @@ do $$begin if exists(select from angler_private.acceptances) or exists(select fr
 \ir journal-chunk-status-db.sql
 \ir international-commerce-db.sql
 \ir payment-terms-db.sql
+\ir free-tips-db.sql
 \ir function-access-db.sql
 rollback;

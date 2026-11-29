@@ -57,13 +57,13 @@ test('the European register keeps source scope, geometry and community targets a
   const editions = json('europe-waters.json'), sources = json('water-sources.json');
   const countries = json('europe-rules.json').countries;
   const atlas = createWaterDirectory(json('catalog.json'), snapshot, editions, sources, countries, shapes);
-  assert.equal(Object.keys(atlas.countries).length, 51);
+  assert.equal(Object.keys(atlas.countries).length, 27);
   assert.equal(atlas.byId.size, atlas.byKey.size);
   assert.equal(atlas.byId.size, atlas.waters.length);
   const sql = readFileSync(join(__dirname,'../supabase/migrations/20261124060100_european_water_seed.sql'),'utf8');
   const keys = [...sql.matchAll(/^\('([A-Z]{2}:[^']+)'/gm)].map(m => m[1]);
-  assert.deepEqual(keys.sort(), atlas.waters.filter(w => w.publisher).map(w => w.key).sort());
-  const selected = ['IFI','SRZ','FVO','ICNF','AGE','BERLIN','DAERA'].map(p => atlas.waters.find(w => w.provider === p));
+  assert.deepEqual(keys.filter(key => countries[key.split(':')[0]]).sort(), atlas.waters.filter(w => w.publisher).map(w => w.key).sort());
+  const selected = ['IFI','SRZ','FVO','ICNF','AGE','BERLIN'].map(p => atlas.waters.find(w => w.provider === p));
   assert.ok(selected.every(w => w.asOf && w.source.startsWith('https://') && w.scope && countries[w.country]));
   const [irish, slovak, swedish, portuguese] = selected;
   assert.equal(irish.kind, 'access');
@@ -76,6 +76,20 @@ test('the European register keeps source scope, geometry and community targets a
   assert.ok(outlines[selected[5].key].length > 0);
 });
 
+test('an atlas downloaded before the EU release exposes only supported water identities', async () => {
+  const { createWaterDirectory } = await import('../app/src/main/assets/water-directory.js');
+  const countries = json('europe-rules.json').countries;
+  const sources = json('water-sources.json');
+  sources.providers.DAERA = { country: 'GB', zone: 'Europe/London' };
+  const editions = json('europe-waters.json');
+  editions.DAERA = { asOf: '2026-11-26', waters: [{ code:'old', name:'Old entry', outline:[[]] }] };
+  const atlas = createWaterDirectory(json('catalog.json'), snapshot, editions, sources, countries, shapes);
+  assert.ok(atlas.byKey.has('IE:IFI:1'));
+  assert.ok(!atlas.byKey.has('GB:DAERA:old'));
+  assert.ok(!Object.hasOwn(await atlas.geography(), 'GB:DAERA:old'));
+  assert.ok(atlas.waters.every(w => Object.hasOwn(countries, w.country)));
+});
+
 test('trip identities and local rules follow the selected edition independently', async () => {
   const { createWaterDirectory, localRuleWater, matchesWater, tripWater } = await import('../app/src/main/assets/water-directory.js');
   const pack = json('catalog.json');
@@ -83,11 +97,12 @@ test('trip identities and local rules follow the selected edition independently'
   const pilot = tripWater(atlas, { country: 'CZ', waterId: '401009' });
   assert.equal(pilot.key, 'CZ:401009');
   assert.equal(localRuleWater(pack, pilot).id, pilot.id);
-  for (const [country, waterId] of [['CZ','CZ:MRS:1'], ['IE','IE:IFI:1'], ['US','US-MT:39754243']]) {
+  for (const [country, waterId] of [['CZ','CZ:MRS:1'], ['IE','IE:IFI:1']]) {
     const water = tripWater(atlas, { country, waterId });
     assert.equal(water.key, waterId);
     assert.equal(localRuleWater(pack, water), undefined);
   }
+  assert.equal(tripWater(atlas, { country: 'US', waterId: 'US-MT:39754243', waterName: 'Johnsrud Park' }), undefined);
   assert.ok(matchesWater(atlas.byKey.get('CZ:MRS:1'), '461024'));
   assert.ok(matchesWater(pilot, 'sazava'));
   assert.equal(tripWater(atlas, { country:'IE', waterId:'401009' }), undefined);

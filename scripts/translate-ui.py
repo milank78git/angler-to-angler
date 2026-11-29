@@ -13,7 +13,7 @@ import sentencepiece
 assets=Path(__file__).resolve().parents[1]/"app/src/main/assets"
 args=argparse.ArgumentParser()
 args.add_argument("--model",type=Path,required=True)
-args.add_argument("languages",nargs="+")
+args.add_argument("languages",nargs="+",choices=json.loads((assets/"ui-locales.json").read_text()))
 cfg=args.parse_args()
 translator=ctranslate2.Translator(str(cfg.model),device="cpu",compute_type="int8",intra_threads=7)
 sp=sentencepiece.SentencePieceProcessor(model_file=str(cfg.model/"sentencepiece.bpe.model"))

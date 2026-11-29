@@ -40,7 +40,7 @@ export function fishDirectory() {
     cache = Promise.all([
       json('europe-fish'),
       json('fish-names-en'),
-      language === 'en' ? {} : json('fish-names-' + (language === 'no' ? 'nb' : language)).catch(() => ({})),
+      language === 'en' ? {} : json('fish-names-' + language).catch(() => ({})),
       installedRules || json('europe-rules'),
       json('europe-checklists'),
     ])

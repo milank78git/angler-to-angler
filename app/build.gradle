@@ -53,4 +53,5 @@ tasks.register('printDebugKeystore') {
 }
 tasks.named('preBuild').configure { dependsOn(generateAccountConfig) }
 
-dependencies { playImplementation 'com.android.billingclient:billing:8.3.0' }
+// Ship the same store-free implementation in every distribution.
+android.sourceSets.play.java.setSrcDirs(['src/pilot/java'])

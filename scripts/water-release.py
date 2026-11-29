@@ -57,6 +57,9 @@ def build(output, cache, stamp, refresh):
     sources = read(ASSETS / "water-sources.json")
     # Additional providers are distributed as data. A new country does not require a new APK.
     sources["providers"].update(read(ROOT / "data/europe/water-providers.json"))
+    members = read(ROOT / "data/europe/places.json")
+    if any(meta["country"] not in members for meta in sources["providers"].values()):
+        raise ValueError("Water provider outside the EU atlas")
     failures = []
     if refresh:
         try:

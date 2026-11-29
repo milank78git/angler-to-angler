@@ -114,7 +114,7 @@ final class FieldAlerts {
     });
   }
 
-  private static final String[] COMMUNITY_KINDS={"messages","replies","tips","catches","weekly","sales","ratings"};
+  private static final String[] COMMUNITY_KINDS={"messages","replies","tips","catches","weekly","ratings"};
 
   /** Retire pending community notifications for this device. */
   private static void cancelCommunity(Context c) {

@@ -72,6 +72,9 @@ def validate():
     data=json.loads((ASSETS/'europe-fish.json').read_text())
     rules=json.loads((ASSETS/'europe-rules.json').read_text())
     countries=set(data['countries'])
+    members = set("AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK".split())
+    if countries != members:
+        raise ValueError("The atlas must cover exactly the 27 EU member states")
     if countries!=set(rules['countries']) or countries!=set(json.loads((ASSETS/'europe-borders.json').read_text())):
         raise ValueError('Country registry and geometry differ')
     names={fish['latin'] for fish in data['species']}

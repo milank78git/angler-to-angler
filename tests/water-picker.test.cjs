@@ -422,6 +422,25 @@ test('one water lookup selects explicit identities throughout journal, rules and
     assert.equal(saved.country, null);
   });
 
+  await t.test('editing notes after a water is retired keeps the original trip identity and zone', async () => {
+    const original = { id:'retired-water-trip', country:'GB', waterId:'GB:DAERA:historic',
+      waterName:'Former pilot water', waterNumber:'17', zone:'Europe/London', packId:null,
+      day:'2025-06-16', notes:'First entry', created:1 };
+    await Journal.saveTrip(original);
+    let written;
+    await tripForm({
+      view: view({ page:'newTrip', id:original.id }), pack, waterDirectory:directory(),
+      nav:{ ...noNavigation, journalAfterWrite(id) { written = id; } },
+    });
+    by('notes').value = 'Updated notes';
+    by('form').requestSubmit();
+    await until(() => written);
+    const saved = await Journal.trip(original.id);
+    for (const key of ['country','waterId','waterName','waterNumber','zone','day'])
+      assert.equal(saved[key], original[key], key);
+    assert.equal(saved.notes, 'Updated notes');
+  });
+
   await t.test(
     'editing a trip cannot save an unconfirmed query under its previous water identity',
     async () => {

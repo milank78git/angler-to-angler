@@ -18,6 +18,23 @@ final class AppLanguage {
   private static Locale loaded;
   private static final Map<String, String> messages = new HashMap<>();
 
+  private static java.util.Set<String> supported;
+
+  /** Cache the same language index used by the picker and the WebView. */
+  private static synchronized boolean supports(Context context, Locale locale) {
+    if (supported == null) {
+      try {
+        org.json.JSONArray entries = new org.json.JSONArray(IdentityService.asset(context, "ui-locales.json"));
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        for (int i = 0; i < entries.length(); i++) codes.add(entries.getString(i));
+        supported = codes;
+      } catch (IOException | JSONException error) {
+        throw new IllegalStateException("Missing language index", error);
+      }
+    }
+    return supported.contains(locale.getLanguage());
+  }
+
   /** Empty selection follows the phone. Android 13+ owns the setting shared with system Settings. */
   static String selection(Context context) {
     if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -30,20 +47,27 @@ final class AppLanguage {
   /** Use an explicit app language when selected, otherwise use the device locale without extensions. */
   static Locale current(Context context) {
     String tag = selection(context);
-    return tag.isEmpty() ? context.getResources().getConfiguration().getLocales().get(0).stripExtensions()
+    Locale requested = tag.isEmpty() ? context.getResources().getConfiguration().getLocales().get(0).stripExtensions()
         : Locale.forLanguageTag(tag);
+    return supports(context, requested) ? requested : Locale.ENGLISH;
   }
 
   /** Transfer an older in-app choice once when the OS gains per-app locale support. */
   static void migrate(Context context) {
-    if (android.os.Build.VERSION.SDK_INT < 33) return;
     android.content.SharedPreferences prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE);
-    if (!prefs.contains("language")) return;
-    String legacy = prefs.getString("language","");
-    if (!legacy.isEmpty() && selection(context).isEmpty()) {
-      context.getSystemService(android.app.LocaleManager.class).setApplicationLocales(android.os.LocaleList.forLanguageTags(legacy));
+    String legacy = prefs.getString("language", "");
+    if (android.os.Build.VERSION.SDK_INT < 33) {
+      if (!legacy.isEmpty() && !supports(context, Locale.forLanguageTag(legacy))) prefs.edit().remove("language").apply();
+      return;
     }
-    prefs.edit().remove("language").apply();
+    android.app.LocaleManager manager = context.getSystemService(android.app.LocaleManager.class);
+    android.os.LocaleList locales = manager.getApplicationLocales();
+    if (!locales.isEmpty() && !supports(context, locales.get(0))) {
+      manager.setApplicationLocales(android.os.LocaleList.getEmptyLocaleList());
+    } else if (locales.isEmpty() && !legacy.isEmpty() && supports(context, Locale.forLanguageTag(legacy))) {
+      manager.setApplicationLocales(android.os.LocaleList.forLanguageTags(legacy));
+    }
+    if (prefs.contains("language")) prefs.edit().remove("language").apply();
   }
 
   /** Apply the app language to the activity context on Android versions using local preferences. */
@@ -96,7 +120,7 @@ final class AppLanguage {
     result.add("en");
     String prefix = "";
     for (String part : locale.toLanguageTag().toLowerCase(Locale.ROOT).split("-")) {
-      prefix = prefix.isEmpty() ? (part.equals("nb") ? "no" : part) : prefix + "-" + part;
+      prefix = prefix.isEmpty() ? part : prefix + "-" + part;
       if (!prefix.equals("en")) result.add(prefix);
     }
     return result;

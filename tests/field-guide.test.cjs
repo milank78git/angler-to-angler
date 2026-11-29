@@ -143,15 +143,15 @@ test('local lookup follows dated fishery limits across seasons and keeps section
 test('atlas country hints favour the local network and time zone over the display language', async () => {
   const { suggestedAtlasCountry, countryAt } = await import('../app/src/main/assets/country-lookup.js');
   const waters = [{country:'CZ',zone:'Europe/Prague'}, {country:'IE',zone:'Europe/Dublin'},
-    {country:'US',zone:'America/Denver'}, {country:'SK',zone:'Europe/Bratislava'}];
+    {country:'SK',zone:'Europe/Bratislava'}];
   assert.equal(suggestedAtlasCountry(waters, 'cz', 'Europe/Dublin', 'en-US'), 'CZ');
   assert.equal(suggestedAtlasCountry(waters, '', 'Europe/Prague', 'en-US'), 'CZ');
   assert.equal(suggestedAtlasCountry(waters, '', 'UTC', 'en-CZ'), 'CZ');
   assert.equal(suggestedAtlasCountry(waters, '', 'UTC', 'cs'), 'CZ');
   assert.equal(suggestedAtlasCountry(waters, '', 'UTC', 'und'), '');
   assert.equal(suggestedAtlasCountry(waters, 'sk', 'Europe/Prague', 'cs'), 'SK');
-  assert.equal(countryAt(json('us-borders'), {lon:-113.67,lat:46.92}), 'US');
-  assert.equal(countryAt(json('us-borders'), {lon:-114.07,lat:51.05}), '');
+  assert.equal(countryAt(json('europe-borders'), {lon:-113.67,lat:46.92}), '');
+  assert.equal(countryAt(json('europe-borders'), {lon:-0.12,lat:51.50}), '');
 });
 
 test('the scoped recreational eel prohibition uses both inclusive dates in Article 62(2)(b)', async () => {

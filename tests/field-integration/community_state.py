@@ -14,8 +14,9 @@ def market_state(stage):
           'revision', o.revision, 'withdrawn', o.withdrawn, 'sold', o.sold,
           'versions', (select count(*) from angler_market.versions v where v.offer=o.id),
           'orders', (select count(*) from angler_market.orders b where b.offer=o.id),
-          'paid_revision', (select b.revision from angler_market.orders b
-                            where b.offer=o.id and b.buyer=nullif(:'buyer','')::uuid),
+          'ratings', (select count(*) from angler_market.tip_ratings r where r.offer=o.id),
+          'scores', (select jsonb_build_array(r.accuracy,r.technique,r.match) from angler_market.tip_ratings r
+                      where r.offer=o.id and r.reader=nullif(:'buyer','')::uuid),
           'balance', (select w.balance from angler_market.wallets w where w.holder=nullif(:'buyer','')::uuid)
         )
         from angler_market.offers o join angler_market.versions first on first.offer=o.id and first.revision=1
@@ -30,11 +31,11 @@ def market_state(stage):
     return json.loads(rows[0])
 
 
-def check_sale(stage, *, paid, revision=1, withdrawn=False, balance=None):
+def check_tip(stage, *, rated=False, revision=1, withdrawn=False):
     actual = market_state(stage)
-    expected = {'revision': revision, 'withdrawn': withdrawn, 'sold': int(paid), 'versions': revision,
-                'orders': int(paid), 'paid_revision': 1 if paid else None, 'balance': balance}
-    assert actual == expected, f'Persisted purchase mismatch: {actual} != {expected}'
+    expected = {'revision': revision, 'withdrawn': withdrawn, 'sold': 0, 'versions': revision,
+                'orders': 0, 'ratings': int(rated), 'scores': [5, 4, 3] if rated else None, 'balance': None}
+    assert actual == expected, f'Persisted free tip mismatch: {actual} != {expected}'
 
 
 def check_cancelled_publication(stage):

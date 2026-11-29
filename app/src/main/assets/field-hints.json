@@ -27,14 +27,6 @@
     "topic": "sell",
     "message": "field-hints.offer-technique"
   },
-  "offer-limit": {
-    "topic": "sell",
-    "message": "field-hints.offer-limit"
-  },
-  "offer-price": {
-    "topic": "sell",
-    "message": "field-hints.offer-price"
-  },
   "offer-day": {
     "topic": "sell",
     "message": "field-hints.offer-day"

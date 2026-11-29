@@ -177,4 +177,10 @@
   <changeSet id="20261128171606" author="angler" dbms="postgresql">
     <sqlFile path="../supabase/migrations/20261128171606_credit_payment_terms_revision.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
   </changeSet>
+  <changeSet id="20261129070000" author="angler" dbms="postgresql">
+    <sqlFile path="../supabase/migrations/20261129070000_free_community_tips.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
+  </changeSet>
+  <changeSet id="20261129071000" author="angler" dbms="postgresql">
+    <sqlFile path="../supabase/migrations/20261129071000_eu_water_directory.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
+  </changeSet>
 </databaseChangeLog>

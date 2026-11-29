@@ -23,6 +23,8 @@ vocab = set(json.loads((cfg.model/'shared_vocabulary.json').read_text()))
 english_labels = json.loads((assets/'strings-en.json').read_text())
 for pair in cfg.pairs:
     lang, model_code = pair.split('=')
+    if lang not in json.loads((assets/'ui-locales.json').read_text()):
+        raise ValueError('Unsupported app language: ' + lang)
     token = '>>'+model_code+'<<'
     if token not in vocab: raise ValueError(token)
     path = assets/('strings-'+lang+'.json')

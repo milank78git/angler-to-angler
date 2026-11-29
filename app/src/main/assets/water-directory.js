@@ -1,5 +1,4 @@
 import { fold } from './domain.js';
-import { internationalWaters } from './international-waters.js';
 
 /** Merge pilot, national and imported water identities while preserving their source metadata. */
 export function createWaterDirectory(
@@ -32,8 +31,10 @@ export function createWaterDirectory(
     });
   }
   const outlines = {};
+  const countryCodes = new Set(Object.keys(countries));
   for (const [provider, edition] of Object.entries(editions)) {
     const meta = sources.providers[provider];
+    if (!meta || (countryCodes.size && !countryCodes.has(meta.country))) continue;
     for (const { outline, ...record } of edition.waters) {
       const key = meta.country + ':' + provider + ':' + record.code;
       if (outline) outlines[key] = outline;
@@ -55,9 +56,6 @@ export function createWaterDirectory(
         mapped: !!outline,
       });
     }
-  }
-  for (const w of internationalWaters) {
-    waters.push({ ...w, key: w.id, country: 'US', provider: 'FWP' });
   }
   /** Overlay the current edition's outlines on the available water shapes when the map requests them. */
   const geography = async () => ({ ...(shapes ?? (await loadWaterShapes())), ...outlines });

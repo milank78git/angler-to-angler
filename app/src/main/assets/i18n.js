@@ -11,10 +11,9 @@ function baseTag(tag) {
     return 'en';
   }
 }
-export const languageTag = baseTag(requested);
+export let languageTag = baseTag(requested);
 const parts = languageTag.toLowerCase().split('-');
-if (parts[0] === 'nb') parts[0] = 'no';
-export const language = parts[0];
+export let language = parts[0];
 export let contentLanguage = 'en';
 let messages = {};
 
@@ -28,6 +27,9 @@ async function json(path) {
 /** Overlay existing packs from least to most specific so partial regional packs inherit each message. */
 export async function loadDictionary() {
   const [english, available] = await Promise.all([json('strings-en.json'), json('ui-locales.json')]);
+  // Keep regional formatting for supported languages. Retired phone or saved locales use English.
+  language = available.includes(parts[0]) ? parts[0] : 'en';
+  languageTag = language === parts[0] ? baseTag(requested) : 'en';
   const candidates = parts
     .map((_, i) => parts.slice(0, i + 1).join('-'))
     .filter((code) => code !== 'en' && available.includes(code));

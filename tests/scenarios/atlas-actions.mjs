@@ -12,7 +12,7 @@ const by = (id) => document.getElementById(id);
 const sites = [
   ['prague', 14.42, 50.08, 'CZ'],
   ['berlin', 13.4, 52.52, 'DE'],
-  ['denver', -104.99, 39.74, 'US'],
+  ['denver', -104.99, 39.74, ''],
   ['atlantic', -29, 33, ''],
   ['pacific', -150, 0, ''],
 ];

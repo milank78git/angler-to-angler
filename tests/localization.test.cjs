@@ -33,6 +33,24 @@ test('discussion actions use the selected locale with English fallback per missi
   } finally { global.Device = originalDevice; global.fetch = originalFetch; }
 });
 
+test('English remains available and a retired language falls back without fetching its old pack', async (t) => {
+  const savedDevice = global.Device, savedFetch = global.fetch;
+  t.after(() => { global.Device = savedDevice; global.fetch = savedFetch; });
+  const supported = json('ui-locales.json');
+  assert.deepEqual(readdirSync(assets).filter(file => file.startsWith('fish-names-')).map(file => file.slice(11,-5)).sort(), supported);
+  for (const [tag, effective, formatting] of [['uk-UA','en','en'], ['en-GB','en','en-GB'], ['ga-IE','ga','ga-IE']]) {
+    const reads = [];
+    global.Device = {localeTag: () => tag};
+    global.fetch = async file => { reads.push(file); return {ok:true, json: async () => json(file)}; };
+    const locale = await import('../app/src/main/assets/i18n.js?retired=' + tag);
+    await locale.loadDictionary();
+    assert.equal(locale.languageTag, formatting);
+    assert.equal(locale.contentLanguage, effective);
+    assert.equal(locale.label('tips.publish'), json('strings-' + effective + '.json')['tips.publish']);
+    assert.ok(!reads.includes('strings-uk.json'));
+  }
+});
+
 test('regional dictionaries override only their keys and the fishing country does not select the language', async (t) => {
   const originalDevice = global.Device, originalFetch = global.fetch;
   t.after(() => { global.Device = originalDevice; global.fetch = originalFetch; });

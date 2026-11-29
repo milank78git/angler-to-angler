@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import unicodedata
 
 root = Path(__file__).resolve().parents[1]
 assets = root / "app/src/main/assets"
@@ -25,6 +26,13 @@ with tempfile.TemporaryDirectory() as temp:
             route = "terms" if document == "terms" else "privacy"
             page = (Path(temp) / route / "index.html").read_text()
             assert all(html.escape(part) in page for part in paragraphs), file.name
+    for route in ('terms', 'privacy', 'delete-account'):
+        text = (Path(temp) / route / 'index.html').read_text().lower()
+        text = "".join(ch for ch in unicodedata.normalize("NFKD", text) if not unicodedata.combining(ch))
+        for word in ('payout','checkout','purchase','billing','refund','credit pack','test credit',
+                     'platebni','platby','vyplat','zakoupen','kredit','penezenk'):
+            assert word not in text, f'Inactive payment instructions on {route}: {word}'
+
 assert pins == actual, "Publish changed legal texts under a new revision"
 
 # The payment-terms release changes only the headings of the shared privacy

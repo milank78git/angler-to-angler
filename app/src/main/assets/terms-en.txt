@@ -1,4 +1,4 @@
-Terms of use · revision 2026-11-28
+Terms of use · revision 2026-11-29
 
 Operator: Milan Kucera. Contact: info@horistum.com.
 
@@ -10,12 +10,6 @@ The atlas covers the listed waters and periods. Check current local rules with t
 
 Project source code is available under Apache License 2.0. Maps, images and icons have separate licenses identified in the app and repository. We will present material changes to these terms for acceptance.
 
-Where payments are active, credits unlock tips within the app. The app shows each tip's credit price before you unlock it. A credit has no fixed exchange rate to the Czech koruna or any other currency, and purchased credits cannot be exchanged directly for money. Credit packs are purchased through Google Play Billing. Before confirmation, Google Play shows the price and currency under its pricing settings for your country; the number of credits in the pack is stated separately. Credits are added after verification of a completed purchase. Pending or declined payments do not add credits.
+Verified anglers aged 15 and over can publish, read and rate community fishing tips. Publish only material you have the right to share.
 
-Welcome and test credits generate no monetary payout. Author earnings are based on the actual net proceeds of purchased credits spent on that author's tip, after accounting for the taxes and fees in the Google Play earnings statement. This settled paid share is allocated 85% to the author, 10% to operations and 5% to water restoration. Amounts are not available for payout until reconciliation is complete.
-
-Your wallet shows the settlement currency, available earnings and minimum payout threshold. You may request a monthly payout after reaching that threshold and having your recipient verified; the first request also requires three currently published tips in the paid marketplace. A request reserves your available earnings. The app shows its status and history. You may cancel a request before processing starts. A confirmed unsuccessful transfer releases the reservation for a new request.
-
-Refunds reverse the associated credits and may revoke access to the tip and its author's earnings. A refund may also be reflected in a subsequent author settlement. Request a refund through Google Play or contact the operator.
-
-Your date of birth is required and private. The service calculates permissions on your birthdays. Before age 15, the journal stays on this phone. Only current members of your closed group can see catches with an optional photo or trip tips that you share with parental permission. A parent or legal guardian contacts info@horistum.com to verify their authority and link separate accounts. In Fishing groups → Parental permissions they can allow each kind of content for each group and withdraw it, removing previous posts of that kind from that group. Copies already saved by recipients can remain. Public catch links, external sharing, private messages and the marketplace are unavailable before age 15. A group founder must be at least 18.
+Your date of birth is required and private. The service calculates permissions on your birthdays. Before age 15, the journal stays on this phone. Only current members of your closed group can see catches with an optional photo or trip tips that you share with parental permission. A parent or legal guardian contacts info@horistum.com to verify their authority and link separate accounts. In Fishing groups → Parental permissions they can allow each kind of content for each group and withdraw it, removing previous posts of that kind from that group. Copies already saved by recipients can remain. Public catch links, external sharing, private messages and community fishing tips are unavailable before age 15. A group founder must be at least 18.

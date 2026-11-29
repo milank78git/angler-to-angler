@@ -320,12 +320,7 @@ final class AccountChecks {
                               }
                               break;
                             case "/rest/v1/rpc/angler_commerce":
-                            case "/rest/v1/rpc/angler_market_discover":
-                            case "/rest/v1/rpc/angler_market_list":
-                            case "/rest/v1/rpc/angler_market_detail":
-                            case "/rest/v1/rpc/angler_market_activate":
-                            case "/rest/v1/rpc/angler_market_buy":
-                            case "/rest/v1/rpc/angler_market_rate":
+                            case "/rest/v1/rpc/angler_tips":
                               response = market.response(u.getPath().substring("/rest/v1/rpc/angler_".length()), body).toString();
                               break;
                             case "/rest/v1/rpc/angler_public_card_options":
@@ -452,8 +447,8 @@ final class AccountChecks {
                                 return 400;
                               }
                               if (!body.getString("birth_date").equals("1978-01-01") || !body.getString("nickname").equals("River")
-                                  || !body.getString("terms").equals("2026-11-28")
-                                  || !body.getString("privacy").equals("2026-11-28")) return 400;
+                                  || !body.getString("terms").equals("2026-11-29")
+                                  || !body.getString("privacy").equals("2026-11-29")) return 400;
                               response =
                                   new JSONObject()
                                       .put("id", ID)

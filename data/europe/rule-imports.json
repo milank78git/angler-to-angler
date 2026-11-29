@@ -32,14 +32,6 @@
         "Anguilla anguilla": "7",
         "Lota lota": "8"
       }
-    },
-    "gb": {
-      "articleClass": "gem-c-govspeak",
-      "templateSha256": "52ac7031bdb8d08709180f927fab2b1a1df043eb3329bcad4aa01c759ad68a9e"
-    },
-    "gbsize": {
-      "articleClass": "gem-c-govspeak",
-      "templateSha256": "fe5648e924db45f845b14d71388a63055fac4342ac09c854809681048963252b"
     }
   },
   "risSpecies": {
@@ -48,10 +40,6 @@
     "75": "pike"
   },
   "documentMonitors": {
-    "https://www.eco.gov.az/az/nazirlik/xeber?newsID=8775": {
-      "articleClass": "mb-30",
-      "exact": true
-    },
     "https://legislatie.just.ro/Public/DetaliiDocument/241093": {
       "articleClass": "tdb_single_content",
       "mirror": "https://www.info-delta.ro/legislatie/ordin-nr-85-662-2021/"

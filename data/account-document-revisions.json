@@ -22,5 +22,13 @@
     "privacy-en.txt": "2d6bdd7f75e17ee9d7f54d325ebff6d3d7f7b5a5d7cbde50789fb71171da6fdb",
     "terms-cs.txt": "e82985f4be5533621c286d76b50a08ea88fce2aabb66b4d2a4ecf604c785fd80",
     "terms-en.txt": "8a14a893f374e9463e015978930de59ecd07db2c1cfb585275d7390412ac0122"
+  },
+  "2026-11-29": {
+    "optional-profile-cs.txt": "01f0159b5af3e143519e61f3474a9cb6617c26d4c1ad61828a19a92b59e1cc1a",
+    "optional-profile-en.txt": "524fc47ab0670182c29d6f8511c07f839d61619dd2170b3d3efe7fd0a3eb2431",
+    "privacy-cs.txt": "fc8c726b06a29fe02b4a07c400a0a669db819b423843239d5270adbaab7f1695",
+    "privacy-en.txt": "2997b84d3c34aa457b68c29a4ecfc9765f7a331ce7dd536fdcb9339c6baafce4",
+    "terms-cs.txt": "d06d8fee52679dde9cbdd0ce572afaec82693ef35deeb3887ea60947bd817e97",
+    "terms-en.txt": "9b0469a7fbfb6a096fe7322edaaa5164ef5150a83bb7137302cb4d3c9c8d4097"
   }
 }

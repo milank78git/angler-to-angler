@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "app/src/main/assets"
+EU_LANGUAGES = set("bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split())
 MESSAGE_ID = re.compile(r"[a-z][a-z0-9_-]*(?:\.[a-zA-Z0-9_-]+)+")
 PLACEHOLDER = re.compile(r"\{[a-z][a-zA-Z0-9_]*\}")
 CZECH_LETTERS = re.compile(r"[\u00e1\u010d\u010f\u00e9\u011b\u00ed\u0148\u00f3\u0159\u0161\u0165\u00fa\u016f\u00fd\u017e]", re.I)
@@ -75,8 +76,8 @@ def prior_json(ref, path):
     return json.loads(subprocess.check_output(["git", "show", spec], cwd=ROOT))
 
 
-def registered_locales(packs, against):
-    """Cross-check the app picker, Android system settings and the previous shipped set."""
+def registered_locales(packs):
+    """Require identical official EU languages in the picker, Android settings and packaged dictionaries."""
     manifest = ASSETS / "ui-locales.json"
     locales = read(manifest)
     if locales != sorted(p.stem[8:] for p in packs):
@@ -86,12 +87,8 @@ def registered_locales(packs, against):
                        for item in android.getroot().findall("locale")]
     if sorted(tag.lower() for tag in android_locales) != locales:
         raise ValueError("Android locales_config.xml and ui-locales.json must expose the same languages")
-    if against:
-        old_locales = prior_json(against, manifest)
-        if old_locales is not None:
-            removed = set(old_locales) - set(locales)
-            if removed:
-                raise ValueError(f"Previously shipped languages removed: {sorted(removed)}")
+    if set(locales) != EU_LANGUAGES:
+        raise ValueError("Expected the 24 official EU languages: " + str(sorted(EU_LANGUAGES.symmetric_difference(locales))))
 
 
 @lru_cache(maxsize=256)
@@ -135,12 +132,6 @@ def validate_guide(locale, entries, english, guide_keys, guide_steps, hint_keys)
 def check(show_coverage=False, against=None):
     english = read(ASSETS / "strings-en.json")
     czech = read(ASSETS / "strings-cs.json")
-    fully_translated = {
-        "an", "ast", "az", "be", "bg", "bs", "ca", "cs", "cy", "da", "de", "el",
-        "en", "es", "et", "eu", "fi", "fr", "fy", "ga", "gl", "hr", "hu", "hy",
-        "is", "it", "lb", "lt", "lv", "mk", "mt", "nl", "nn", "no", "oc", "pl", "pt",
-        "ro", "ru", "sco", "sk", "sl", "sq", "sr", "sv", "tr", "uk",
-    }
     guide = read(ASSETS / "help-topics.json")
     guide_keys = {key for chapter in guide.values() for key in [chapter["title"], *chapter["steps"]]}
     guide_steps = {key for chapter in guide.values() for key in chapter["steps"]}
@@ -151,7 +142,7 @@ def check(show_coverage=False, against=None):
     packs = sorted(ASSETS.glob("strings-*.json"))
     if against:
         subprocess.run(["git", "rev-parse", "--verify", f"{against}^{{commit}}"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-    registered_locales(packs, against)
+    registered_locales(packs)
     for p in packs:
         entries = read(p)
         locale = p.stem[8:]
@@ -160,7 +151,7 @@ def check(show_coverage=False, against=None):
         if removed:
             raise ValueError(f"{p.name}: existing translations removed: {sorted(removed)}")
         missing = english.keys() - entries.keys()
-        if missing and p.stem[8:] in fully_translated:
+        if missing:
             raise ValueError(f"{p.name}: missing {len(missing)} messages: {sorted(missing)[:8]}")
         guide_count = len(guide_keys & entries.keys())
         hint_count = len(hint_keys & entries.keys())

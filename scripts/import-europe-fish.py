@@ -22,9 +22,8 @@ ASSETS = ROOT / "app/src/main/assets"
 RIV = "https://zenodo.org/records/14509748/files/RivFISH_database_v.1.1.zip?download=1"
 EEA = "https://sdi.eea.europa.eu/datashare/s/FQMerS9EFXsm4RP/download"
 EARTH = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson"
-COUNTRIES = "AD AL AM AT AZ BA BE BG BY CH CY CZ DE DK EE ES FI FR GB GE GR HR HU IE IS IT KZ LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM TR UA VA XK".split()
+COUNTRIES = sorted(json.loads((ROOT / "data/europe/places.json").read_text()))
 FISH = "47178,47273,60450,49099,49231"
-NAMES = {"VA":"Vatican City", "RS":"Serbia", "BA":"Bosnia and Herzegovina", "TR":"Turkey", "XK":"Kosovo"}
 # A reproducible European window excludes most overseas records of transcontinental states.
 EXTENT = dict(swlat=27,swlng=-33,nelat=83,nelng=70)
 
@@ -117,19 +116,18 @@ def main():
     countries={}; boundaries={}
     for feat in geography["features"]:
         prop=feat["properties"]; code=prop["ISO_A2_EH"]
-        if code not in COUNTRIES and code != "US": continue
-        if code in COUNTRIES: countries[code]=NAMES.get(code,prop["ADMIN"])
+        if code not in COUNTRIES: continue
+        countries[code]=prop["ADMIN"]
         geom=feat["geometry"]; polys=geom["coordinates"] if geom["type"]=="MultiPolygon" else [geom["coordinates"]]
         boundaries[code]=[]
         for poly in polys:
-            if code != "US" and not any(-34<=p[0]<=71 and 26<=p[1]<=84 for p in poly[0]): continue
+            if not any(-34<=p[0]<=71 and 26<=p[1]<=84 for p in poly[0]): continue
             rings=[]
             for ring in poly:
                 small=reduce_line(ring)
                 rings.append([[round(x,4),round(y,4)] for x,y in (small if len(small)>=4 else ring)])
             boundaries[code].append(rings)
     assert set(countries)==set(COUNTRIES)
-    write("us-borders.json", {"US": boundaries.pop("US")})
     write("europe-borders.json",boundaries)
     places=json.loads((ROOT/"data/europe/places.json").read_text())
     for code in COUNTRIES:
