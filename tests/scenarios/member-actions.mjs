@@ -320,8 +320,15 @@ export async function run({ check, words, locale, json }) {
           { id: 'offer', revision: 12, price: 100 },
         );
         const pending = by('commerce-enroll').onclick();
-        const amount = new Intl.NumberFormat(locale, { style: 'currency', currency: 'CZK' }).format(59.71);
-        assert.ok(by('confirmation').textContent.includes(amount));
+        const message = by('confirmation').textContent;
+        assert.ok(message.includes(words('commerce.split')));
+        assert.ok(message.includes(words('commerce.price') + ' · 100'));
+        assert.ok(message.includes(words('commerce.estimate')));
+        const fixedEstimate = new Intl.NumberFormat(locale, {
+          style: 'currency',
+          currency: 'CZK',
+        }).format(59.71);
+        assert.ok(!message.includes(fixedEstimate), 'Credits must not promise a fixed cash return');
         confirm(yes);
         await pending;
         assert.deepEqual(events, yes ? [{ op: 'enroll', args: { offer: 'offer', revision: 12 } }] : []);

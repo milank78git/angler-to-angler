@@ -33,12 +33,13 @@ const seller = randomUUID(),
   other = randomUUID(),
   offer = randomUUID();
 const asUser = 'begin; set local role authenticated; set local "request.jwt.claim.sub"=:\'actor\'; ';
+const documentRevision = sql('select angler_private.document_revision();');
 for (const actor of [seller, buyer, other]) {
   sql(
     "insert into auth.users(id,email_confirmed_at) values(:'actor',now()); " +
       asUser +
-      "select public.angler_register(:'name','2026-11-26.2','2026-11-26.2','1980-01-01'); commit;",
-    { actor, name: 'Angler ' + actor.slice(0, 8) },
+      "select public.angler_register(:'name',:'revision',:'revision','1980-01-01'); commit;",
+    { actor, name: 'Angler ' + actor.slice(0, 8), revision: documentRevision },
   );
 }
 function commerce(actor, op, args = {}) {
@@ -100,7 +101,7 @@ assert.ok(!('technique' in detail(buyer)));
 assert.equal(commerce(buyer, 'status').balance, 10);
 assert.equal(commerce(other, 'status').balance, 10);
 
-const sku = 'credits_50_czk',
+const sku = 'credits_50',
   token = randomUUID(),
   order = randomUUID();
 const binding = await digest(buyer);
@@ -108,7 +109,7 @@ const line = { quantity: 1, refundableQuantity: 1, consumptionState: 'CONSUMPTIO
 const purchase = {
   orderId: order,
   obfuscatedExternalAccountId: binding,
-  regionCode: 'CZ',
+  regionCode: 'GB',
   testPurchaseContext: {},
   purchaseStateContext: { purchaseState: 'PENDING' },
   productLineItem: [{ productId: sku, productOfferDetails: line }],
@@ -189,12 +190,21 @@ assert.deepEqual(
   { google: 13, welcome: 10 },
 );
 assert.equal(commerce(seller, 'status').pendingCredits, 13);
+// A UK purchase grants fixed credit units; only the merchant statement supplies money.
+const settledReceipt = { hash: await digest(token), order, net: 187, currency: 'CZK' };
+assert.throws(() => ledger('settle', { ...settledReceipt, currency: 'GBP' }), /Settlement currency differs/);
+ledger('settle', settledReceipt);
+ledger('settle', settledReceipt);
+assert.equal(commerce(seller, 'status').pendingCredits, 0);
+assert.equal(commerce(seller, 'status').currency, 'CZK');
+assert.equal(commerce(seller, 'status').earned, 42);
 assert.equal(await fromPush(refund), 204);
 assert.equal(await fromPush(refund), 204);
 assert.deepEqual(orderState(), [0, 0, 0, 1]);
 assert.ok(!('technique' in detail(buyer)));
 assert.equal(commerce(buyer, 'status').balance, 10);
 assert.equal(commerce(seller, 'status').pendingCredits, 0);
+assert.equal(commerce(seller, 'status').earned, 0);
 await assert.rejects(fromDevice(), IneligiblePurchase);
 assert.equal(commerce(buyer, 'status').balance, 10);
 assert.equal(commerce(other, 'status').balance, 10);

@@ -1,13 +1,26 @@
-import { insertMarkup } from './markup.js';
 import { rpc, failure } from './profile-api.js';
-import { by, t, button, confirmAction, toast } from './ui.js';
+import { by, t, confirmAction, toast } from './ui.js';
 import { languageTag } from './i18n.js';
 
 /** Route a store operation through the authenticated commerce RPC. */
 const dispatch = (op, args = {}) => rpc('commerce', { op, args });
-/** Format integer halers as Czech koruna in the selected language. */
-const money = (halers) =>
-  new Intl.NumberFormat(languageTag, { style: 'currency', currency: 'CZK' }).format(halers / 100);
+/** Format actual settled minor units in the ledger currency, without pricing a credit in cash. */
+export function settlementMoney(amount, wallet) {
+  if (
+    !Number.isSafeInteger(amount) ||
+    !/^[A-Z]{3}$/.test(wallet.currency || '') ||
+    !Number.isInteger(wallet.currencyExponent) ||
+    wallet.currencyExponent < 0 ||
+    wallet.currencyExponent > 3
+  )
+    return t('commerce.earnings_unavailable');
+  return new Intl.NumberFormat(languageTag, {
+    style: 'currency',
+    currency: wallet.currency,
+    minimumFractionDigits: wallet.currencyExponent,
+    maximumFractionDigits: wallet.currencyExponent,
+  }).format(amount / 10 ** wallet.currencyExponent);
+}
 /** Choose the Play store flow when the Android billing bridge is present. */
 export const playEdition = () => !!window.PlayMarket;
 /** Read the wallet and the optional offer's commercial enrollment state. */
@@ -33,9 +46,8 @@ export function purchaseFunding(wallet, price, limit) {
   const paid = price - welcome;
   return { welcome, paid, available: wallet.balance - wallet.welcomeBalance >= paid };
 }
-/** Display the estimated seller proceeds in the selected currency format. */
-export const estimate = (credits) =>
-  t('commerce.estimate').replace('{amount}', money(Math.round(((credits * 100) / 1.21) * 0.85 * 0.85)));
+/** Explain settlement without inventing a fixed exchange rate for a credit. */
+export const estimate = () => t('commerce.estimate');
 /** Require confirmation before enrolling an existing offer in real-money settlement. */
 export function enrollment(view, nav, item) {
   const node = by('commerce-enroll');
@@ -44,7 +56,7 @@ export function enrollment(view, nav, item) {
     if (
       !(await confirmAction({
         title: t('commerce.enroll'),
-        message: t('commerce.split') + ' ' + estimate(item.price),
+        message: t('commerce.split') + ' ' + t('commerce.price') + ' · ' + item.price + '. ' + estimate(),
         accept: t('commerce.enroll'),
       }))
     )
@@ -171,45 +183,198 @@ function bindPlayCheckout(panel, view, balanceLine) {
   window.PlayMarket.refresh();
 }
 
-/** Render the wallet balance and attach the controls supported by this distribution. */
+/** Append plain informational text without treating provider labels or reasons as markup. */
+function walletLine(panel, text) {
+  const paragraph = document.createElement('p');
+  paragraph.textContent = text;
+  panel.append(paragraph);
+  return paragraph;
+}
+
+/** Execute one wallet change at a time and refresh only the view that submitted it. */
+async function walletChange(view, nav, control, op, args = {}) {
+  if (control.disabled || !view.active()) return;
+  control.disabled = true;
+  try {
+    await dispatch(op, args);
+    if (view.active()) nav.show();
+  } catch (error) {
+    if (view.active()) toast(failure(error));
+  } finally {
+    control.disabled = false;
+  }
+}
+
+/** Render a provider-verification request while leaving sensitive destination details with the provider. */
+function recipientPanel(panel, view, nav, recipient, editable) {
+  recipient ??= { status: 'missing' };
+  const title = document.createElement('h3');
+  title.textContent = t('commerce.recipient');
+  panel.append(title);
+  const statuses = ['missing', 'pending', 'verified', 'rejected', 'suspended'];
+  const status = statuses.includes(recipient.status) ? recipient.status : 'missing';
+  walletLine(panel, t('commerce.recipient_' + status));
+  if (recipient.destinationLabel) walletLine(panel, recipient.destinationLabel);
+  if (recipient.requestId && status !== 'verified') {
+    const support = document.createElement('a');
+    support.href =
+      'mailto:info@horistum.com?subject=' + encodeURIComponent('Payout verification ' + recipient.requestId);
+    support.textContent = t('commerce.recipient_support');
+    panel.append(support);
+  }
+  if (!editable || !['missing', 'rejected', 'suspended'].includes(status)) return;
+  walletLine(panel, t('commerce.recipient_help'));
+  const form = document.createElement('form');
+  form.id = 'commerce-recipient-form';
+  const label = document.createElement('label');
+  label.htmlFor = 'commerce-recipient-country';
+  label.textContent = t('commerce.recipient_country');
+  const select = document.createElement('select');
+  select.id = 'commerce-recipient-country';
+  select.required = true;
+  const empty = document.createElement('option');
+  empty.value = '';
+  empty.textContent = t('commerce.choose_country');
+  select.append(empty);
+  const regions = new Intl.DisplayNames([languageTag], { type: 'region' });
+  const codes = [
+    'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT',
+    'BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH',
+    'ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT',
+    'HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS',
+    'LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI',
+    'NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG',
+    'SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG',
+    'UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW',
+  ]
+    .join(' ')
+    .split(' ');
+  const countries = codes.map((code) => [code, regions.of(code) || code]);
+  countries.sort((a, b) => a[1].localeCompare(b[1], languageTag));
+  for (const [code, name] of countries) {
+    const option = document.createElement('option');
+    option.value = code;
+    option.textContent = name;
+    option.selected = code === recipient.country;
+    select.append(option);
+  }
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.className = 'secondary';
+  submit.textContent = t('commerce.recipient_request');
+  form.append(label, select, submit);
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    walletChange(view, nav, submit, 'payout_profile', { country: select.value });
+  };
+  panel.append(form);
+}
+
+/** Show durable payout outcomes and allow cancellation only before an instruction is exported. */
+function payoutHistory(panel, view, nav, data) {
+  const title = document.createElement('h3');
+  title.textContent = t('commerce.payout_history');
+  panel.append(title);
+  if (!data.payoutHistory?.length) {
+    walletLine(panel, t('commerce.payout_history_empty'));
+    return;
+  }
+  const list = document.createElement('ol');
+  list.className = 'payout-history';
+  for (const payout of data.payoutHistory) {
+    const item = document.createElement('li');
+    const statuses = ['requested', 'exported', 'paid', 'cancelled', 'rejected', 'failed'];
+    const status = statuses.includes(payout.status) ? payout.status : 'unknown';
+    walletLine(
+      item,
+      t('commerce.payout_' + status) +
+        ' · ' +
+        settlementMoney(payout.amount, {
+          currency: payout.currency,
+          currencyExponent: data.currencyExponent,
+        }),
+    );
+    const date = new Date(payout.requestedAt);
+    if (Number.isFinite(date.getTime()))
+      walletLine(item, new Intl.DateTimeFormat(languageTag, { dateStyle: 'medium' }).format(date));
+    if (status === 'failed' || status === 'rejected') walletLine(item, t('commerce.payout_retry_help'));
+    if (status === 'requested') {
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'secondary';
+      cancel.textContent = t('commerce.payout_cancel');
+      cancel.onclick = async () => {
+        if (
+          !(await confirmAction({
+            title: t('commerce.payout_cancel'),
+            message: t('commerce.payout_cancel_confirm'),
+            accept: t('commerce.payout_cancel'),
+          }))
+        )
+          return;
+        await walletChange(view, nav, cancel, 'cancel_payout', { payout: payout.id });
+      };
+      item.append(cancel);
+    }
+    list.append(item);
+  }
+  panel.append(list);
+}
+
+/** Keep credit spending prominent and group author settlement and verification in an expandable section. */
 export function walletPanel(view, nav, data) {
   const panel = by('commerce-wallet');
   if (!panel) return;
-  /** Add an informational paragraph as text to the wallet view. */
-  const line = (text) => {
-    const paragraph = document.createElement('p');
-    paragraph.textContent = text;
-    panel.append(paragraph);
-    return paragraph;
-  };
-  line(t('commerce.' + (data.mode === 'test' ? 'test' : data.mode === 'off' ? 'off' : 'live')));
-  if (data.mode === 'off') return;
-  line(t('commerce.welcome'));
-  const balanceLine = line(balanceText(data.balance));
-  line(t('commerce.earned').replace('{amount}', money(data.earned)));
-  line(t('commerce.pending').replace('{amount}', String(data.pendingCredits)));
-  line(t('commerce.requested').replace('{amount}', money(data.requested)));
-  line(t('commerce.paid').replace('{amount}', money(data.paid)));
-  line(t('commerce.split'));
-  bindPlayCheckout(panel, view, balanceLine);
-  line(t('commerce.threshold').replace('{count}', String(data.published)));
-  if (data.earned >= 10000 && !data.requested && (data.priorPayout || data.published >= 3)) {
-    insertMarkup(panel, 'beforeend', button('commerce-payout', t('commerce.payout'), 'secondary'));
-    by('commerce-payout').onclick = async () => {
+  walletLine(panel, t('commerce.' + (data.mode === 'test' ? 'test' : data.mode === 'off' ? 'off' : 'live')));
+  walletLine(panel, t('commerce.welcome'));
+  const balanceLine = walletLine(panel, balanceText(data.balance));
+  if (data.mode !== 'off') bindPlayCheckout(panel, view, balanceLine);
+  const earnings = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = t('commerce.author_wallet');
+  earnings.append(summary);
+  walletLine(earnings, t('commerce.earned').replace('{amount}', settlementMoney(data.earned, data)));
+  walletLine(earnings, t('commerce.pending').replace('{amount}', String(data.pendingCredits)));
+  walletLine(earnings, t('commerce.requested').replace('{amount}', settlementMoney(data.requested, data)));
+  walletLine(earnings, t('commerce.paid').replace('{amount}', settlementMoney(data.paid, data)));
+  walletLine(earnings, t('commerce.split'));
+  walletLine(earnings, estimate());
+  walletLine(
+    earnings,
+    t('commerce.threshold')
+      .replace('{amount}', settlementMoney(data.payoutMinimum, data))
+      .replace('{count}', String(data.published)),
+  );
+  recipientPanel(earnings, view, nav, data.recipient, data.mode !== 'off' && !data.requested);
+  if (
+    data.mode !== 'off' &&
+    data.recipient?.status === 'verified' &&
+    Number.isSafeInteger(data.payoutMinimum) &&
+    data.payoutMinimum > 0 &&
+    Number.isSafeInteger(data.earned) &&
+    data.earned >= data.payoutMinimum &&
+    !data.requested &&
+    (data.priorPayout || data.published >= 3)
+  ) {
+    const payout = document.createElement('button');
+    payout.id = 'commerce-payout';
+    payout.type = 'button';
+    payout.className = 'secondary';
+    payout.textContent = t('commerce.payout');
+    earnings.append(payout);
+    payout.onclick = async () => {
       if (
         !(await confirmAction({
           title: t('commerce.payout'),
-          message: money(data.earned),
+          message: settlementMoney(data.earned, data),
           accept: t('commerce.payout'),
         }))
       )
         return;
-      try {
-        await dispatch('payout');
-        if (view.active()) nav.show();
-      } catch (error) {
-        toast(failure(error));
-      }
+      await walletChange(view, nav, payout, 'payout');
     };
   }
+  payoutHistory(earnings, view, nav, data);
+  panel.append(earnings);
 }

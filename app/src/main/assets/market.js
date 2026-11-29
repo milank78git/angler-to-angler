@@ -333,7 +333,7 @@ export async function marketDetail({ view, nav, waterDirectory }) {
         ? button('commerce-enroll', t('commerce.enroll'), 'secondary')
         : '') +
       (wallet && wallet.enrolled
-        ? '<p>' + t('commerce.split') + (item.mine ? ' ' + estimate(item.price) : '') + '</p>'
+        ? '<p>' + t('commerce.split') + (item.mine ? ' ' + estimate() : '') + '</p>'
         : '') +
       (play &&
       !item.mine &&
@@ -590,9 +590,7 @@ export async function marketEditor({ view, nav, waterDirectory }) {
     if (
       !(await confirmAction({
         title: t('market.publish_this_preview'),
-        message: commercialTerms
-          ? message + ' · ' + t('commerce.split') + ' ' + estimate(draft.price)
-          : message,
+        message: commercialTerms ? message + ' · ' + t('commerce.split') + ' ' + estimate() : message,
         accept: t(commercial ? 'commerce.review_sale' : 'market.publish_offer'),
       }))
     )

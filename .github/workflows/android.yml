@@ -34,7 +34,7 @@ jobs:
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d angler_fixture \
             -c "alter database angler_fixture set track_functions = 'all'"
           sed 's/^rollback;$/commit;/' "$fixture/tests/profile-db.sql" > "$fixture/tests/committed.sql"
-          install -m644 tests/{market,journal-maintenance,photo-retention}-race.py "$fixture/tests/"
+          install -m644 tests/{market,journal-maintenance,photo-retention,payout}-race.py "$fixture/tests/"
           sudo -u postgres env PGTZ=UTC psql -X -v ON_ERROR_STOP=1 -d angler_fixture -f "$fixture/tests/committed.sql"
           python3 scripts/index-db-functions.py --signatures | LC_ALL=C sort > "$fixture/expected"
           sudo -u postgres psql -XAt -v ON_ERROR_STOP=1 -d angler_fixture \
@@ -46,12 +46,20 @@ jobs:
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/market-race.py"
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/journal-maintenance-race.py"
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/photo-retention-race.py"
+          sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/payout-race.py"
           # Exercise device and push deliveries against the real ledger in an independent fixture.
           sudo -u postgres createdb -T angler_fixture angler_payment_test
           install -d "$fixture/supabase/functions/play-purchase"
           install -m644 supabase/functions/play-purchase/verify.mjs "$fixture/supabase/functions/play-purchase/"
           install -m644 tests/play-ledger-integration.mjs "$fixture/tests/"
           sudo -u postgres env PGDATABASE=angler_payment_test node "$fixture/tests/play-ledger-integration.mjs"
+          # Rehearse statement import and payout recovery through the shipped operator CLI.
+          python3 -m venv "$fixture/play-operator"
+          "$fixture/play-operator/bin/pip" install 'psycopg[binary]==3.2.13'
+          install -d "$fixture/scripts/play"
+          install -m644 scripts/play/settlement.py "$fixture/scripts/play/"
+          install -m644 tests/play-operator-integration.py "$fixture/tests/"
+          sudo -u postgres env PGDATABASE=angler_payment_test "$fixture/play-operator/bin/python" "$fixture/tests/play-operator-integration.py"
           mkdir -p build/coverage
           sudo -u postgres psql -X --csv -v ON_ERROR_STOP=1 -d angler_fixture \
             < scripts/source-review/database-coverage.sql > build/coverage/database-functions.csv

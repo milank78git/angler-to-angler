@@ -51,7 +51,10 @@ interface Window {
   Device: JournalDevice;
   PlayMarket?: { refresh(): void; buy(sku: string): void };
   profileReply?(id: number, status: number, result: unknown): void;
-  playMarketResult?(event: string, details?: Record<string, { credits: number; price: string }>): void;
+  playMarketResult?(
+    event: string,
+    details?: Record<string, { credits: number; price: string; currency?: string; priceMicros?: number }>,
+  ): void;
   reminderChanged?(): void;
   waterCatalogueChanged?(): void;
   refreshLicense?(): void;

@@ -4,6 +4,7 @@ import static com.android.billingclient.api.BillingClient.BillingResponseCode.IT
 import static com.android.billingclient.api.BillingClient.BillingResponseCode.OK;
 import static com.android.billingclient.api.BillingClient.BillingResponseCode.USER_CANCELED;
 
+import app.anglers.journal.PlayProducts.Pack;
 import android.os.Handler;
 import android.os.Looper;
 import android.webkit.JavascriptInterface;
@@ -37,25 +38,6 @@ import org.json.JSONObject;
 
 /** Owns one activity's Play connection. Only account-bound receipt verification runs off the UI thread. */
 final class PlayStore implements PurchasesUpdatedListener {
-  private enum Pack {
-    SMALL("credits_50_czk", 50), LARGE("credits_100_czk", 100);
-
-    final String sku;
-    final int credits;
-
-    /** Associate the published product ID with its corresponding credit denomination. */
-    Pack(String sku, int credits) {
-      this.sku = sku;
-      this.credits = credits;
-    }
-
-    /** Resolve one of the explicitly supported Play product IDs. */
-    static Pack find(String sku) {
-      for (Pack pack : values()) if (pack.sku.equals(sku)) return pack;
-      return null;
-    }
-  }
-
   private final FishingActivity activity;
   private final WebView web;
   private final String subject;
@@ -168,19 +150,27 @@ final class PlayStore implements PurchasesUpdatedListener {
 
   /** Expose the provider's price and purchase parameters for an eligible pack. */
   private void addOffer(ProductDetails product, JSONObject prices) {
-    Pack pack = Pack.find(product.getProductId());
+    Pack pack = Pack.checkout(product.getProductId());
     List<ProductDetails.OneTimePurchaseOfferDetails> options = product.getOneTimePurchaseOfferDetailsList();
-    if (pack == null || options == null) return;
+    if (pack == null || options == null || !BillingClient.ProductType.INAPP.equals(product.getProductType())) return;
+    ProductDetails.OneTimePurchaseOfferDetails selected = null;
     for (ProductDetails.OneTimePurchaseOfferDetails offer : options) {
-      if (!"CZK".equals(offer.getPriceCurrencyCode()) || offer.getPriceAmountMicros() != pack.credits * 1_000_000L) continue;
-      offers.put(pack.sku, BillingFlowParams.ProductDetailsParams.newBuilder()
-          .setProductDetails(product).setOfferToken(offer.getOfferToken()).build());
-      JSONObject quote = new JSONObject();
-      put(quote, "price", offer.getFormattedPrice());
-      put(quote, "credits", pack.credits);
-      put(prices, pack.sku, quote);
-      return;
+      if (!PlayProducts.eligible(offer.getPriceCurrencyCode(), offer.getPriceAmountMicros(),
+          offer.getFormattedPrice(), offer.getOfferToken(), offer.getOfferId(),
+          offer.getRentalDetails() != null, offer.getPreorderDetails() != null)) continue;
+      // The product must have one unambiguous standard buy option, not an arbitrary first price.
+      if (selected != null) return;
+      selected = offer;
     }
+    if (selected == null) return;
+    offers.put(pack.sku, BillingFlowParams.ProductDetailsParams.newBuilder()
+        .setProductDetails(product).setOfferToken(selected.getOfferToken()).build());
+    JSONObject quote = new JSONObject();
+    put(quote, "price", selected.getFormattedPrice());
+    put(quote, "currency", selected.getPriceCurrencyCode());
+    put(quote, "priceMicros", selected.getPriceAmountMicros());
+    put(quote, "credits", pack.credits);
+    put(prices, pack.sku, quote);
   }
 
   /** Query owned purchases and reconcile their receipt delivery states. */
@@ -208,7 +198,7 @@ final class PlayStore implements PurchasesUpdatedListener {
       AccountIdentifiers owner = purchase.getAccountIdentifiers();
       if (owner == null || !accountBinding.equals(owner.getObfuscatedAccountId())) continue;
       List<String> items = purchase.getProducts();
-      if (items.size() != 1 || Pack.find(items.get(0)) == null) continue;
+      if (items.size() != 1 || Pack.receipt(items.get(0)) == null) continue;
       int state = purchase.getPurchaseState();
       if (state != Purchase.PurchaseState.PURCHASED && state != Purchase.PurchaseState.PENDING) continue;
       String token = purchase.getPurchaseToken();

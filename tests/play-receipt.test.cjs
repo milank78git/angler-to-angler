@@ -1,6 +1,69 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {fulfill,digest}=require('../supabase/functions/play-purchase/verify.mjs');
+
+/** Build a provider-shaped completed receipt without embedding any client-supplied price. */
+async function regionalReceipt(holder, sku, region, testPurchase = false) {
+  return {orderId:'GPA.fixture-order',purchaseStateContext:{purchaseState:'PURCHASED'},
+    ...(testPurchase ? {testPurchaseContext:{fopType:'TEST'}} : {}),
+    obfuscatedExternalAccountId:await digest(holder),regionCode:region,
+    productLineItem:[{productId:sku,productOfferDetails:{purchaseOptionId:'standard',quantity:1,
+      refundableQuantity:1,consumptionState:'CONSUMPTION_STATE_YET_TO_BE_CONSUMED'}}]};
+}
+
+test('regional purchases and legacy receipts grant only the product verified by Google',async()=>{
+  const holder='regional-buyer';
+  for (const [sku,region] of [['credits_50','GB'],['credits_100','DE'],['credits_50','JP'],
+    ['credits_100','US'],['credits_50_czk','CZ'],['credits_100_czk','CZ']]) {
+    const token=`fixture-${sku}-${region}`, receipt=await regionalReceipt(holder,sku,region), events=[];
+    const args={holder,token,mode:'live',lookup:async value=>{assert.equal(value,token);return receipt;},
+      credit:async value=>events.push(['credit',value]), consume:async (...values)=>events.push(['consume',...values]),
+      // These forged client fields must have no effect on the durable grant.
+      sku:'credits_1000000',credits:1000000,price:0,currency:'CZK'};
+    await fulfill(args);
+    assert.deepEqual(events,[['credit',{holder,mode:'live',sku,order:receipt.orderId,hash:await digest(token)}],
+      ['consume',sku,token]]);
+  }
+});
+
+test('international billing rejects unsupported or ineligible receipts before any grant or consumption',async()=>{
+  const holder='regional-buyer';
+  const changes=[
+    receipt=>{receipt.productLineItem[0].productId='credits_500';},
+    receipt=>{receipt.productLineItem.push(receipt.productLineItem[0]);},
+    receipt=>{receipt.productLineItem=[null];},
+    receipt=>{receipt.productLineItem[0].productOfferDetails.quantity=2;},
+    receipt=>{receipt.productLineItem[0].productOfferDetails.quantity='1';},
+    receipt=>{receipt.productLineItem[0].productOfferDetails.refundableQuantity=0;},
+    receipt=>{receipt.productLineItem[0].productOfferDetails.rentOfferDetails={};},
+    receipt=>{receipt.productLineItem[0].productOfferDetails.preorderOfferDetails={};},
+    receipt=>{receipt.productLineItem[0].productOfferDetails.offerId='introductory-discount';},
+    receipt=>{receipt.productLineItem[0].productOfferDetails.consumptionState='UNKNOWN';},
+    receipt=>{receipt.regionCode='gb';},
+    receipt=>{receipt.regionCode='GBR';},
+    receipt=>{receipt.regionCode='';},
+    receipt=>{receipt.regionCode=null;},
+    receipt=>{receipt.purchaseStateContext.purchaseState='PENDING';},
+    receipt=>{receipt.purchaseStateContext.purchaseState='CANCELLED';},
+    receipt=>{receipt.obfuscatedExternalAccountId='different-account';},
+    receipt=>{receipt.orderId='';},
+    receipt=>{receipt.orderId=123;},
+    receipt=>{receipt.testPurchaseContext={fopType:'TEST'};},
+  ];
+  for (const mutate of changes) {
+    const receipt=await regionalReceipt(holder,'credits_50','GB');
+    mutate(receipt);
+    await assert.rejects(fulfill({holder,token:'fixture',mode:'live',lookup:async()=>receipt,
+      credit:async()=>assert.fail('Ineligible purchase credited'),consume:async()=>assert.fail('Ineligible purchase consumed')}),
+      /Ineligible purchase|Unsupported product/);
+  }
+  for (const token of ['',null,42,'x'.repeat(4097)]) {
+    await assert.rejects(fulfill({holder,token,mode:'live',lookup:async()=>assert.fail('Invalid token reached Google')}),/Invalid request/);
+  }
+  const live=await regionalReceipt(holder,'credits_50','GB');
+  await assert.rejects(fulfill({holder,token:'fixture',mode:'test',lookup:async()=>live}),/Ineligible purchase/);
+});
+
 test('verified test pack, replay after consume failure, mismatched account, pending, refund and wrong environment',async()=>{
   const holder='fixture-customer', token='fixture-token', ledger=new Map(), events=[];
   const offer={quantity:1,refundableQuantity:1,consumptionState:'CONSUMPTION_STATE_YET_TO_BE_CONSUMED'};
@@ -21,8 +84,8 @@ test('verified test pack, replay after consume failure, mismatched account, pend
 test('authenticated push delivery handles app-closed completion, separate stores and full refunds',async()=>{
   const {processNotification}=require('../supabase/functions/play-purchase/verify.mjs');
   const holder='push-owner', token='push-token', account=await digest(holder);
-  const sku='credits_50_czk', grants=[], voids=[];
-  const receipt={obfuscatedExternalAccountId:account,orderId:'fixture',regionCode:'CZ',testPurchaseContext:{},
+  const sku='credits_50', grants=[], voids=[];
+  const receipt={obfuscatedExternalAccountId:account,orderId:'fixture',regionCode:'GB',testPurchaseContext:{},
     purchaseStateContext:{purchaseState:'PURCHASED'},productLineItem:[{productId:sku,productOfferDetails:{
       quantity:1,refundableQuantity:1,consumptionState:'CONSUMPTION_STATE_YET_TO_BE_CONSUMED'}}]};
   const services={mode:'test',lookup:async t=>{assert.equal(t,token);return receipt;},

@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      internal_test:
+        description: 'Build an unsigned internal-test AAB using only the isolated test account settings'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 env:
@@ -13,6 +19,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Verify settlement and internal configuration guards
+        run: python3 -m unittest discover -s tests -p 'play_*_test.py'
+      - name: Validate the isolated internal-test account
+        if: github.event_name == 'workflow_dispatch' && inputs.internal_test
+        env:
+          ANGLER_ACCOUNT_CONFIG: ${{ vars.ANGLER_PLAY_TEST_ACCOUNT_CONFIG }}
+          ANGLER_PLAY_TEST_PROJECT_REF: ${{ vars.ANGLER_PLAY_TEST_PROJECT_REF }}
+        run: python3 scripts/play/check-internal-config.py
       - uses: gradle/actions/wrapper-validation@da187c8e6ffbd3802e00f2477aa5a822b25f2dda # v4.4.4
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
@@ -25,13 +39,26 @@ jobs:
       - name: Build the Play release variant
         env:
           ANGLER_ACCOUNT_PAGES: 'true'
-          ANGLER_ACCOUNT_CONFIG: ${{ vars.ANGLER_PLAY_ACCOUNT_CONFIG }}
+          INTERNAL_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.internal_test }}
+          ANGLER_PLAY_ACCOUNT_CONFIG: ${{ vars.ANGLER_PLAY_ACCOUNT_CONFIG }}
+          ANGLER_PLAY_TEST_ACCOUNT_CONFIG: ${{ vars.ANGLER_PLAY_TEST_ACCOUNT_CONFIG }}
         run: |
+          unset ANGLER_ACCOUNT_CONFIG_FILE
+          if [ "$INTERNAL_TEST" = 'true' ]; then
+            export ANGLER_ACCOUNT_CONFIG="$ANGLER_PLAY_TEST_ACCOUNT_CONFIG"
+          else
+            export ANGLER_ACCOUNT_CONFIG="$ANGLER_PLAY_ACCOUNT_CONFIG"
+          fi
           export ANGLER_VERSION_CODE=$((200000 + GITHUB_RUN_NUMBER))
           ./gradlew :app:bundlePlayRelease
-          python3 -m unittest discover -s tests -p 'play_settlement_test.py'
+          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
+          This workflow builds an **unsigned AAB** and does not upload it to Google Play.
+          Regular PR/main bundles are compile checks. The explicit internal-test option validates
+          its isolated account configuration; signing, store setup and real billing acceptance
+          remain separate steps in `docs/google-play.md`.
+          SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: play-release-bundle
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.internal_test && 'play-internal-test-unsigned-bundle' || 'play-release-bundle' }}
           path: app/build/outputs/bundle/playRelease/*.aab
           if-no-files-found: error

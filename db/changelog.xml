@@ -171,4 +171,10 @@
   <changeSet id="20261128050300" author="angler" dbms="postgresql">
     <sqlFile path="../supabase/migrations/20261128050300_missing_journal_chunk.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
   </changeSet>
+  <changeSet id="20261128163012" author="angler" dbms="postgresql">
+    <sqlFile path="../supabase/migrations/20261128163012_international_credits_and_payouts.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
+  </changeSet>
+  <changeSet id="20261128171606" author="angler" dbms="postgresql">
+    <sqlFile path="../supabase/migrations/20261128171606_credit_payment_terms_revision.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
+  </changeSet>
 </databaseChangeLog>

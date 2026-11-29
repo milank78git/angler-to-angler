@@ -1,4 +1,4 @@
-Podmínky používání · verze 2026-11-26.2
+Podmínky používání · verze 2026-11-28
 
 Provozovatel: Milan Kucera. Kontakt: info@horistum.com.
 
@@ -10,6 +10,12 @@ Atlas pokrývá vyznačené revíry a období. Před lovem ověř aktuální mí
 
 Zdrojový kód projektu je dostupný pod Apache License 2.0. Mapové podklady, fotografie a ikony mají vlastní licence uvedené v aplikaci a v repozitáři. Při podstatné změně podmínek zobrazíme nové znění k potvrzení.
 
-V edici s aktivními platbami vidíš cenu balíčku před nákupem v Google Play a cenu tipu v kreditech před odemčením. Při vrácení platby se odečtou odpovídající kredity a může zaniknout přístup k tipu i související odměna autora. Vratku můžeš žádat přes Google Play nebo kontaktovat provozovatele. Uvítací ani testovací kredity nezakládají nárok na výplatu. Z vypořádané placené části připadá 85 % autorovi, 10 % provozu a 5 % obnově vod. O měsíční výplatu lze požádat od 100 Kč, poprvé po zveřejnění tří tipů.
+V edici s aktivními platbami slouží kredity k odemykání tipů v aplikaci. Cenu tipu vidíš v kreditech před odemčením. Kredit nemá pevný kurz vůči koruně ani jiné měně a zakoupené kredity nelze přímo směnit za peníze. Balíčky kreditů se nakupují přes Google Play Billing. Google Play před potvrzením nákupu zobrazí cenu a měnu podle svého cenového nastavení pro tvou zemi; počet kreditů v balíčku je uveden zvlášť. Kredity připíšeme po ověření dokončeného nákupu. Čekající nebo zamítnutá platba kredity nepřipisuje.
+
+Uvítací ani testovací kredity nezakládají nárok na peněžní výplatu. Výdělek autora vychází ze skutečného čistého výnosu zakoupených kreditů použitých na jeho tip, po zohlednění daní a poplatků ve vyúčtování Google Play. Z takto vypořádané placené části připadá 85 % autorovi, 10 % provozu a 5 % obnově vod. Před dokončením vyúčtování se částka nepovažuje za dostupnou k výplatě.
+
+Měnu vypořádání, dostupný výdělek a minimální hranici výplaty najdeš v peněžence. O měsíční výplatu lze požádat po dosažení této hranice a ověření příjemce; první žádost navíc vyžaduje tři aktuálně zveřejněné tipy v placeném tržišti. Žádost rezervuje dostupný výdělek. Její stav a historii najdeš v aplikaci. Žádost můžeš zrušit, dokud nezačne její zpracování. Potvrzené neprovedení výplaty uvolní rezervaci pro novou žádost.
+
+Při vrácení platby se odečtou odpovídající kredity a může zaniknout přístup k tipu i související odměna autora. Vrácená částka se může zohlednit také v dalším vyúčtování autora. Vratku můžeš žádat přes Google Play nebo kontaktovat provozovatele.
 
 Datum narození je povinné a soukromé. Oprávnění se přepočítávají podle narozenin. Do 15 let zůstává deník v telefonu. Úlovky s volitelnou fotografií nebo tipy z výprav, které se souhlasem rodiče sdílíš do uzavřené party, vidí jen její současní členové. Rodič nebo zákonný zástupce požádá na info@horistum.com o ověření zastoupení a propojení samostatných účtů. V nabídce Rybářské party → Rodičovská oprávnění může pro každou partu povolit každý typ příspěvku zvlášť. Odvoláním souhlasu se z party smažou i dřívější příspěvky daného typu. Příjemcům mohou zůstat uložené kopie. Veřejné odkazy na úlovky, sdílení mimo aplikaci, soukromé zprávy a tržiště jsou dostupné od 15 let. Partu může založit člověk od 18 let.
