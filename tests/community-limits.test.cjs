@@ -16,9 +16,14 @@ test('hourly limits and the pending evidence queue remain distinct across the br
 });
 
 test('German covers every pilot UI key and keeps message placeholders intact', () => {
-  const dict = lang => JSON.parse(fs.readFileSync(path.join(__dirname, '../app/src/main/assets/strings-' + lang + '.json')));
+  const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '../app/src/main/assets/' + name)));
+  const dict = lang => read('strings-' + lang + '.json');
+  const status = read('translation-status.json');
+  // A dictionary outside the reviewed legal languages leaves legal messages to that language.
+  const legal = new Set(status.legal.languages.includes('de') ? [] : status.legal.messages);
   const en = dict('en'), de = dict('de');
   for (const key of Object.keys(en)) {
+    if (legal.has(key)) continue;
     assert.ok(de[key]?.trim(), key);
     if (/^(age\.|group_catch\.|moderation\.|limits\.)/.test(key)) {
       assert.deepEqual((de[key].match(/\{\w+\}/g) || []).sort(), (en[key].match(/\{\w+\}/g) || []).sort(), key);
