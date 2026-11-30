@@ -49,16 +49,29 @@ folder.mkdir(parents=True, exist_ok=True)
 
 # Invitations stay in the fragment and are handed to a fixed Android package.
 invite_script = (ROOT / 'web/account/invite.js').read_text()
-invite_policy = policy.replace(digest(script), digest(invite_script))
-invite_page = ['<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">',
-               '<meta name="referrer" content="no-referrer">',
+invite_style = (style + 'code{display:block;overflow-wrap:anywhere;user-select:all}'
+                'button{font:inherit;padding:.65rem 1rem;border:1px solid #155447;border-radius:.5rem;'
+                'background:white;color:#155447;cursor:pointer}'
+                'button:focus-visible{outline:3px solid #ba6000;outline-offset:4px}')
+invite_policy = policy.replace(digest(script), digest(invite_script)).replace(digest(style), digest(invite_style))
+invite_page = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
+               '<meta name="viewport" content="width=device-width, initial-scale=1">',
+               '<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">',
                f'<meta http-equiv="Content-Security-Policy" content="{invite_policy}">',
                f'<meta name="android-package" content="{package}"><title>Angler to Angler</title>',
-               f'<style>{style}</style></head><body><main>']
+               f'<style>{invite_style}</style></head><body><main>']
 for locale in ('en', 'cs'):
     messages = json.loads((ROOT / 'app/src/main/assets' / f'strings-{locale}.json').read_bytes())
-    invite_page.append(f'<section lang="{locale}"><h1>{html.escape(messages["groups.invitation_code"])}</h1>'
-                       f'<a hidden>{html.escape(messages["groups.join_with_a_code"])}</a><p><code></code></p></section>')
+    invite_page.append(f'<section lang="{locale}"><h1>{html.escape(messages["groups.invite_page_title"])}</h1>'
+                       f'<p data-invite-invalid>{html.escape(messages["groups.invite_page_missing"])}</p>'
+                       f'<div data-invite-valid hidden><a data-open-app hidden>{html.escape(messages["account.pages_open"])}</a>'
+                       f'<p>{html.escape(messages["groups.invite_page_help"])}</p>'
+                       '<p><code data-invite-code></code></p>'
+                       f'<button type="button" data-copy-code data-copied="{html.escape(messages["groups.invite_code_copied"])}" '
+                       f'data-copy-failed="{html.escape(messages["groups.invite_copy_failed"])}">'
+                       f'{html.escape(messages["groups.copy_invite_code"])}</button>'
+                       '<p data-copy-status role="status" aria-live="polite"></p>'
+                       f'<p>{html.escape(messages["groups.the_code_lasts_24_hours_a_new"])}</p></div></section>')
 invite_page.append(f'</main><script>{invite_script}</script></body></html>')
 invite_dir = args.output / 'invite'
 invite_dir.mkdir(exist_ok=True)
