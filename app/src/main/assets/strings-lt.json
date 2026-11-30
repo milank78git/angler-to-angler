@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Sutinku su naudojimo sąlygomis.",
  "account.i_acknowledge_the_privacy_notice": "Susipažinau su privatumo pranešimu.",
  "account.journal_from_an_older_version": "Žurnalas iš senesnės versijos",
+ "account.journal_locked": "Žvejybos žurnalas užrakintas",
+ "account.journal_locked_help": "Norėdamas tęsti, atrakink žvejybos žurnalą arba prisijunk prie paskyros. Išsaugoti įrašai lieka šiame telefone.",
  "account.licenses_and_credits": "Licencijos ir kredito",
  "account.link_my_journal": "Link mano dienoraštis",
  "account.new_link_requested_check_your_inbox": "Naujas nuorodas prašoma. patikrinkite savo įrašo dėžutę.",

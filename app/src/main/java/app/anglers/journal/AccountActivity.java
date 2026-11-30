@@ -25,6 +25,7 @@ public final class AccountActivity extends LocalizedActivity {
   private android.os.CancellationSignal prompt;
   private boolean managing;
   private JSONObject profile;
+  private Runnable pageBack;
 
   /** Resolve account-screen copy using the current app language. */
   private String text(String key) {
@@ -35,6 +36,9 @@ public final class AccountActivity extends LocalizedActivity {
   @Override
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    if (android.os.Build.VERSION.SDK_INT >= 33)
+      getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+          android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
     try {
       service = new IdentityService(this);
     } catch (Exception ignored) {
@@ -71,6 +75,17 @@ public final class AccountActivity extends LocalizedActivity {
   protected void onResume() {
     super.onResume();
     if (managing && AccountStore.active(this).isEmpty()) login();
+  }
+
+  /** Leave the current account step before allowing Back to close the account activity. */
+  @Override
+  public void onBackPressed() {
+    // AccountRequests may still deliver a completion to this activity; keep its page until it ends.
+    if (requests.busy()) return;
+    if (pageBack != null) pageBack.run();
+    else if (android.os.Build.VERSION.SDK_INT >= 33 && isTaskRoot()) moveTaskToBack(true);
+    else if (android.os.Build.VERSION.SDK_INT >= 33) finish();
+    else super.onBackPressed();
   }
 
   /** Route a new account callback to the existing foreground activity. */
@@ -126,6 +141,7 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Build the available email, provider and returning-device sign-in choices. */
   private void login() {
+    pageBack = null;
     signing = null;
     managing = false;
     profile = null;
@@ -280,6 +296,10 @@ public final class AccountActivity extends LocalizedActivity {
     EditText address = addressField(recovery
         ? text("account.the_password_reset_link_will_go_to")
         : text("account.enter_an_email_address_where_you_can"));
+    pageBack = () -> {
+      email = address.getText().toString().trim();
+      login();
+    };
     EditText password = recovery ? null : passwordField(true);
     action(
         recovery
@@ -314,11 +334,12 @@ public final class AccountActivity extends LocalizedActivity {
                 }
               });
         });
-    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::login);
+    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 
   /** Apply the password chosen for the verified recovery session. */
   private void choosePassword(IdentityService.Session recovery) {
+    pageBack = this::login;
     PendingSignIn.clear(AccountStore.prefs(this));
     ui.page(text("account.set_a_new_password"), false);
     EditText field = passwordField(true);
@@ -335,7 +356,7 @@ public final class AccountActivity extends LocalizedActivity {
               },
               this::verified);
         });
-    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::login);
+    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 
   /** Use the OS authentication UI and a Keystore-protected key on the same device. */
@@ -401,6 +422,11 @@ public final class AccountActivity extends LocalizedActivity {
   private void inbox() {
     String purpose = AccountStore.prefs(this).getString("pkcePurpose", "");
     boolean signup = "signup".equals(purpose);
+    // Going back must keep an accepted signup link usable, including from the sign-in page.
+    pageBack = () -> {
+      if (!signup) PendingSignIn.clear(AccountStore.prefs(this));
+      login();
+    };
     ui.page(text("account.check_your_email"), false);
     ui.label(signup ? text("account.signup_confirmation_help").replace("{email}", email)
         : text("account.open_the_latest_message_sent_to")
@@ -430,10 +456,7 @@ public final class AccountActivity extends LocalizedActivity {
       action(
           text("account.back_to_sign_in"),
           AccountLayout.Action.LINK,
-          () -> {
-            PendingSignIn.clear(AccountStore.prefs(this));
-            login();
-          });
+          this::onBackPressed);
   }
 
   /** Reissue the pending link with the same address, callback and device verifier. */
@@ -538,6 +561,7 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Present the required identity, age and document acceptance fields. */
   private void registration() {
+    pageBack = this::login;
     ui.page(text("account.angler_profile"), false);
     EditText nickname =
         ui.field(
@@ -603,7 +627,7 @@ public final class AccountActivity extends LocalizedActivity {
     terms.setOnCheckedChangeListener(update);
     privacy.setOnCheckedChangeListener(update);
     documents();
-    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::login);
+    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 
   /** Populate the registration field from the native date picker. */
@@ -710,6 +734,7 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Present the account actions available to the active profile. */
   private void manage() {
+    pageBack = null;
     managing = true;
     ui.page(AccountStore.prefs(this).getString("name", ""), false);
     ui.label(

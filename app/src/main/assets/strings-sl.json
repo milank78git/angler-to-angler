@@ -35,6 +35,8 @@
  "account.i_accept_the_terms_of_use": "Sprejemam pogoje uporabe.",
  "account.i_acknowledge_the_privacy_notice": "Seznanjen sem z obvestilom o zasebnosti.",
  "account.journal_from_an_older_version": "Časopis iz starejše različice",
+ "account.journal_locked": "Dnevnik je zaklenjen",
+ "account.journal_locked_help": "Za nadaljevanje odkleni dnevnik ali se prijavi. Shranjeni zapisi ostanejo na tem telefonu.",
  "account.licenses_and_credits": "Licence in krediti",
  "account.link_my_journal": "Povezava moj dnevnik",
  "account.new_link_requested_check_your_inbox": "Preverite nov link, preverite vnosno polje.",

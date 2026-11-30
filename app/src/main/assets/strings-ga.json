@@ -141,6 +141,8 @@
  "account.incorrect_email_or_password_if_you_previously": "Seoladh ríomhphoist mícheart nó focal faire. Má tá tú sínithe i nasc roimhe seo, roghnaigh Socraigh nó athshocrú focal faire.",
  "account.invisible_name": "Bain carachtair formáidithe dofheicthe ó d' ainm taispeána.",
  "account.journal_from_an_older_version": "Iris ó leagan níos sine",
+ "account.journal_locked": "Dialann iascaireachta faoi ghlas",
+ "account.journal_locked_help": "Díghlasáil an dialann iascaireachta nó logáil isteach chun leanúint ar aghaidh. Fanann na hiontrálacha a shábháil tú ar an bhfón seo.",
  "account.licenses_and_credits": "Ceadúnais agus creidmheasanna",
  "account.link_my_journal": "Nasc mo dialann",
  "account.name_in_use": "Tá an t-ainm taispeána in úsáid cheana. Roghnaigh ainm eile.",

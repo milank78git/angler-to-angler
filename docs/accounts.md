@@ -15,6 +15,8 @@ After the provider verifies the person, the client checks the profile through au
 
 The phone keeps a verified profile identifier and timestamp for up to seven days of offline access. On secured devices Android Keystore gates the encrypted refresh token with system authentication. Passwords and access tokens are never written to application storage. An unlocked session locks on screen-off, process death or a minute in the background. Android 10 and later offer system biometrics or device credentials. Older devices use the system screen lock. Without a secure screen lock the next cold start requires online sign-in. Signing out locks this device and cancels local reminders. During foreground use the app checks the profile online once the last verification is a day old. A matching account, age band and current terms renew the seven-day window. After expiry the user needs a connection to unlock it. The current form stays in memory during that unlock. Earlier data on a shared phone are linked only by the initial user's explicit choice. Erasure of a hosted account does not remotely wipe an offline device.
 
+During registration, email confirmation, password setup and profile completion, Android Back returns to the sign-in page before it can leave the account activity. The visible back action follows the same route. A pending signup confirmation remains usable after this return. Back waits while an account request is in flight, so a late response cannot replace a page the user has already left. Leaving sign-in during journal reauthentication shows a themed lock screen with an explanation and an unlock action. The existing journal WebView stays hidden until the same account is unlocked, preserving its in-memory form.
+
 ## Transactional email
 
 Download the `auth-email-templates` artifact from the Android build, or generate its bodies and subjects locally from the shared HTML layout and email dictionaries.
@@ -34,6 +36,8 @@ Milan Kucera handles requests at info@horistum.com. Verify the requester's ident
 ## Acceptance before release
 
 Verify the consent pages before authentication, both unchecked boxes, first registration, returning user, cancelled provider login, email link on the requesting phone, Google and Facebook redirects with real test identities, logout, document reacceptance, two-account journal isolation and offline expiry. CI exercises both social authorization requests and native callbacks, the PKCE exchange and email registration with a synthetic account service. External provider consoles and mail delivery require a configured deployment.
+
+Exercise system Back from each registration step, including while a response is pending and when registration was opened during journal reauthentication. Check that signup confirmation still works after returning to sign-in, that the lock screen hides the journal, and that retrying unlock restores the original form. Inspect the lock screen in the compact Czech and wide English emulator screenshots.
 
 ## Private fishing groups
 

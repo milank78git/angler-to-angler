@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Jeg accepterer brugsvilkårene.",
  "account.i_acknowledge_the_privacy_notice": "Jeg har læst privatlivsmeddelelsen.",
  "account.journal_from_an_older_version": "Tidende fra en ældre version",
+ "account.journal_locked": "Fiskedagbogen er låst",
+ "account.journal_locked_help": "Lås fiskedagbogen op, eller log ind for at fortsætte. Dine gemte oplysninger bliver på denne telefon.",
  "account.licenses_and_credits": "Licenser og kreditter",
  "account.link_my_journal": "Link til min journal",
  "account.new_link_requested_check_your_inbox": "Ny link er anmodet. tjek din indboks.",

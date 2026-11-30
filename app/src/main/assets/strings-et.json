@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Nõustun kasutustingimustega.",
  "account.i_acknowledge_the_privacy_notice": "Olen tutvunud privaatsusteatisega.",
  "account.journal_from_an_older_version": "Ajakirjandus vanemast versioonist",
+ "account.journal_locked": "Püügipäevik on lukus",
+ "account.journal_locked_help": "Jätkamiseks ava püügipäeviku lukk või logi sisse. Salvestatud kirjed jäävad sellesse telefoni.",
  "account.licenses_and_credits": "Litsentsid ja tunnustused",
  "account.link_my_journal": "Seo minu püügipäevik kontoga",
  "account.new_link_requested_check_your_inbox": "Uus link soovitud. kontrollige oma sissetuleku.",

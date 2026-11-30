@@ -77,6 +77,8 @@
   "account.if_you_already_have_an_account_well": "If you already have an account, we’ll send a link to set your password. Use the email you registered with.",
   "account.incorrect_email_or_password_if_you_previously": "Incorrect email or password. If you previously signed in by link, select Set or reset password.",
   "account.journal_from_an_older_version": "Journal from an older version",
+  "account.journal_locked": "Journal locked",
+  "account.journal_locked_help": "Unlock the journal or sign in to continue. Your saved entries remain on this phone.",
   "account.licenses_and_credits": "Licenses and credits",
   "account.link_my_journal": "Link my journal",
   "account.new_link_requested_check_your_inbox": "New link requested. Check your inbox.",

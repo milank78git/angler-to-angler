@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Αποδέχομαι τους όρους χρήσης.",
  "account.i_acknowledge_the_privacy_notice": "Έλαβα γνώση της ενημέρωσης για το απόρρητο.",
  "account.journal_from_an_older_version": "Εφημερίδα από παλαιότερη έκδοση",
+ "account.journal_locked": "Το ημερολόγιο είναι κλειδωμένο",
+ "account.journal_locked_help": "Ξεκλείδωσε το ημερολόγιο ή συνδέσου στον λογαριασμό σου για να συνεχίσεις. Οι αποθηκευμένες καταχωρίσεις παραμένουν σε αυτό το τηλέφωνο.",
  "account.licenses_and_credits": "Αδειοδότηση και πιστώσεις",
  "account.link_my_journal": "Link στο περιοδικό μου",
  "account.new_link_requested_check_your_inbox": "Εισαγωγή στο link. check your inbox.",

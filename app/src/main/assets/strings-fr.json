@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "J’accepte les conditions d’utilisation.",
  "account.i_acknowledge_the_privacy_notice": "J’ai pris connaissance de la notice de confidentialité.",
  "account.journal_from_an_older_version": "Journal d'une version plus ancienne",
+ "account.journal_locked": "Carnet verrouillé",
+ "account.journal_locked_help": "Déverrouillez le carnet ou connectez-vous pour continuer. Vos saisies enregistrées restent sur ce téléphone.",
  "account.licenses_and_credits": "Licences et crédits",
  "account.link_my_journal": "Link à mon journal",
  "account.new_link_requested_check_your_inbox": "Un nouveau lien demandé. vérifier votre boîte d'entrée.",

@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Naċċetta l-kundizzjonijiet tal-użu.",
  "account.i_acknowledge_the_privacy_notice": "Qrajt l-avviż dwar il-privatezza.",
  "account.journal_from_an_older_version": "Journal minn verżjoni anzjana",
+ "account.journal_locked": "Id-djarju huwa msakkar",
+ "account.journal_locked_help": "Biex tkompli, iftaħ id-djarju jew idħol fil-kont. L-entrati li ssejvjajt jibqgħu fuq dan it-telefon.",
  "account.licenses_and_credits": "Liċenzji u krediti",
  "account.link_my_journal": "Link il-ġurnal tiegħi",
  "account.new_link_requested_check_your_inbox": "Link ġdid mitlub. Verifika l-kaxxa tiegħek.",

@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Acepto las condiciones de uso.",
  "account.i_acknowledge_the_privacy_notice": "He leído el aviso de privacidad.",
  "account.journal_from_an_older_version": "Periódico de una versión más antigua",
+ "account.journal_locked": "Diario bloqueado",
+ "account.journal_locked_help": "Desbloquea el diario o inicia sesión para continuar. Tus entradas guardadas permanecen en este teléfono.",
  "account.licenses_and_credits": "Licencias y créditos",
  "account.link_my_journal": "Enlace a mi diario",
  "account.new_link_requested_check_your_inbox": "Se solicita un nuevo enlace. ver el enfoque.",

@@ -12,6 +12,7 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
@@ -32,6 +33,8 @@ final class AccountChecks {
   private final Runner app;
   private final boolean cs;
   private Activity gate;
+  private Activity journalActivity;
+  private volatile CountDownLatch signupStarted, finishSignup;
   private volatile boolean accepted;
   private volatile String expectedChallenge;
   private volatile boolean socialEnabled;
@@ -183,6 +186,13 @@ final class AccountChecks {
                                   || !(cs ? "cs-cz" : "en-gb")
                                       .equals(body.getJSONObject("data").getString("locale")))
                                 return 400;
+                              CountDownLatch started = signupStarted;
+                              CountDownLatch finish = finishSignup;
+                              if (started != null && finish != null) {
+                                started.countDown();
+                                if (!finish.await(10, TimeUnit.SECONDS))
+                                  throw new IOException("Signup fixture was not released");
+                              }
                             // Signup and recovery both bind their email link to the requesting
                             // phone.
                             case "/auth/v1/recover":
@@ -515,9 +525,14 @@ final class AccountChecks {
     TextView close = find(tr("common.close"));
     app.captureWindow(close.getRootView(), "privacy-dialog");
     click(tr("common.close"));
-    requestRegistration();
+    checkAccountBackNavigation();
     socialEnabled = true;
-    click(tr("account.confirmed_sign_in"));
+    android.content.SharedPreferences pending = app.getTargetContext()
+        .getSharedPreferences("angler-account", android.content.Context.MODE_PRIVATE);
+    String signupVerifier = pending.getString("pkce", "");
+    backToSignIn();
+    if (signupVerifier.isEmpty() || !signupVerifier.equals(pending.getString("pkce", "")))
+      throw new AssertionError("Back discarded the pending signup email verifier");
     click(tr("account.return_to_confirmation"));
     find(tr("account.open_inbox"));
     click(tr("account.confirmed_sign_in"));
@@ -530,12 +545,25 @@ final class AccountChecks {
     type(tr("account.email"), "test@example.invalid");
     click(tr("account.send_password_setup_link"));
     find(tr("account.open_inbox"));
+    backToSignIn();
+    if (pending.contains("pkce")) throw new AssertionError("Recovery Back did not cancel its verifier");
+    click(tr("account.set_or_reset_password"));
+    type(tr("account.email"), "test@example.invalid");
+    click(tr("account.send_password_setup_link"));
+    find(tr("account.open_inbox"));
     requestAnotherLink();
+    deliverCallback(Uri.parse(gate.getPackageName() + "://account/callback?code=fixture-code"));
+    find(tr("account.new_password"));
+    backToSignIn();
+    click(tr("account.set_or_reset_password"));
+    type(tr("account.email"), "test@example.invalid");
+    click(tr("account.send_password_setup_link"));
+    find(tr("account.open_inbox"));
     deliverCallback(Uri.parse(gate.getPackageName() + "://account/callback?code=fixture-code"));
     type(tr("account.new_password"), PASSWORD);
     click(tr("account.save_password"));
     find(tr("account.display_name_2_60_characters"));
-    click(tr("account.back_to_sign_in"));
+    backToSignIn();
     requestRegistration();
     app.captureAccount(gate, "inbox");
     Uri redirect = Uri.parse(gate.getPackageName() + "://account/callback");
@@ -580,10 +608,83 @@ final class AccountChecks {
       Activity journal = app.waitForMonitorWithTimeout(monitor, 15000);
       if (journal == null || !accepted)
         throw new AssertionError("Verified registration did not open journal");
+      journalActivity = journal;
       return journal;
     } finally {
       app.removeMonitor(monitor);
     }
+  }
+
+  /** Exercise native Back from empty forms and while a real signup request is still pending. */
+  private void checkAccountBackNavigation() throws Exception {
+    click(tr("account.create_account"));
+    type(tr("account.email"), "test@example.invalid");
+    backToSignIn();
+    if (!"test@example.invalid".contentEquals(find(tr("account.email")).getText()))
+      throw new AssertionError("Registration Back discarded the entered address");
+    click(tr("account.set_or_reset_password"));
+    backToSignIn();
+    click(tr("account.create_account"));
+    type(tr("account.email"), "test@example.invalid");
+    type(tr("account.new_password"), PASSWORD);
+    signupStarted = new CountDownLatch(1);
+    finishSignup = new CountDownLatch(1);
+    try {
+      click(tr("account.register"));
+      if (!signupStarted.await(5, TimeUnit.SECONDS))
+        throw new AssertionError("Signup request did not reach the fixture");
+      pressBack();
+      app.waitForIdleSync();
+      TextView heading = find(tr("account.registration"));
+      app.runOnMainSync(() -> {
+        if (!heading.isShown() || !gate.hasWindowFocus() || gate.isFinishing())
+          throw new AssertionError("Back left a signup request that could still change the page");
+      });
+    } finally {
+      finishSignup.countDown();
+      signupStarted = null;
+      finishSignup = null;
+    }
+    find(tr("account.open_inbox"));
+  }
+
+  /** Send Android Back through the platform dispatcher and require the same visible account page. */
+  private void backToSignIn() throws Exception {
+    pressBack();
+    TextView heading = find(tr("account.account_sign_in"));
+    app.runOnMainSync(() -> {
+      if (gate.isFinishing() || gate.isDestroyed() || !gate.hasWindowFocus() || !heading.isShown())
+        throw new AssertionError("Account Back exposed the previous activity instead of sign-in");
+    });
+  }
+
+  /** Hide the keyboard before sending Back so the test exercises page navigation. */
+  private void pressBack() throws Exception {
+    app.runOnMainSync(() -> gate.getSystemService(android.view.inputmethod.InputMethodManager.class)
+        .hideSoftInputFromWindow(gate.getWindow().getDecorView().getWindowToken(), 0));
+    if (android.os.Build.VERSION.SDK_INT >= 30) {
+      boolean[] visible = {true};
+      for (int i = 0; i < 40 && visible[0]; i++) {
+        app.runOnMainSync(() -> {
+          android.view.WindowInsets insets = gate.getWindow().getDecorView().getRootWindowInsets();
+          visible[0] = insets != null && insets.isVisible(android.view.WindowInsets.Type.ime());
+        });
+        if (visible[0]) Thread.sleep(50);
+      }
+      if (visible[0]) throw new AssertionError("Keyboard did not close before account Back");
+    }
+    app.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+  }
+
+  /** Wait for the returning journal to own the window before inspecting its lock controls. */
+  private void waitForJournalFocus() throws Exception {
+    boolean[] focused = {false};
+    for (int i = 0; i < 50; i++) {
+      app.runOnMainSync(() -> focused[0] = journalActivity.hasWindowFocus());
+      if (focused[0]) return;
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Account Back did not return to the original journal window");
   }
 
   private int acceptEmail(URL url, JSONObject body) throws Exception {
@@ -777,7 +878,8 @@ final class AccountChecks {
     find("River crew" + tr("groups.owner"));
     app.runOnMainSync(gate::finish);
     gate = profileGate;
-    return next("FishingActivity", () -> click(tr("account.open_journal")));
+    journalActivity = next("FishingActivity", () -> click(tr("account.open_journal")));
+    return journalActivity;
   }
 
   /** Read the exact posted preview through the member's normal group screen. */
@@ -824,6 +926,23 @@ final class AccountChecks {
     Activity reopened = next("WaterSettingsActivity", () -> app.js("window.Device.openWaterSettings()"));
     preferences.edit().putLong("verified", now - java.util.concurrent.TimeUnit.DAYS.toMillis(8)).commit();
     gate = next("AccountActivity", () -> app.runOnMainSync(reopened::finish));
+    find(tr("account.offline_expired"));
+    click(tr("account.create_account"));
+    backToSignIn();
+    pressBack();
+    app.waitForIdleSync();
+    waitForJournalFocus();
+    gate = journalActivity;
+    TextView locked = find(tr("account.journal_locked"));
+    TextView unlock = find(tr("account.unlock_journal"));
+    app.runOnMainSync(() -> {
+      ViewGroup frame = journalActivity.findViewById(android.R.id.content);
+      if (!locked.isShown() || !unlock.isShown() || !journalActivity.hasWindowFocus()
+          || frame.getChildAt(0).getVisibility() == View.VISIBLE)
+        throw new AssertionError("Cancelled sign-in did not retain a styled, private journal lock");
+    });
+    app.captureAccount(journalActivity, "journal-locked");
+    gate = next("AccountActivity", () -> click(tr("account.unlock_journal")));
     find(tr("account.offline_expired"));
     type(tr("account.email"), "test@example.invalid");
     type(tr("account.password"), PASSWORD);

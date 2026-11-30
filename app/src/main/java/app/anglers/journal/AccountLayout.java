@@ -99,9 +99,29 @@ final class AccountLayout {
 
   /** Reset the account layout to a new titled screen and optional cover. */
   void page(String title, boolean cover) {
+    activity.setContentView(pageView(title, cover));
     Window window = activity.getWindow();
     window.setStatusBarColor(paper);
     window.setNavigationBarColor(paper);
+    if (android.os.Build.VERSION.SDK_INT >= 30) {
+      android.view.WindowInsetsController bars = window.getInsetsController();
+      int flags =
+          android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+              | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+      if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : flags, flags);
+    } else {
+      window
+          .getDecorView()
+          .setSystemUiVisibility(
+              dark
+                  ? 0
+                  : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                      | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+  }
+
+  /** Build a themed account surface that can also cover a preserved journal without replacing it. */
+  View pageView(String title, boolean cover) {
     ScrollView scroll = new ScrollView(activity);
     scroll.setBackgroundColor(paper);
     scroll.setFitsSystemWindows(true);
@@ -120,22 +140,6 @@ final class AccountLayout {
     column.setFocusableInTouchMode(true);
     scroll.addView(
         column, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-    activity.setContentView(scroll);
-    if (android.os.Build.VERSION.SDK_INT >= 30) {
-      android.view.WindowInsetsController bars = window.getInsetsController();
-      int flags =
-          android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-              | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-      if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : flags, flags);
-    } else {
-      window
-          .getDecorView()
-          .setSystemUiVisibility(
-              dark
-                  ? 0
-                  : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                      | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-    }
 
     FrameLayout masthead = new FrameLayout(activity);
     masthead.setBackground(shape(0xff163e36, 0, 20));
@@ -184,6 +188,7 @@ final class AccountLayout {
     status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     add(form, status, 8);
     status.setVisibility(View.GONE);
+    return scroll;
   }
 
   /** Open the same bundled guide during sign-in, without exposing the authenticated bridge. */

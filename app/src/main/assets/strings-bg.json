@@ -35,6 +35,8 @@
  "account.i_accept_the_terms_of_use": "Приемам условията за ползване.",
  "account.i_acknowledge_the_privacy_notice": "Запознах се с уведомлението за поверителност.",
  "account.journal_from_an_older_version": "Списание от по-стара версия",
+ "account.journal_locked": "Дневникът е заключен",
+ "account.journal_locked_help": "Отключи дневника или влез в профила си, за да продължиш. Запазените записи остават на този телефон.",
  "account.licenses_and_credits": "Лицензи и кредити",
  "account.link_my_journal": "Линк към дневника ми",
  "account.new_link_requested_check_your_inbox": "Записан е нов линк. проверете входната кутия.",

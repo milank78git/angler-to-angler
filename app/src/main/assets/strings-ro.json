@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Accept condițiile de utilizare.",
  "account.i_acknowledge_the_privacy_notice": "Am luat la cunoștință informarea privind confidențialitatea.",
  "account.journal_from_an_older_version": "Jurnal din versiunea mai veche",
+ "account.journal_locked": "Jurnal blocat",
+ "account.journal_locked_help": "Deblochează jurnalul sau autentifică-te pentru a continua. Înregistrările salvate rămân pe acest telefon.",
  "account.licenses_and_credits": "Licențe și credite",
  "account.link_my_journal": "Link-ul jurnalului meu",
  "account.new_link_requested_check_your_inbox": "Nu mai este nevoie de link-uri. verificați cutia dvs.",
