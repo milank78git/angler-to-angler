@@ -1,4 +1,5 @@
 import { insertMarkup, replaceMarkup } from './markup.js';
+import { language } from './i18n.js';
 import { profileDetailsSummary } from './angler-details.js';
 import {
   by,
@@ -14,6 +15,7 @@ import {
   textInput,
   trackEdits,
   toast,
+  link,
 } from './ui.js';
 import { rpc, failure, photoPayload } from './profile-api.js';
 
@@ -126,7 +128,19 @@ export async function profileScreen({ view, nav }) {
           button('directory', t('profiles.angler_directory'), 'secondary') +
           button('evidence', t('common.my_submitted_catch_photos'), 'secondary') +
           button('account-settings', t('profiles.account_and_group_settings'), 'secondary') +
-          '</div>'
+          '</div>' +
+          '<details id="support-development" class="fold"><summary>' +
+          esc(t('profiles.support_development')) +
+          '</summary><div class="fold-body"><p>' +
+          esc(t('profiles.support_development_description')) +
+          '</p><p>' +
+          link(
+            language === 'cs'
+              ? 'https://www.horistum.cz/inpage/rybari-sobe/'
+              : 'https://horistum.com/inpage/rybari-sobe/',
+            t('profiles.project_website'),
+          ) +
+          '</p></div></details>'
         : ''),
   );
   bindBack(nav);

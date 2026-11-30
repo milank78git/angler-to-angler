@@ -305,10 +305,21 @@ export async function run({ check, words, locale, json }) {
             .join(' / '),
         );
 
+        const support = by('support-development');
+        assert.equal(support.open, false);
+        assert.equal(support.querySelector('summary').textContent, words('profiles.support_development'));
+        assert.equal(
+          support.querySelector('a').href,
+          locale === 'cs'
+            ? 'https://www.horistum.cz/inpage/rybari-sobe/'
+            : 'https://horistum.com/inpage/rybari-sobe/',
+        );
+
         calls.length = 0;
         await profileScreen({ view: viewFor({ id: 'another-angler' }), nav: {} });
         assert.deepEqual(calls, ['card']);
         assert.equal(by('private-summary'), null);
+        assert.equal(by('support-development'), null);
       });
     }
     for (const yes of [false, true]) {
