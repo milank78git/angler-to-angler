@@ -10,6 +10,7 @@ final class GroupInvitation {
   private static final Pattern CODE =
       Pattern.compile("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
 
+  /** Use the parser without keeping activity or invitation state. */
   private GroupInvitation() {}
 
   /** Accept a copied code, the public invitation page or this installation's native link. */
@@ -33,6 +34,7 @@ final class GroupInvitation {
     return nativeCode(uri(value), packageName);
   }
 
+  /** Read a single invitation code from the native join route. */
   private static String nativeCode(URI uri, String packageName) {
     if (uri == null || packageName == null || !packageName.equals(uri.getScheme())
         || !"group".equals(uri.getRawAuthority()) || !"/join".equals(uri.getRawPath())
@@ -41,6 +43,7 @@ final class GroupInvitation {
     return query != null && query.startsWith("code=") ? code(query.substring(5)) : null;
   }
 
+  /** Parse a bounded absolute hierarchical link. */
   private static URI uri(String value) {
     if (value == null || value.length() > 512) return null;
     try {
@@ -51,6 +54,7 @@ final class GroupInvitation {
     }
   }
 
+  /** Normalize a complete UUID for the group join request. */
   private static String code(String value) {
     return value != null && CODE.matcher(value).matches() ? value.toLowerCase(Locale.ROOT) : null;
   }

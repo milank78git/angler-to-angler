@@ -95,11 +95,16 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
     opened = false,
     disposed = false,
     active;
+  /** Ignore late events after the form is retired or disabled. */
   const alive = () => !disposed && host.isConnected && !search.disabled;
+  /** Use the trip country until a search scope is available. */
   const country = () => by('catch-country-scope')?.value ?? trip.country;
+  /** Resolve catalogue and offline pilot names by scientific identifier. */
   const fish = (key) => directory?.names.get(key) || fallback.find((entry) => entry.latin === key);
+  /** Display the confirmed name, including historical and custom entries. */
   const label = (key) =>
     key === manual ? confirmedName : fish(key) ? fishOption(fish(key)) : original?.speciesName || key;
+  /** Preserve the stored identity when an edit keeps the original selection. */
   const unchanged = () =>
     original &&
     confirmedKey === savedId &&
@@ -249,6 +254,7 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
   host.addEventListener('focusout', (event) => {
     if (!host.contains(/** @type {Node} */ (event.relatedTarget))) close();
   });
+  /** Dismiss suggestions when the angler taps outside the field. */
   const outside = (event) => {
     if (!host.contains(event.target)) close();
   };

@@ -719,6 +719,7 @@ final class AccountChecks {
 
   /** Hide the keyboard before sending Back so the test exercises page navigation. */
   private void pressBack() throws Exception {
+    waitForFocus(gate);
     app.runOnMainSync(() -> gate.getSystemService(android.view.inputmethod.InputMethodManager.class)
         .hideSoftInputFromWindow(gate.getWindow().getDecorView().getWindowToken(), 0));
     if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -735,15 +736,15 @@ final class AccountChecks {
     app.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
   }
 
-  /** Wait for the returning journal to own the window before inspecting its lock controls. */
-  private void waitForJournalFocus() throws Exception {
+  /** Wait for the target activity to receive window input after a screen transition. */
+  private void waitForFocus(Activity target) throws Exception {
     boolean[] focused = {false};
     for (int i = 0; i < 50; i++) {
-      app.runOnMainSync(() -> focused[0] = journalActivity.hasWindowFocus());
+      app.runOnMainSync(() -> focused[0] = target.hasWindowFocus());
       if (focused[0]) return;
       Thread.sleep(100);
     }
-    throw new AssertionError("Account Back did not return to the original journal window");
+    throw new AssertionError("Window did not receive focus: " + target.getLocalClassName());
   }
 
   /** Check the public email request without assuming the server will send a message. */
@@ -1137,6 +1138,17 @@ final class AccountChecks {
     find("River crew" + tr("groups.owner"));
   }
 
+  /** Choose password navigation when the secure emulator first offers Android device unlock. */
+  private void usePasswordScreen(android.content.SharedPreferences preferences) throws Exception {
+    if (preferences.contains("deviceSession")
+        && gate.getSystemService(android.app.KeyguardManager.class).isDeviceSecure()) {
+      app.waitForCredentialScreen();
+      if (!app.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+        throw new AssertionError("Could not dismiss the Android credential screen");
+    }
+    waitForFocus(gate);
+  }
+
   /** Exercise foreground renewal and force an expired lease while a real trip form is open. */
   void checkJournalLease() throws Exception {
     android.content.SharedPreferences preferences = app.getTargetContext()
@@ -1154,6 +1166,7 @@ final class AccountChecks {
     Activity review = next("WaterSettingsActivity", () -> app.js("window.Device.openWaterSettings()"));
     preferences.edit().putLong("verified", 0).commit();
     gate = next("AccountActivity", () -> app.runOnMainSync(review::finish));
+    usePasswordScreen(preferences);
     find(tr("account.review_profile"));
     type(tr("account.email"), "test@example.invalid");
     type(tr("account.password"), PASSWORD);
@@ -1162,12 +1175,14 @@ final class AccountChecks {
     Activity reopened = next("WaterSettingsActivity", () -> app.js("window.Device.openWaterSettings()"));
     preferences.edit().putLong("verified", now - java.util.concurrent.TimeUnit.DAYS.toMillis(8)).commit();
     gate = next("AccountActivity", () -> app.runOnMainSync(reopened::finish));
+    usePasswordScreen(preferences);
     find(tr("account.offline_expired"));
     click(tr("account.create_account"));
+    find(tr("account.registration"));
     backToSignIn();
     pressBack();
     app.waitForIdleSync();
-    waitForJournalFocus();
+    waitForFocus(journalActivity);
     gate = journalActivity;
     TextView locked = find(tr("account.journal_locked"));
     TextView unlock = find(tr("account.unlock_journal"));
@@ -1179,6 +1194,7 @@ final class AccountChecks {
     });
     app.captureAccount(journalActivity, "journal-locked");
     gate = next("AccountActivity", () -> click(tr("account.unlock_journal")));
+    usePasswordScreen(preferences);
     find(tr("account.offline_expired"));
     type(tr("account.email"), "test@example.invalid");
     type(tr("account.password"), PASSWORD);
