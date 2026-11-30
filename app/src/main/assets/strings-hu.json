@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Elfogadom a használati feltételeket.",
  "account.i_acknowledge_the_privacy_notice": "Elolvastam az adatkezelési tájékoztatót.",
  "account.journal_from_an_older_version": "A régi verzióból származó újság",
+ "account.journal_locked": "A napló zárolva van",
+ "account.journal_locked_help": "A folytatáshoz oldd fel a napló zárolását, vagy jelentkezz be. A mentett bejegyzéseid ezen a telefonon maradnak.",
  "account.licenses_and_credits": "Licencek és hitelek",
  "account.link_my_journal": "Link a naplóhoz",
  "account.new_link_requested_check_your_inbox": "A kérelmet fogadtuk. Ha küldhető hivatkozás erre a címre, ellenőrizd a beérkező leveleket és a levélszemét mappát.",

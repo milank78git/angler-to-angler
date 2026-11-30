@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Accetto le condizioni d’uso.",
  "account.i_acknowledge_the_privacy_notice": "Ho preso visione dell’informativa sulla privacy.",
  "account.journal_from_an_older_version": "Il giornale di una versione più antica",
+ "account.journal_locked": "Diario bloccato",
+ "account.journal_locked_help": "Sblocca il diario o accedi per continuare. Le voci salvate rimangono su questo telefono.",
  "account.licenses_and_credits": "Licenze e crediti",
  "account.link_my_journal": "Link al mio giornale",
  "account.new_link_requested_check_your_inbox": "Richiesta ricevuta. Se è possibile inviare un link a questo indirizzo, controlla la posta in arrivo e la cartella spam.",

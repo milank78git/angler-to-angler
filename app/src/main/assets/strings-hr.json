@@ -35,6 +35,8 @@
  "account.i_accept_the_terms_of_use": "Prihvaćam uvjete korištenja.",
  "account.i_acknowledge_the_privacy_notice": "Pročitao sam obavijest o privatnosti.",
  "account.journal_from_an_older_version": "Novine iz starije verzije",
+ "account.journal_locked": "Dnevnik je zaključan",
+ "account.journal_locked_help": "Otključaj dnevnik ili se prijavi za nastavak. Spremljeni zapisi ostaju na ovom telefonu.",
  "account.licenses_and_credits": "Licencije i krediti",
  "account.link_my_journal": "Povezivanje moj dnevnik",
  "account.new_link_requested_check_your_inbox": "Zahtjev je zaprimljen. Ako je moguće poslati poveznicu na ovu adresu, provjeri pristiglu i neželjenu poštu.",

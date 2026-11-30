@@ -78,6 +78,8 @@
   "account.if_you_already_have_an_account_well": "Pokud už máš účet, pošleme ti odkaz pro nastavení hesla. Použij stejný e-mail jako při registraci.",
   "account.incorrect_email_or_password_if_you_previously": "E-mail nebo heslo nesouhlasí. Pokud jsi dříve používal/a odkaz, zvol Nastavit nebo obnovit heslo.",
   "account.journal_from_an_older_version": "Deník ze starší verze",
+  "account.journal_locked": "Deník je zamčený",
+  "account.journal_locked_help": "Pro pokračování odemkni deník nebo se přihlas. Uložené záznamy zůstávají v telefonu.",
   "account.licenses_and_credits": "Licence a autoři",
   "account.link_my_journal": "Připojit můj deník",
   "account.new_link_requested_check_your_inbox": "Požadavek byl přijat. Pokud lze na tuto adresu poslat odkaz, zkontroluj doručenou poštu i spam.",

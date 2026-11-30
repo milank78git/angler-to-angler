@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Ik ga akkoord met de gebruiksvoorwaarden.",
  "account.i_acknowledge_the_privacy_notice": "Ik heb kennisgenomen van de privacyverklaring.",
  "account.journal_from_an_older_version": "Nieuwsbrief van een oudere versie",
+ "account.journal_locked": "Logboek vergrendeld",
+ "account.journal_locked_help": "Ontgrendel het logboek of meld je aan om verder te gaan. Je opgeslagen gegevens blijven op deze telefoon staan.",
  "account.licenses_and_credits": "Licenties en credits",
  "account.link_my_journal": "Link naar mijn krant",
  "account.new_link_requested_check_your_inbox": "Verzoek ontvangen. Als er een link naar dit adres kan worden verzonden, controleer dan je inbox en spammap.",

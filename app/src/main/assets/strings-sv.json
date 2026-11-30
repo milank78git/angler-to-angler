@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Jag godkänner användarvillkoren.",
  "account.i_acknowledge_the_privacy_notice": "Jag har tagit del av integritetsmeddelandet.",
  "account.journal_from_an_older_version": "Tidningar från en äldre version",
+ "account.journal_locked": "Fiskedagboken är låst",
+ "account.journal_locked_help": "Lås upp fiskedagboken eller logga in för att fortsätta. Dina sparade anteckningar finns kvar på den här telefonen.",
  "account.licenses_and_credits": "Licenser och erkännanden",
  "account.link_my_journal": "Koppla min fiskedagbok till kontot",
  "account.new_link_requested_check_your_inbox": "Begäran mottagen. Om en länk kan skickas till den här adressen, kontrollera inkorgen och skräppostmappen.",

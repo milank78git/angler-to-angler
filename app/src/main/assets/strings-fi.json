@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Hyväksyn käyttöehdot.",
  "account.i_acknowledge_the_privacy_notice": "Olen lukenut tietosuojaselosteen.",
  "account.journal_from_an_older_version": "Lehti vanhemmasta versiosta",
+ "account.journal_locked": "Kalastuspäiväkirja on lukittu",
+ "account.journal_locked_help": "Avaa kalastuspäiväkirjan lukitus tai kirjaudu sisään jatkaaksesi. Tallennetut merkintäsi säilyvät tässä puhelimessa.",
  "account.licenses_and_credits": "Lisenssit ja luottot",
  "account.link_my_journal": "Linkki päiväkirjaan",
  "account.new_link_requested_check_your_inbox": "Pyyntö vastaanotettu. Jos tähän osoitteeseen voidaan lähettää linkki, tarkista saapuneet viestit ja roskapostikansio.",

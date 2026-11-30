@@ -53,7 +53,7 @@ public final class FishingActivity extends LocalizedActivity {
   private volatile String captureInfo = "";
   private String subject, openingAgeBand;
   private boolean renewing, awaitingUnlock;
-  private android.widget.Button unlockButton;
+  private android.view.View journalLock;
   private android.widget.FrameLayout journalFrame;
   private long nextLeaseCheck;
   private static final int UNLOCK = 81;
@@ -618,9 +618,9 @@ public final class FishingActivity extends LocalizedActivity {
     super.onActivityResult(code, result, data);
     if (code == UNLOCK) {
       awaitingUnlock = false;
-      if (result == RESULT_OK && subject.equals(AccountStore.active(this)) && unlockButton != null) {
-        journalFrame.removeView(unlockButton);
-        unlockButton = null;
+      if (result == RESULT_OK && subject.equals(AccountStore.active(this)) && journalLock != null) {
+        journalFrame.removeView(journalLock);
+        journalLock = null;
       }
       return;
     }
@@ -653,7 +653,7 @@ public final class FishingActivity extends LocalizedActivity {
   /** Let the WebView consume Back before the activity exits. */
   @Override
   public void onBackPressed() {
-    if (unlockButton != null || web == null) { moveTaskToBack(true); return; }
+    if (journalLock != null || web == null) { moveTaskToBack(true); return; }
     web.evaluateJavascript(
         "typeof handleBack==='function' && handleBack()",
         result -> {
@@ -694,16 +694,15 @@ public final class FishingActivity extends LocalizedActivity {
     if (web != null && subject.equals(AccountStore.prefs(this).getString("subject", ""))
         && AccountStore.active(this).isEmpty()) {
       web.setVisibility(android.view.View.INVISIBLE);
-      if (unlockButton == null) {
-        unlockButton = new android.widget.Button(this);
-        unlockButton.setText(AppLanguage.text(this, "account.unlock_journal"));
-        journalFrame.addView(unlockButton, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.CENTER));
-        unlockButton.setOnClickListener(v -> {
-          if (awaitingUnlock) return;
-          awaitingUnlock = true;
-          startActivityForResult(new Intent(this, AccountActivity.class).putExtra("resumeJournal", subject), UNLOCK);
-        });
-        unlockButton.performClick();
+      if (journalLock == null) {
+        AccountLayout locked = new AccountLayout(this);
+        journalLock = locked.pageView(AppLanguage.text(this, "account.journal_locked"), false);
+        String reason = AccountStore.signInReason(this);
+        locked.label(AppLanguage.text(this, reason == null ? "account.journal_locked_help" : reason));
+        locked.button(locked.form, AppLanguage.text(this, "account.unlock_journal"),
+            AccountLayout.Action.PRIMARY, this::requestUnlock);
+        journalFrame.addView(journalLock, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        requestUnlock();
       }
       return;
     }
@@ -712,9 +711,9 @@ public final class FishingActivity extends LocalizedActivity {
       lockAccount();
       return;
     }
-    if (unlockButton != null) {
-      journalFrame.removeView(unlockButton);
-      unlockButton = null;
+    if (journalLock != null) {
+      journalFrame.removeView(journalLock);
+      journalLock = null;
     }
     web.setVisibility(android.view.View.VISIBLE);
     long now = android.os.SystemClock.elapsedRealtime();
@@ -732,6 +731,13 @@ public final class FishingActivity extends LocalizedActivity {
       }, "journal-lease").start();
     }
     sessionTimer.postDelayed(sessionCheck, Math.min(remaining, java.util.concurrent.TimeUnit.MINUTES.toMillis(15)));
+  }
+
+  /** Reopen account verification while retaining the hidden journal and its unsaved form. */
+  private void requestUnlock() {
+    if (awaitingUnlock) return;
+    awaitingUnlock = true;
+    startActivityForResult(new Intent(this, AccountActivity.class).putExtra("resumeJournal", subject), UNLOCK);
   }
 
   /** Suspend foreground location and session work while the activity is hidden. */

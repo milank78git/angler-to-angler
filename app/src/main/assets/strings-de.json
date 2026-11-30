@@ -48,6 +48,8 @@
  "account.i_accept_the_terms_of_use": "Ich akzeptiere die Nutzungsbedingungen.",
  "account.i_acknowledge_the_privacy_notice": "Ich habe die Datenschutzhinweise zur Kenntnis genommen.",
  "account.journal_from_an_older_version": "Zeitung aus einer älteren Version",
+ "account.journal_locked": "Tagebuch gesperrt",
+ "account.journal_locked_help": "Entsperre das Tagebuch oder melde dich an, um fortzufahren. Deine gespeicherten Einträge bleiben auf diesem Telefon.",
  "account.licenses_and_credits": "Lizenz und Kredit",
  "account.link_my_journal": "Link zu meinem Tagebuch",
  "account.new_link_requested_check_your_inbox": "Anfrage erhalten. Falls ein Link an diese Adresse gesendet werden kann, prüfe deinen Posteingang und Spamordner.",

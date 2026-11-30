@@ -25,6 +25,8 @@
  "account.i_accept_the_terms_of_use": "Súhlasím s podmienkami používania.",
  "account.i_acknowledge_the_privacy_notice": "Beriem na vedomie informácie o ochrane osobných údajov.",
  "account.journal_from_an_older_version": "Denník zo staršej verzie",
+ "account.journal_locked": "Denník je zamknutý",
+ "account.journal_locked_help": "Ak chceš pokračovať, odomkni denník alebo sa prihlás. Uložené záznamy zostávajú v telefóne.",
  "account.licenses_and_credits": "Licencie a poďakovania",
  "account.link_my_journal": "Prepojiť môj denník",
  "account.new_link_requested_check_your_inbox": "Požiadavka bola prijatá. Ak sa dá na túto adresu poslať odkaz, skontroluj doručenú poštu aj spam.",
