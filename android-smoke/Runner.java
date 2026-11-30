@@ -337,6 +337,12 @@ public final class Runner extends Instrumentation {
     clickReady("#back");
   }
 
+  /** Confirm a user-entered name through the same suggestion row the angler taps. */
+  private void chooseCustomFish(String name) throws Exception {
+    setControl("#catch-search", name, "input");
+    clickReady("#catch-suggestions [data-key='manual']");
+  }
+
   private void form(String code) throws Exception {
     js(code + "; document.querySelector('form button.primary').click()");
   }
@@ -348,14 +354,15 @@ public final class Runner extends Instrumentation {
     waitFor("document.querySelector('#catch-country-scope').value==='CZ'");
     String marineFish = "Alepocephalus agassizii";
     setControl("#catch-search", marineFish, "input");
-    waitFor("document.querySelector('#fish').options.length===2");
+    waitFor("!!document.querySelector(\"#catch-suggestions [data-key='manual']\") && document.querySelectorAll('#catch-suggestions [role=option]').length===1");
     setControl("#catch-country-scope", "", "change");
-    setControl("#fish", marineFish, "change");
+    setControl("#catch-search", marineFish, "input");
+    clickReady("#catch-suggestions [data-key='Alepocephalus agassizii']");
     waitFor("document.querySelector('#fish').value==='Alepocephalus agassizii'");
     setControl("#catch-country-scope", "CZ", "change");
     waitFor("document.querySelector('#fish').value==='' && document.querySelector('#catch-rules').hidden");
     setControl("#catch-search", "Esox", "input");
-    setControl("#fish", "Esox lucius", "change");
+    clickReady("#catch-suggestions [data-key='Esox lucius']");
     setControl("#catch-length", "50", "input");
     clickReady("#catch-rules summary");
     waitFor("!!document.querySelector('#catch-rule-body .result') && !!document.querySelector('#catch-rule-body a[href]')");
@@ -396,11 +403,11 @@ public final class Runner extends Instrumentation {
     clickReady("#form .savebar button");
     waitFor("document.querySelector('.trip-note')?.textContent==='Keep this draft across unlock'");
     clickReady("#add");
-    waitFor("!!document.querySelector('#fish-name')");
-    setControl("#fish", "manual", "change");
-    form("document.querySelector('#fish-name').value='Bream';document.querySelector('#catch-length').value='28'");
+    waitFor("!!document.querySelector('#catch-search')");
+    chooseCustomFish("Bream");
+    form("document.querySelector('#catch-length').value='28'");
     clickReady("[data-edit-catch]");
-    waitFor("document.querySelector('#fish-name')?.value==='Bream' && document.querySelector('#catch-length').value==='28'");
+    waitFor("document.querySelector('#catch-search')?.value==='Bream' && document.querySelector('#catch-length').value==='28'");
     form("document.querySelector('#catch-length').value='35'");
     waitFor("document.querySelectorAll('#catch-list article').length===1 && document.querySelector('#catch-list article').textContent.includes('35')");
     clickReady("[data-remove-catch]");
@@ -564,18 +571,14 @@ public final class Runner extends Instrumentation {
     waitFor("document.querySelector('#confirmation-accept').classList.contains('danger')");
     js("document.querySelector('#confirmation-cancel').click()");
     js("document.querySelector('#add').click()");
-    waitFor("!!document.querySelector('#fish-name')");
-    setControl("#fish", "manual", "change");
-    js(
-        "const"
-            + " field=document.querySelector('#fish-name');field.value='Draft';field.dispatchEvent(new"
-            + " Event('input',{bubbles:true}))");
+    waitFor("!!document.querySelector('#catch-search')");
+    chooseCustomFish("Draft");
     sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
     waitFor("document.querySelector('#confirmation').open");
     js("document.querySelector('#confirmation-cancel').click()");
     waitFor(
         "!document.querySelector('#confirmation').open &&"
-            + " document.querySelector('#fish-name').value==='Draft'");
+            + " document.querySelector('#catch-search').value==='Draft'");
     sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
     waitFor("document.querySelector('#confirmation').open");
     js("document.querySelector('#confirmation-accept').click()");
@@ -648,6 +651,22 @@ public final class Runner extends Instrumentation {
             + " !document.querySelector('[data-remove]')");
   }
 
+  /** Wait until Android owns the foreground before interacting with PIN or biometric UI. */
+  void waitForCredentialScreen() throws Exception {
+    long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+    while (android.os.SystemClock.elapsedRealtime() < deadline) {
+      android.view.accessibility.AccessibilityNodeInfo root =
+          getUiAutomation().getRootInActiveWindow();
+      if (root != null
+          && ("com.android.systemui".contentEquals(String.valueOf(root.getPackageName()))
+              || "com.android.settings".contentEquals(String.valueOf(root.getPackageName())))) {
+        return;
+      }
+      Thread.sleep(120);
+    }
+    throw new AssertionError("OS credential screen required");
+  }
+
   /**
    * Exercise the actual Android PIN UI, Keystore decryption and offline journal after process
    * death.
@@ -663,21 +682,8 @@ public final class Runner extends Instrumentation {
           new Intent(Intent.ACTION_MAIN)
               .setClassName(ctx.getPackageName(), "app.anglers.journal.AccountActivity")
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-      long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
-      boolean shown = false;
-      while (android.os.SystemClock.elapsedRealtime() < deadline) {
-        android.view.accessibility.AccessibilityNodeInfo root =
-            getUiAutomation().getRootInActiveWindow();
-        if (root != null
-            && ("com.android.systemui".contentEquals(String.valueOf(root.getPackageName()))
-                || "com.android.settings".contentEquals(String.valueOf(root.getPackageName())))) {
-          shown = true;
-          break;
-        }
-        Thread.sleep(120);
-      }
-      if (!shown || journal.getHits() != 0)
-        throw new AssertionError("OS credential screen required");
+      waitForCredentialScreen();
+      if (journal.getHits() != 0) throw new AssertionError("Journal opened before device authentication");
       Thread.sleep(500);
       try (android.os.ParcelFileDescriptor command =
               getUiAutomation().executeShellCommand("input text 482619");
@@ -1017,7 +1023,7 @@ public final class Runner extends Instrumentation {
       String postedTip = ShareChecks.tripTip(this);
       for (int n = 1; n <= 2; n++) {
         js("document.querySelector('#add').click()");
-        waitFor("!!document.querySelector('#fish-name')");
+        waitFor("!!document.querySelector('#catch-search')");
         waitFor(
             "document.querySelector('#position-fields').open===false &&"
                 + " document.querySelector('#tabs').hidden");
@@ -1025,13 +1031,13 @@ public final class Runner extends Instrumentation {
           capture("catch");
           checkCatchSpecies();
         }
-        setControl("#fish", "manual", "change");
+        chooseCustomFish("Perch");
         if (n == 1) {
           form(
-              "document.querySelector('#fish-name').value='Perch';document.querySelector('#catch-length').value='0x20'");
+              "document.querySelector('#catch-length').value='0x20'");
           waitFor(
               "document.activeElement.id==='catch-length' &&"
-                  + " !document.querySelector('#form-error').hidden");
+                  + " !document.querySelector('#catch-length-feedback').hidden && document.activeElement.getAttribute('aria-invalid')==='true'");
           form(
               "document.querySelector('#catch-length').value='32.5';document.querySelector('#lat').value='2';document.querySelector('#lon').value='181'");
           waitFor(
@@ -1049,7 +1055,7 @@ public final class Runner extends Instrumentation {
           waitFor("document.querySelector('#photo').files.length===1");
         }
         form(
-            "document.querySelector('#bait').value='spinner';document.querySelector('#technique').value='jigging';document.querySelector('#position-fields').open=true;document.querySelector('#fish-name').value='Perch';document.querySelector('#catch-length').value='32.5';document.querySelector('#lat').value='-40';document.querySelector('#lon').value='0'");
+            "document.querySelector('#bait').value='spinner';document.querySelector('#technique').value='jigging';document.querySelector('#position-fields').open=true;document.querySelector('#catch-length').value='32.5';document.querySelector('#lat').value='-40';document.querySelector('#lon').value='0'");
         waitFor("document.querySelectorAll('#catch-list article').length===" + n);
       }
       runOnMainSync(() -> activity.finish());

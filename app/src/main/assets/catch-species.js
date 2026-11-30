@@ -3,24 +3,46 @@ import { countryName, fishOption, matchingSpecies } from './fish-catalogue.js';
 import { localSeasonHtml } from './seasons.js';
 import { nationalRulesHtml } from './water-fish-rules.js';
 import { localRuleWater } from './water-directory.js';
-import { button, by, displayDay, esc, link, loc, selectField, t, textInput } from './ui.js';
+import { fold } from './domain.js';
+import { button, by, displayDay, esc, field, icon, link, loc, selectField, t } from './ui.js';
 
 const manual = 'manual';
 const pageSize = 50;
+let openPicker;
 
-/** Render a scientific species selector alongside the optional manual-name input. */
+/** Close suggestions before Android Back leaves the catch form. */
+export function dismissCatchSpecies() {
+  if (!openPicker) return false;
+  if (!openPicker.host.isConnected) {
+    openPicker = undefined;
+    return false;
+  }
+  openPicker.close(true);
+  return true;
+}
+
+/** Use one visible field for both catalogue suggestions and explicitly confirmed custom names. */
 export function catchSpeciesFields() {
   return (
-    '<div id="catch-filter">' +
-    textInput('catch-search', t('fish_catalogue.find_a_species'), '', 'type="search"') +
-    '</div>' +
-    '<div id="catch-scope"></div>' +
-    selectField('fish', t('common.fish_species'), [], '') +
-    '<small id="catch-matches" role="status"></small>' +
+    '<div id="catch-lookup" class="water-lookup">' +
+    field(
+      'catch-search',
+      t('common.fish_species'),
+      '<div class="water-input">' +
+        icon('search') +
+        '<input id="catch-search" type="search" role="combobox" required autocomplete="off" ' +
+        'aria-autocomplete="list" aria-expanded="false" aria-controls="catch-suggestions" ' +
+        'enterkeyhint="search" placeholder="' +
+        esc(t('fish_catalogue.find_a_species')) +
+        '"></div>',
+    ) +
+    '<select id="fish" hidden aria-hidden="true" tabindex="-1"><option value=""></option></select>' +
+    '<div id="catch-popup" class="water-options" hidden>' +
+    '<div id="catch-suggestions" class="water-suggestions" role="listbox" aria-label="' +
+    esc(t('common.fish_species')) +
+    '"></div><p id="catch-matches" role="status"></p>' +
     button('catch-more', t('fish_catalogue.more_species'), 'secondary') +
-    '<div id="custom-fish" hidden>' +
-    textInput('fish-name', t('catch_form.species_name'), '', 'maxlength="100"') +
-    '</div>'
+    '</div></div><div id="catch-scope"></div>'
   );
 }
 
@@ -49,15 +71,45 @@ export function catchRulesHtml(pack, directory, site, day, latin) {
 }
 
 /** Use the trip's country independently of the language and the last country browsed in the catalogue. */
-export function bindCatchSpecies(pack, trip, directory, original = null) {
+export function bindCatchSpecies(pack, trip, directory, original = null, onSelection = null) {
   const select = by('fish'),
     search = by('catch-search'),
-    manualName = by('fish-name');
+    host = by('catch-lookup'),
+    popup = by('catch-popup'),
+    list = by('catch-suggestions');
   const pilotIds = new Map(Object.entries(pack.species).map(([id, fish]) => [fish.latin, id]));
+  const fallback = Object.values(pack.species).map((fish) => ({
+    latin: fish.latin,
+    label: loc(fish),
+    search: fold(loc(fish) + ' ' + fish.latin),
+  }));
+  const savedId = original && (catchLatin(original, pack, directory) || original.speciesId || manual);
   const panel = by('catch-rules'),
     body = by('catch-rule-body');
   let site,
-    limit = pageSize;
+    limit = pageSize,
+    confirmedKey = savedId || '',
+    confirmedName = original?.speciesName || '',
+    query = '',
+    editing = false,
+    opened = false,
+    disposed = false,
+    active;
+  /** Ignore late events after the form is retired or disabled. */
+  const alive = () => !disposed && host.isConnected && !search.disabled;
+  /** Use the trip country until a search scope is available. */
+  const country = () => by('catch-country-scope')?.value ?? trip.country;
+  /** Resolve catalogue and offline pilot names by scientific identifier. */
+  const fish = (key) => directory?.names.get(key) || fallback.find((entry) => entry.latin === key);
+  /** Display the confirmed name, including historical and custom entries. */
+  const label = (key) =>
+    key === manual ? confirmedName : fish(key) ? fishOption(fish(key)) : original?.speciesName || key;
+  /** Preserve the stored identity when an edit keeps the original selection. */
+  const unchanged = () =>
+    original &&
+    confirmedKey === savedId &&
+    (confirmedKey !== manual || confirmedName === original.speciesName);
+
   if (directory && trip.country) {
     replaceMarkup(
       by('catch-scope'),
@@ -72,74 +124,199 @@ export function bindCatchSpecies(pack, trip, directory, original = null) {
       ),
     );
     by('catch-country-scope').onchange = () => {
+      if (!alive()) return;
       limit = pageSize;
+      // A historical entry stays editable, but a newly chosen species must fit the selected country.
+      if (
+        confirmedKey &&
+        confirmedKey !== manual &&
+        !unchanged() &&
+        country() &&
+        !directory.names.get(confirmedKey)?.countries.includes(country())
+      ) {
+        confirmedKey = confirmedName = '';
+        select.value = '';
+        if (!editing) search.value = '';
+      }
       populate();
+      showSelection();
     };
   }
-  select.required = true;
 
-  /** Show the manual input or refresh the open rule panel for the selected species. */
+  /** Keep rules tied to a confirmed identity, never to a partially typed query. */
   function showSelection() {
-    const custom = select.value === manual;
-    by('custom-fish').hidden = !custom;
-    manualName.required = custom;
+    onSelection?.(select.value === manual ? null : select.value || null);
     panel.hidden = !site || !select.value;
-    if (panel.open && !panel.hidden)
-      replaceMarkup(body, catchRulesHtml(pack, directory, site, trip.day, custom ? null : select.value));
+    if (panel.hidden) replaceMarkup(body, '');
+    else if (panel.open)
+      replaceMarkup(
+        body,
+        catchRulesHtml(pack, directory, site, trip.day, select.value === manual ? null : select.value),
+      );
   }
 
-  /** Rebuild country-filtered choices while preserving a matching selection beyond the page boundary. */
+  /** Filter only after typing; preserve the input node and caret while rebuilding bounded suggestions. */
   function populate() {
-    const current = select.value;
-    const country = by('catch-country-scope')?.value ?? trip.country;
-    const matches = directory ? matchingSpecies(directory, country, search.value) : [];
-    const options = [
-      new Option(t('dated_rules.choose_species'), ''),
-      new Option(t('catch-form.other.species'), manual),
-    ];
-    for (const fish of matches.slice(0, limit)) options.push(new Option(fishOption(fish), fish.latin));
-    if (!directory && (!trip.country || trip.country === pack.country)) {
-      for (const fish of Object.values(pack.species)) options.push(new Option(loc(fish), fish.latin));
-    }
-    // A broader search may move the selected species beyond the first page.
-    if (current && !options.some((o) => o.value === current)) {
-      const retained = matches.find((fish) => fish.latin === current);
-      if (retained) options.push(new Option(fishOption(retained), current));
-    }
-    select.replaceChildren(...options);
-    select.value = options.some((o) => o.value === current) ? current : '';
+    const text = editing ? query.trim() : '';
+    const matches = !text
+      ? []
+      : directory
+        ? matchingSpecies(directory, country(), text)
+        : !trip.country || trip.country === pack.country
+          ? fallback.filter((entry) => entry.search.includes(fold(text)))
+          : [];
+    const rows = matches.slice(0, limit).map((entry) => [entry.latin, fishOption(entry)]);
+    if (text && text.length <= 100) rows.push([manual, t('catch-form.other.species') + ' · ' + text]);
+    list.replaceChildren(
+      ...rows.map(([key, name], index) => {
+        const option = document.createElement('div');
+        option.id = 'catch-suggestion-' + index;
+        option.dataset.key = key;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.textContent = name;
+        return option;
+      }),
+    );
+    active = undefined;
+    search.removeAttribute('aria-activedescendant');
+    search.setCustomValidity(!select.value && text ? t('dated_rules.choose_species') : '');
     by('catch-more').hidden = matches.length <= limit;
-    by('catch-matches').textContent = !directory
-      ? t('catch_picker.unavailable')
-      : matches.length
-        ? t('fish_catalogue.species_count') + ' · ' + matches.length
-        : t('catch_picker.no_match');
-    showSelection();
+    by('catch-matches').textContent = !text
+      ? ''
+      : !directory
+        ? t('catch_picker.unavailable')
+        : matches.length
+          ? t('fish_catalogue.species_count') + ' · ' + matches.length
+          : t('catch_picker.no_match');
   }
 
-  by('catch-filter').hidden = !directory;
-  search.oninput = () => {
+  /** Restore the last confirmed identity when a pending search is cancelled. */
+  function close(restore = false) {
+    opened = false;
+    popup.hidden = true;
+    active = undefined;
+    search.setAttribute('aria-expanded', 'false');
+    search.removeAttribute('aria-activedescendant');
+    if (openPicker?.host === host) openPicker = undefined;
+    if (restore && editing) commit(confirmedKey, confirmedName);
+  }
+
+  /** Present results below the same input without opening an unfiltered species list. */
+  function show() {
+    if (!alive() || !editing || !query.trim()) return;
+    if (openPicker && openPicker.host !== host) openPicker.close();
+    if (!opened) list.scrollTop = 0;
+    opened = true;
+    openPicker = { host, close };
+    popup.hidden = false;
+    search.setAttribute('aria-expanded', 'true');
+  }
+
+  /** Confirm a suggestion or explicit clear and notify the draft's dirty-state tracker. */
+  function commit(key, name = '') {
+    confirmedKey = key;
+    confirmedName = name;
+    editing = false;
+    query = '';
     limit = pageSize;
+    select.replaceChildren(new Option('', ''), ...(key ? [new Option(label(key), key)] : []));
+    select.value = key;
+    search.value = key ? label(key) : '';
+    search.title = search.value;
     populate();
+    close();
+    showSelection();
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  search.oninput = () => {
+    if (!alive()) return;
+    query = search.value;
+    editing = true;
+    limit = pageSize;
+    search.title = '';
+    if (!query.trim()) {
+      commit('');
+      return;
+    }
+    select.value = '';
+    populate();
+    showSelection();
+    show();
+  };
+  search.onfocus = () => {
+    show();
+    if (!editing && confirmedKey) search.select();
+  };
+  search.onclick = show;
+  search.oninvalid = show;
+  host.addEventListener('focusout', (event) => {
+    if (!host.contains(/** @type {Node} */ (event.relatedTarget))) close();
+  });
+  /** Dismiss suggestions when the angler taps outside the field. */
+  const outside = (event) => {
+    if (!host.contains(event.target)) close();
+  };
+  document.addEventListener('pointerdown', outside);
+  // Mouse selection retains focus; pointerdown remains native so touch scrolling still works.
+  list.onmousedown = (event) => event.preventDefault();
+  list.onclick = (event) => {
+    const option = event.target instanceof Element && event.target.closest('[role="option"]');
+    if (!option || !list.contains(option) || !alive()) return;
+    const key = /** @type {HTMLElement} */ (option).dataset.key;
+    const name = key === manual ? query.trim() : '';
+    search.focus({ preventScroll: true });
+    commit(key, name);
+  };
+  search.onkeydown = (event) => {
+    if (event.isComposing || !alive()) return;
+    if (event.key === 'Escape' && (opened || editing)) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    } else if (event.key === 'Enter' && editing) {
+      event.preventDefault();
+      const catalogue = Array.from(list.children).filter(
+        (row) => /** @type {HTMLElement} */ (row).dataset.key !== manual,
+      );
+      const option = active || (catalogue.length === 1 && catalogue[0]);
+      if (option) {
+        const key = /** @type {HTMLElement} */ (option).dataset.key;
+        commit(key, key === manual ? query.trim() : '');
+      } else show();
+    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && editing && query.trim()) {
+      event.preventDefault();
+      show();
+      if (!list.childElementCount) return;
+      const down = event.key === 'ArrowDown';
+      active = active
+        ? (down ? active.nextElementSibling : active.previousElementSibling) || active
+        : down
+          ? list.firstElementChild
+          : list.lastElementChild;
+      for (const option of list.children) option.setAttribute('aria-selected', String(option === active));
+      search.setAttribute('aria-activedescendant', active.id);
+      active.scrollIntoView({ block: 'nearest' });
+    }
   };
   by('catch-more').onclick = () => {
+    if (!alive()) return;
     limit += pageSize;
     populate();
+    show();
   };
-  select.onchange = showSelection;
   panel.ontoggle = () => {
-    if (panel.open && panel.isConnected) showSelection();
+    if (!disposed && panel.open && panel.isConnected) showSelection();
   };
-  populate();
-  const savedId = original && (catchLatin(original, pack, directory) || original.speciesId || manual);
-  if (original) {
-    if (!Array.from(select.options).some((option) => option.value === savedId))
-      select.add(new Option(original.speciesName || savedId, savedId));
-    select.value = savedId;
-    if (savedId === manual) manualName.value = original.speciesName || '';
-    showSelection();
-  }
+  commit(confirmedKey, confirmedName);
   return {
+    /** Release document listeners and any native Back dismissal owned by this form. */
+    dispose() {
+      disposed = true;
+      close();
+      document.removeEventListener('pointerdown', outside);
+    },
     /** Refresh the draft's rule reference when the selected atlas record changes. */
     setWater(water) {
       site = water;
@@ -148,9 +325,9 @@ export function bindCatchSpecies(pack, trip, directory, original = null) {
     /** Project the selection back to the journal's legacy, scientific or manual species representation. */
     record() {
       const id = select.value;
-      if (id === manual) return { speciesId: null, speciesName: manualName.value.trim() };
-      if (original && id === savedId)
-        return { speciesId: original.speciesId, speciesName: original.speciesName };
+      if (!id) return { speciesId: null, speciesName: '' };
+      if (unchanged()) return { speciesId: original.speciesId, speciesName: original.speciesName };
+      if (id === manual) return { speciesId: null, speciesName: confirmedName };
       const pilotId = pilotIds.get(id);
       return {
         speciesId: pilotId || id,

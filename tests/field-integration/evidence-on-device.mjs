@@ -31,8 +31,8 @@ export async function evidenceOnPhone(action, fixture, controls) {
     await page('trip');
     await click('#add');
     await page('newCatch');
-    set('#fish', 'manual');
-    set('#fish-name', species);
+    set('#catch-search', species);
+    await click('#catch-suggestions [data-key="manual"]');
     set('#catch-length', '30.1');
     const canvas = document.createElement('canvas');
     canvas.width = 80;

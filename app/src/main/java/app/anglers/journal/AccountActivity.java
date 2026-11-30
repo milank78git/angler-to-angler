@@ -25,6 +25,7 @@ public final class AccountActivity extends LocalizedActivity {
   private android.os.CancellationSignal prompt;
   private boolean managing;
   private JSONObject profile;
+  private Runnable pageBack;
 
   /** Resolve account-screen copy using the current app language. */
   private String text(String key) {
@@ -35,6 +36,9 @@ public final class AccountActivity extends LocalizedActivity {
   @Override
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    if (android.os.Build.VERSION.SDK_INT >= 33)
+      getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+          android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
     try {
       service = new IdentityService(this);
     } catch (Exception ignored) {
@@ -73,6 +77,17 @@ public final class AccountActivity extends LocalizedActivity {
     if (managing && AccountStore.active(this).isEmpty()) login();
   }
 
+  /** Leave the current account step before allowing Back to close the account activity. */
+  @Override
+  public void onBackPressed() {
+    // AccountRequests may still deliver a completion to this activity; keep its page until it ends.
+    if (requests.busy()) return;
+    if (pageBack != null) pageBack.run();
+    else if (android.os.Build.VERSION.SDK_INT >= 33 && isTaskRoot()) moveTaskToBack(true);
+    else if (android.os.Build.VERSION.SDK_INT >= 33) finish();
+    else super.onBackPressed();
+  }
+
   /** Route a new account callback to the existing foreground activity. */
   @Override
   protected void onNewIntent(Intent intent) {
@@ -84,19 +99,21 @@ public final class AccountActivity extends LocalizedActivity {
     String invite = getIntent().getStringExtra("invite");
     if (invite != null && intent.getData() != null) intent.putExtra("invite", invite);
     setIntent(intent);
-    if (intent.hasExtra("invite") && intent.getData() == null) {
-      if (!AccountStore.active(this).isEmpty()) enter();
-      else login();
-      return;
-    }
-    if (intent.hasExtra("fieldAlert") && !AccountStore.active(this).isEmpty()) { enter(); return; }
     if ((intent.getBooleanExtra("groupsSignIn", false)
             || intent.getBooleanExtra("profileSignIn", false))
         && intent.getData() == null) {
       groupLogin = intent.getBooleanExtra("groupsSignIn", false);
       profileLogin = intent.getBooleanExtra("profileSignIn", false);
       login();
-    } else callback(intent);
+      return;
+    }
+    if (intent.hasExtra("invite") && intent.getData() == null) {
+      if (!groupLogin && !profileLogin && !AccountStore.active(this).isEmpty()) enter();
+      else login();
+      return;
+    }
+    if (intent.hasExtra("fieldAlert") && !AccountStore.active(this).isEmpty()) { enter(); return; }
+    callback(intent);
   }
 
   /** Cancel pending authentication work owned by this activity. */
@@ -126,6 +143,7 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Build the available email, provider and returning-device sign-in choices. */
   private void login() {
+    pageBack = null;
     signing = null;
     managing = false;
     profile = null;
@@ -280,6 +298,10 @@ public final class AccountActivity extends LocalizedActivity {
     EditText address = addressField(recovery
         ? text("account.the_password_reset_link_will_go_to")
         : text("account.enter_an_email_address_where_you_can"));
+    pageBack = () -> {
+      email = address.getText().toString().trim();
+      login();
+    };
     EditText password = recovery ? null : passwordField(true);
     action(
         recovery
@@ -314,11 +336,12 @@ public final class AccountActivity extends LocalizedActivity {
                 }
               });
         });
-    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::login);
+    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 
   /** Apply the password chosen for the verified recovery session. */
   private void choosePassword(IdentityService.Session recovery) {
+    pageBack = this::login;
     PendingSignIn.clear(AccountStore.prefs(this));
     ui.page(text("account.set_a_new_password"), false);
     EditText field = passwordField(true);
@@ -335,7 +358,7 @@ public final class AccountActivity extends LocalizedActivity {
               },
               this::verified);
         });
-    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::login);
+    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 
   /** Use the OS authentication UI and a Keystore-protected key on the same device. */
@@ -401,11 +424,14 @@ public final class AccountActivity extends LocalizedActivity {
   private void inbox() {
     String purpose = AccountStore.prefs(this).getString("pkcePurpose", "");
     boolean signup = "signup".equals(purpose);
-    ui.page(text("account.check_your_email"), false);
+    // Going back must keep an accepted signup link usable, including from the sign-in page.
+    pageBack = () -> {
+      if (!signup) PendingSignIn.clear(AccountStore.prefs(this));
+      login();
+    };
+    ui.page(text(signup ? "account.confirm_email_or_sign_in" : "account.check_your_email"), false);
     ui.label(signup ? text("account.signup_confirmation_help").replace("{email}", email)
-        : text("account.open_the_latest_message_sent_to")
-            + email
-            + text("account.and_tap_the_link_on_this_phone"));
+        : text("account.recovery_link_help").replace("{email}", email));
     action(
         text("account.open_inbox"),
         AccountLayout.Action.PRIMARY,
@@ -419,8 +445,10 @@ public final class AccountActivity extends LocalizedActivity {
                 text("account.open_your_webmail_in_the_browser_on"));
           }
         });
-    if (signup)
+    if (signup) {
       action(text("account.confirmed_sign_in"), AccountLayout.Action.SECONDARY, this::login);
+      action(text("account.set_or_reset_password"), AccountLayout.Action.LINK, () -> emailForm(true));
+    }
     if (signup || "recovery".equals(purpose))
       action(
           text("account.request_another_link"),
@@ -430,10 +458,7 @@ public final class AccountActivity extends LocalizedActivity {
       action(
           text("account.back_to_sign_in"),
           AccountLayout.Action.LINK,
-          () -> {
-            PendingSignIn.clear(AccountStore.prefs(this));
-            login();
-          });
+          this::onBackPressed);
   }
 
   /** Reissue the pending link with the same address, callback and device verifier. */
@@ -538,6 +563,7 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Present the required identity, age and document acceptance fields. */
   private void registration() {
+    pageBack = this::login;
     ui.page(text("account.angler_profile"), false);
     EditText nickname =
         ui.field(
@@ -603,7 +629,7 @@ public final class AccountActivity extends LocalizedActivity {
     terms.setOnCheckedChangeListener(update);
     privacy.setOnCheckedChangeListener(update);
     documents();
-    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::login);
+    action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 
   /** Populate the registration field from the native date picker. */
@@ -681,14 +707,18 @@ public final class AccountActivity extends LocalizedActivity {
             getIntent().removeExtra("groupsSignIn");
             getIntent().putExtra("manage", true);
             manage();
-            startActivity(new Intent(this, GroupsActivity.class));
+            Intent groups = new Intent(this, GroupsActivity.class);
+            String invite = GroupInvitation.parse(getIntent().getStringExtra("invite"), getPackageName());
+            if (invite != null) groups.putExtra("invite", invite);
+            getIntent().removeExtra("invite");
+            startActivity(groups);
           } else enter();
         });
   }
 
   /** Launch the destination requested by the signed-in user. */
   private void enter() {
-    String invite = getIntent().getStringExtra("invite");
+    String invite = GroupInvitation.parse(getIntent().getStringExtra("invite"), getPackageName());
     if (invite != null) {
       startActivity(new Intent(this, GroupsActivity.class).putExtra("invite", invite));
       finish();
@@ -710,6 +740,7 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Present the account actions available to the active profile. */
   private void manage() {
+    pageBack = null;
     managing = true;
     ui.page(AccountStore.prefs(this).getString("name", ""), false);
     ui.label(
@@ -718,7 +749,7 @@ public final class AccountActivity extends LocalizedActivity {
     action(text("store.deletion_request"), AccountLayout.Action.SECONDARY,
         () -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
             "https://milank78git.github.io/angler-to-angler/delete-account/"))));
-    action(text("common.water_atlas_updates"), AccountLayout.Action.SECONDARY,
+    action(text("settings.title"), AccountLayout.Action.SECONDARY,
         () -> startActivity(new Intent(this, WaterSettingsActivity.class)));
     action(
         text("common.fishing_groups"),

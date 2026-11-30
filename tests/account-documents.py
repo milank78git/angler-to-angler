@@ -15,6 +15,10 @@ revision = re.search(r'String REVISION = "([0-9.-]+)"', store)[1]
 history = json.loads((root / "data/account-document-revisions.json").read_bytes())
 pins = history[revision]
 actual = {}
+corrections = json.loads((root / "data/account-notice-corrections.json").read_bytes())
+for locale in ("cs", "en"):
+    notice = corrections["notices"][locale]["current"]
+    actual[f"deployment-notice-{locale}"] = hashlib.sha256(notice.encode("utf-8")).hexdigest()
 with tempfile.TemporaryDirectory() as temp:
     subprocess.run(["python3", root / "scripts/build-account-pages.py", temp], check=True)
     for locale in ("cs", "en"):

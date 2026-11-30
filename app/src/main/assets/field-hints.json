@@ -3,10 +3,6 @@
     "topic": "sell",
     "message": "field-hints.offer-species"
   },
-  "fish": {
-    "topic": "catch",
-    "message": "field-hints.fish"
-  },
   "species": {
     "topic": "waters",
     "message": "field-hints.species"
@@ -86,10 +82,6 @@
   "notes": {
     "topic": "journal",
     "message": "field-hints.notes"
-  },
-  "fish-name": {
-    "topic": "catch",
-    "message": "field-hints.fish-name"
   },
   "outcome": {
     "topic": "evidence",

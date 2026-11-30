@@ -8,6 +8,7 @@ export async function run({ check, words, json }) {
     trip = { id: 'trip', waterId: 'water', country: 'CZ', day: '2028-02-29' };
   await Journal.saveTrip(trip);
   const view = { active: () => true, route: { id: trip.id } };
+  let activeView = view;
   const written = [];
   await catchForm({
     view,
@@ -23,7 +24,7 @@ export async function run({ check, words, json }) {
     ['0,05', 1],
     ['64.54', 645],
     ['+64,55', 646],
-    ['2500', 25000],
+    ['100', 1000],
   ];
   const coordinates = [
     ['', '', null],
@@ -33,11 +34,31 @@ export async function run({ check, words, json }) {
     ['-.75', '14,25', [-0.75, 14.25]],
   ];
   function choose(species) {
-    field('catch-search').value = species === 'manual' ? '' : species;
-    field('catch-search').dispatchEvent(new Event('input'));
-    field('fish').value = species;
-    field('fish').dispatchEvent(new Event('change'));
-    field('fish-name').value = '  Local name  ';
+    field('catch-search').value = species === 'manual' ? '  Local name  ' : species;
+    field('catch-search').dispatchEvent(new Event('input', { bubbles: true }));
+    const suggestion = [...field('catch-suggestions').children].find(
+      (option) => option.dataset.key === species,
+    );
+    assert.ok(suggestion, 'Missing species suggestion for ' + species);
+    suggestion.click();
+    assert.equal(field('catch-search').checkValidity(), true);
+  }
+  function enterLength(value) {
+    field('catch-length').value = value;
+    field('catch-length').dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function feedback(message, maximum = null) {
+    const output = field('catch-length-feedback');
+    assert.equal(output.hidden, false);
+    assert.equal(field('catch-length').getAttribute('aria-describedby'), output.id);
+    if (maximum == null) assert.equal(output.textContent, words(message));
+    else {
+      const [prefix, suffix] = words(message).split('{max}');
+      assert.ok(output.textContent.startsWith(prefix));
+      assert.ok(output.textContent.endsWith(suffix));
+      const number = output.textContent.slice(prefix.length, output.textContent.length - suffix.length);
+      assert.equal(number.replace(/\D/g, ''), String(maximum));
+    }
   }
   try {
     for (const species of ['manual', 'Esox lucius', 'Cyprinus carpio']) {
@@ -94,24 +115,167 @@ export async function run({ check, words, json }) {
         const before = written.length;
         await submit();
         assert.equal(document.activeElement, field(invalid));
-        assert.equal(field(invalid).getAttribute('aria-describedby'), 'form-error');
         assert.deepEqual(
           [...field('form').querySelectorAll('[aria-invalid]')].map((el) => el.id),
           [invalid],
         );
-        assert.equal(field('form-error').hidden, false);
-        assert.equal(
-          field('form-error').textContent,
-          words(
-            invalid === 'catch-length'
-              ? 'catch_form.enter_a_positive_length_in_centimetres'
-              : 'catch_form.check_both_coordinates_latitude_90_longitude_180',
-          ),
-        );
+        if (invalid === 'catch-length') {
+          assert.equal(field('form-error').hidden, true);
+          feedback(
+            length === '2500.1' ? 'catch_form.length_too_large' : 'catch_form.length_invalid',
+            length === '2500.1' ? 2500 : null,
+          );
+        } else {
+          assert.equal(field(invalid).getAttribute('aria-describedby'), 'form-error');
+          assert.equal(field('form-error').hidden, false);
+          assert.equal(
+            field('form-error').textContent,
+            words('catch_form.check_both_coordinates_latitude_90_longitude_180'),
+          );
+        }
         assert.equal(written.length, before);
         assert.deepEqual(await Journal.catches(trip.id), []);
       });
+
+    await check('length/manual-fallback-boundary', async () => {
+      choose('manual');
+      enterLength('2500');
+      field('lat').value = field('lon').value = '';
+      const before = written.length;
+      await submit();
+      assert.deepEqual(written.slice(before), [trip.id]);
+      const [record] = await Journal.catches(trip.id);
+      assert.equal(record.lengthMm, 25000);
+      await Journal.removeCatch(trip.id, record.id);
+    });
+
+    await check('length/live-feedback-and-correction', async () => {
+      choose('Thymallus thymallus');
+      field('bait').focus();
+      assert.equal(field('catch-length-feedback').getAttribute('role'), 'status');
+      assert.equal(field('catch-length-feedback').getAttribute('aria-live'), 'polite');
+      enterLength('15555');
+      feedback('catch_form.length_too_large', 120);
+      assert.equal(field('catch-length').getAttribute('aria-invalid'), 'true');
+      assert.equal(document.activeElement, field('bait'), 'Live validation must not steal focus');
+      enterLength('60');
+      assert.equal(field('catch-length-feedback').hidden, true);
+      assert.equal(field('catch-length').hasAttribute('aria-invalid'), false);
+      enterLength('61');
+      feedback('catch_form.length_unusual', 60);
+      assert.equal(
+        field('catch-length').hasAttribute('aria-invalid'),
+        false,
+        'A plausible exceptional fish is a warning',
+      );
+      enterLength('120');
+      feedback('catch_form.length_unusual', 60);
+      assert.equal(field('catch-length').hasAttribute('aria-invalid'), false);
+      enterLength('120,1');
+      feedback('catch_form.length_too_large', 120);
+      assert.equal(field('catch-length').getAttribute('aria-invalid'), 'true');
+      for (const value of ['', '35,5', '35.5', '10']) {
+        enterLength(value);
+        assert.equal(field('catch-length-feedback').hidden, true);
+        assert.equal(field('catch-length').hasAttribute('aria-invalid'), false);
+        assert.equal(field('catch-length').hasAttribute('aria-describedby'), false);
+      }
+    });
+
+    await check('length/species-change-revalidates-the-current-measurement', async () => {
+      choose('Silurus glanis');
+      enterLength('200');
+      assert.equal(field('catch-length').hasAttribute('aria-invalid'), false);
+      choose('Thymallus thymallus');
+      assert.equal(
+        field('catch-length').value,
+        '200',
+        'Changing species must preserve the typed measurement',
+      );
+      feedback('catch_form.length_too_large', 120);
+      assert.equal(field('catch-length').getAttribute('aria-invalid'), 'true');
+      choose('Silurus glanis');
+      assert.equal(field('catch-length').hasAttribute('aria-invalid'), false);
+      assert.equal(field('catch-length-feedback').hidden, true);
+      enterLength('');
+    });
+
+    for (const [length, stored] of [
+      ['60', 600],
+      ['61', 610],
+      ['120', 1200],
+      ['35,5', 355],
+      ['', null],
+    ])
+      await check(`length/grayling-save/${JSON.stringify(length)}`, async () => {
+        choose('Thymallus thymallus');
+        enterLength(length);
+        field('lat').value = field('lon').value = '';
+        const before = written.length;
+        await submit();
+        assert.deepEqual(written.slice(before), [trip.id]);
+        const [record] = await Journal.catches(trip.id);
+        assert.equal(record.lengthMm, stored);
+        assert.equal(record.speciesId, 'Thymallus thymallus');
+        await Journal.removeCatch(trip.id, record.id);
+      });
+
+    for (const length of ['15555', '120.1', '120.001'])
+      await check(`length/grayling-reject/${length}`, async () => {
+        choose('Thymallus thymallus');
+        // No input event: saving must validate even after a programmatic field change.
+        field('catch-length').value = length;
+        field('bait').value = 'Keep my draft';
+        field('lat').value = field('lon').value = '';
+        const before = written.length;
+        await submit();
+        feedback('catch_form.length_too_large', 120);
+        assert.equal(document.activeElement, field('catch-length'));
+        assert.equal(field('catch-length').value, length);
+        assert.equal(field('bait').value, 'Keep my draft');
+        assert.equal(written.length, before);
+        assert.deepEqual(await Journal.catches(trip.id), []);
+      });
+
+    await check('length/edit-rejects-without-changing-the-catch-or-photo', async () => {
+      const original = {
+        id: 'editing-grayling',
+        tripId: trip.id,
+        speciesId: 'Thymallus thymallus',
+        speciesName: 'Grayling',
+        lengthMm: 350,
+        bait: 'Original bait',
+      };
+      await Journal.saveCatch(original, new Blob(['keep this photo']));
+      const saved = await Journal.catchById(original.id);
+      activeView.dispose();
+      activeView = { active: () => true, route: { id: trip.id, catchId: original.id } };
+      await catchForm({
+        view: activeView,
+        nav: { journalAfterWrite: (id) => written.push(id) },
+        pack,
+        waterDirectory: { byId: new Map() },
+      });
+      assert.equal(field('catch-length').value, '35');
+      assert.equal(field('catch-length-feedback').hidden, true);
+      enterLength('15555');
+      field('bait').value = 'Edited draft';
+      const before = written.length;
+      await submit();
+      assert.equal(written.length, before);
+      assert.deepEqual(await Journal.catchById(original.id), saved);
+      assert.equal(await (await Journal.photo(original.id)).text(), 'keep this photo');
+      assert.equal(field('bait').value, 'Edited draft');
+      assert.equal(document.activeElement, field('catch-length'));
+      enterLength('35,5');
+      await submit();
+      assert.deepEqual(written.slice(before), [trip.id]);
+      assert.equal((await Journal.catchById(original.id)).lengthMm, 355);
+      assert.equal((await Journal.catchById(original.id)).bait, 'Edited draft');
+      assert.equal(await (await Journal.photo(original.id)).text(), 'keep this photo');
+      await Journal.removeCatch(trip.id, original.id);
+    });
   } finally {
-    view.dispose();
+    activeView.dispose();
   }
 }

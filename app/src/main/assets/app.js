@@ -17,6 +17,7 @@ import { listWaters, waterScreen } from './waters.js';
 import { rulesScreen } from './seasons.js';
 import { listTrips, tripForm, tripScreen } from './trips.js';
 import { catchForm } from './catch-form.js';
+import { dismissCatchSpecies } from './catch-species.js';
 import { publicCardEditor, myPublicCards } from './public-cards.js';
 import { activityContribution, myActivity, waterActivity } from './water-activity.js';
 import { weeklyGroups, weeklyBoard } from './weekly-catch.js';
@@ -73,7 +74,7 @@ const nav = new Navigation(
       destructive: true,
     }),
   () => window.scrollY,
-  dismissWaterPicker,
+  () => dismissCatchSpecies() || dismissWaterPicker(),
 );
 
 /** Forward native navigation and device events to the current screen. */

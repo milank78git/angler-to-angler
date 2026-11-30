@@ -1,6 +1,5 @@
 {
   "offer-species": ["market.target_fish"],
-  "fish": ["common.fish_species"],
   "species": ["common.fish_species"],
   "offer-water": ["market.water_shown_in_preview"],
   "offer-title": ["market.technique_title"],
@@ -21,7 +20,6 @@
   "review-length": ["verification.length_from_photo_cm"],
   "bait": ["catch_form.bait_or_lure"],
   "notes": ["trips.notes"],
-  "fish-name": ["catch_form.species_name"],
   "outcome": ["verification.review_outcome"],
   "activity-target": ["water_activity.trip_target_species"],
   "activity-method": ["water_activity.main_fishing_method"],
@@ -69,7 +67,7 @@
   "fish-water-class": ["fish_rules.water_class"],
   "lookup-species": ["common.fish_species"],
   "lookup-class": ["fish_rules.water_class"],
-  "catch-search": ["fish_catalogue.find_a_species"],
+  "catch-search": ["common.fish_species"],
   "catch-country-scope": ["catch_picker.scope"],
   "trip-search": ["trips.find_by_water"]
 }

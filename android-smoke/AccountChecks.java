@@ -12,6 +12,7 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
@@ -32,17 +33,25 @@ final class AccountChecks {
   private final Runner app;
   private final boolean cs;
   private Activity gate;
+  private Activity journalActivity;
+  private volatile CountDownLatch signupStarted, finishSignup;
   private volatile boolean accepted;
   private volatile String expectedChallenge;
+  private volatile String signupChallenge;
   private volatile boolean socialEnabled;
   private volatile int sentEmails;
   private volatile boolean limitNextResend;
+  private volatile boolean existingSignup;
+  private volatile int signupStatus, failNextResend, recoveryRequests, resendRequests;
+  private volatile String signupCode = "";
   volatile String nextEvidenceLimit;
   private volatile boolean wrongEmail, expireGroupSession, retryGroup;
   private volatile int passwordSignIns, refreshes;
   private static final String PASSWORD = "fixture-password";
   private volatile String ownGroup;
   private volatile boolean rosterMember, invitationRevoked;
+  private volatile boolean failNextGroupJoin;
+  private volatile int groupJoinRequests, groupJoins;
   private static final String ROSTER_ID = "71111111-6111-4111-8111-111111111111";
   private volatile JSONObject savedCard;
   private volatile int cardRevision;
@@ -151,9 +160,12 @@ final class AccountChecks {
                                 String challenge =
                                     Base64.encodeToString(
                                         hash, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+                                String code = body.getString("auth_code");
+                                String issuedChallenge = "fixture-stale-signup".equals(code)
+                                    ? signupChallenge : expectedChallenge;
                                 if (!"grant_type=pkce".equals(u.getQuery())
-                                    || !"fixture-code".equals(body.getString("auth_code"))
-                                    || !challenge.equals(expectedChallenge)) return 403;
+                                    || !("fixture-code".equals(code) || "fixture-stale-signup".equals(code))
+                                    || !challenge.equals(issuedChallenge)) return 403;
                               }
                               response =
                                   new JSONObject()
@@ -179,24 +191,61 @@ final class AccountChecks {
                               response = new JSONObject().put("id", ID).toString();
                               return 200;
                             case "/auth/v1/signup":
-                              if (!PASSWORD.equals(body.getString("password"))
+                              if (!(existingSignup ? "unused-new-password" : PASSWORD).equals(body.getString("password"))
                                   || !(cs ? "cs-cz" : "en-gb")
                                       .equals(body.getJSONObject("data").getString("locale")))
                                 return 400;
+                              CountDownLatch started = signupStarted;
+                              CountDownLatch finish = finishSignup;
+                              if (started != null && finish != null) {
+                                started.countDown();
+                                if (!finish.await(10, TimeUnit.SECONDS))
+                                  throw new IOException("Signup fixture was not released");
+                              }
+                              if (signupStatus != 0) {
+                                if (signupStatus < 0) throw new IOException("Synthetic network failure");
+                                response = new JSONObject().put("error_code", signupCode).toString();
+                                return signupStatus;
+                              }
+                              if (existingSignup) {
+                                expectedChallenge = body.getString("code_challenge");
+                                if (!validEmailRequest(u, body)) return 400;
+                                // Supabase deliberately obscures the existing identity, including a
+                                // plausible confirmation timestamp, without dispatching an email.
+                                response = new JSONObject().put("id", java.util.UUID.randomUUID())
+                                    .put("email", "test@example.invalid")
+                                    .put("identities", new org.json.JSONArray())
+                                    .put("confirmation_sent_at", "2026-11-30T01:24:53Z").toString();
+                                return 200;
+                              }
+                              expectedChallenge = body.getString("code_challenge");
+                              signupChallenge = expectedChallenge;
+                              return acceptEmail(u, body);
                             // Signup and recovery both bind their email link to the requesting
                             // phone.
                             case "/auth/v1/recover":
+                              recoveryRequests++;
                               expectedChallenge = body.getString("code_challenge");
                               return acceptEmail(u, body);
                             case "/auth/v1/resend":
+                              resendRequests++;
                               if (limitNextResend) {
                                 limitNextResend = false;
                                 return 429;
+                              }
+                              if (failNextResend != 0) {
+                                int failure = failNextResend;
+                                failNextResend = 0;
+                                return failure;
                               }
                               if (!"signup".equals(body.getString("type"))
                                   || body.has("password")
                                   || !body.getString("code_challenge").equals(expectedChallenge))
                                 return 400;
+                              if (existingSignup) {
+                                response = "{}";
+                                return validEmailRequest(u, body) ? 200 : 400;
+                              }
                               return acceptEmail(u, body);
                             case "/rest/v1/rpc/angler_card":
                               JSONObject card =
@@ -437,6 +486,17 @@ final class AccountChecks {
                               if (!body.getString("group_id").equals(ownGroup)) return 403;
                               response = new JSONObject().put("code", INVITE).toString();
                               break;
+                            case "/rest/v1/rpc/angler_group_join":
+                              groupJoinRequests++;
+                              if (body.length() != 1 || !INVITE.equals(body.getString("invite_code"))) return 400;
+                              if (expireGroupSession) return 401;
+                              if (failNextGroupJoin) {
+                                failNextGroupJoin = false;
+                                return 503;
+                              }
+                              groupJoins++;
+                              response = "{}";
+                              break;
                             case "/rest/v1/rpc/angler_registration_profile":
                             case "/rest/v1/rpc/angler_profile":
                               response = accepted ? profile().toString() : "null";
@@ -447,8 +507,8 @@ final class AccountChecks {
                                 return 400;
                               }
                               if (!body.getString("birth_date").equals("1978-01-01") || !body.getString("nickname").equals("River")
-                                  || !body.getString("terms").equals("2026-11-29")
-                                  || !body.getString("privacy").equals("2026-11-29")) return 400;
+                                  || !body.getString("terms").equals("2026-11-30")
+                                  || !body.getString("privacy").equals("2026-11-30")) return 400;
                               response =
                                   new JSONObject()
                                       .put("id", ID)
@@ -515,9 +575,15 @@ final class AccountChecks {
     TextView close = find(tr("common.close"));
     app.captureWindow(close.getRootView(), "privacy-dialog");
     click(tr("common.close"));
-    requestRegistration();
+    checkRegistrationFallbacks();
+    checkAccountBackNavigation();
     socialEnabled = true;
-    click(tr("account.confirmed_sign_in"));
+    android.content.SharedPreferences pending = app.getTargetContext()
+        .getSharedPreferences("angler-account", android.content.Context.MODE_PRIVATE);
+    String signupVerifier = pending.getString("pkce", "");
+    backToSignIn();
+    if (signupVerifier.isEmpty() || !signupVerifier.equals(pending.getString("pkce", "")))
+      throw new AssertionError("Back discarded the pending signup email verifier");
     click(tr("account.return_to_confirmation"));
     find(tr("account.open_inbox"));
     click(tr("account.confirmed_sign_in"));
@@ -526,16 +592,37 @@ final class AccountChecks {
     app.captureAccount(gate, "login-social");
     checkSocialLogin("Facebook");
     checkSocialLogin("Google");
+    requestRegistration();
+    signupVerifier = pending.getString("pkce", "");
+    click(tr("account.set_or_reset_password"));
+    type(tr("account.email"), "test@example.invalid");
+    click(tr("account.send_password_setup_link"));
+    find(tr("account.open_inbox"));
+    if (!"recovery".equals(pending.getString("pkcePurpose", ""))
+        || signupVerifier.equals(pending.getString("pkce", "")))
+      throw new AssertionError("Submitting recovery retained the signup verifier or purpose");
+    deliverCallback(Uri.parse(gate.getPackageName() + "://account/callback?code=fixture-stale-signup"));
+    find(tr("account.could_not_complete_this_step_check_your"));
+    find(tr("account.recovery_link_help").replace("{email}", "test@example.invalid"));
+    backToSignIn();
+    if (pending.contains("pkce")) throw new AssertionError("Recovery Back did not cancel its verifier");
     click(tr("account.set_or_reset_password"));
     type(tr("account.email"), "test@example.invalid");
     click(tr("account.send_password_setup_link"));
     find(tr("account.open_inbox"));
     requestAnotherLink();
     deliverCallback(Uri.parse(gate.getPackageName() + "://account/callback?code=fixture-code"));
+    find(tr("account.new_password"));
+    backToSignIn();
+    click(tr("account.set_or_reset_password"));
+    type(tr("account.email"), "test@example.invalid");
+    click(tr("account.send_password_setup_link"));
+    find(tr("account.open_inbox"));
+    deliverCallback(Uri.parse(gate.getPackageName() + "://account/callback?code=fixture-code"));
     type(tr("account.new_password"), PASSWORD);
     click(tr("account.save_password"));
     find(tr("account.display_name_2_60_characters"));
-    click(tr("account.back_to_sign_in"));
+    backToSignIn();
     requestRegistration();
     app.captureAccount(gate, "inbox");
     Uri redirect = Uri.parse(gate.getPackageName() + "://account/callback");
@@ -580,20 +667,169 @@ final class AccountChecks {
       Activity journal = app.waitForMonitorWithTimeout(monitor, 15000);
       if (journal == null || !accepted)
         throw new AssertionError("Verified registration did not open journal");
+      journalActivity = journal;
       return journal;
     } finally {
       app.removeMonitor(monitor);
     }
   }
 
-  private int acceptEmail(URL url, JSONObject body) throws Exception {
+  /** Exercise native Back from empty forms and while a real signup request is still pending. */
+  private void checkAccountBackNavigation() throws Exception {
+    click(tr("account.create_account"));
+    type(tr("account.email"), "test@example.invalid");
+    backToSignIn();
+    if (!"test@example.invalid".contentEquals(find(tr("account.email")).getText()))
+      throw new AssertionError("Registration Back discarded the entered address");
+    click(tr("account.set_or_reset_password"));
+    backToSignIn();
+    click(tr("account.create_account"));
+    type(tr("account.email"), "test@example.invalid");
+    type(tr("account.new_password"), PASSWORD);
+    signupStarted = new CountDownLatch(1);
+    finishSignup = new CountDownLatch(1);
+    try {
+      click(tr("account.register"));
+      if (!signupStarted.await(5, TimeUnit.SECONDS))
+        throw new AssertionError("Signup request did not reach the fixture");
+      pressBack();
+      app.waitForIdleSync();
+      TextView heading = find(tr("account.registration"));
+      app.runOnMainSync(() -> {
+        if (!heading.isShown() || !gate.hasWindowFocus() || gate.isFinishing())
+          throw new AssertionError("Back left a signup request that could still change the page");
+      });
+    } finally {
+      finishSignup.countDown();
+      signupStarted = null;
+      finishSignup = null;
+    }
+    find(tr("account.open_inbox"));
+  }
+
+  /** Send Android Back through the platform dispatcher and require the same visible account page. */
+  private void backToSignIn() throws Exception {
+    pressBack();
+    TextView heading = find(tr("account.account_sign_in"));
+    app.runOnMainSync(() -> {
+      if (gate.isFinishing() || gate.isDestroyed() || !gate.hasWindowFocus() || !heading.isShown())
+        throw new AssertionError("Account Back exposed the previous activity instead of sign-in");
+    });
+  }
+
+  /** Hide the keyboard before sending Back so the test exercises page navigation. */
+  private void pressBack() throws Exception {
+    waitForFocus(gate);
+    app.runOnMainSync(() -> gate.getSystemService(android.view.inputmethod.InputMethodManager.class)
+        .hideSoftInputFromWindow(gate.getWindow().getDecorView().getWindowToken(), 0));
+    if (android.os.Build.VERSION.SDK_INT >= 30) {
+      boolean[] visible = {true};
+      for (int i = 0; i < 40 && visible[0]; i++) {
+        app.runOnMainSync(() -> {
+          android.view.WindowInsets insets = gate.getWindow().getDecorView().getRootWindowInsets();
+          visible[0] = insets != null && insets.isVisible(android.view.WindowInsets.Type.ime());
+        });
+        if (visible[0]) Thread.sleep(50);
+      }
+      if (visible[0]) throw new AssertionError("Keyboard did not close before account Back");
+    }
+    app.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+  }
+
+  /** Wait for the target activity to receive window input after a screen transition. */
+  private void waitForFocus(Activity target) throws Exception {
+    boolean[] focused = {false};
+    for (int i = 0; i < 50; i++) {
+      app.runOnMainSync(() -> focused[0] = target.hasWindowFocus());
+      if (focused[0]) return;
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Window did not receive focus: " + target.getLocalClassName());
+  }
+
+  /** Check the public email request without assuming the server will send a message. */
+  private boolean validEmailRequest(URL url, JSONObject body) throws Exception {
     String redirect = Uri.parse(url.toString()).getQueryParameter("redirect_to");
-    if (!(app.getTargetContext().getPackageName() + "://account/callback").equals(redirect)
-        || !body.getString("code_challenge").matches("[A-Za-z0-9_-]{43}")
-        || !"s256".equals(body.getString("code_challenge_method"))
-        || !"test@example.invalid".equals(body.getString("email"))) return 400;
+    return (app.getTargetContext().getPackageName() + "://account/callback").equals(redirect)
+        && body.getString("code_challenge").matches("[A-Za-z0-9_-]{43}")
+        && "s256".equals(body.getString("code_challenge_method"))
+        && "test@example.invalid".equals(body.getString("email"));
+  }
+
+  private int acceptEmail(URL url, JSONObject body) throws Exception {
+    if (!validEmailRequest(url, body)) return 400;
     sentEmails++;
     return 200;
+  }
+
+  /** Exercise real account controls when signup is rejected or returns no deliverable email. */
+  private void checkRegistrationFallbacks() throws Exception {
+    android.content.SharedPreferences pending = app.getTargetContext().getSharedPreferences("angler-account", 0);
+    int delivered = sentEmails;
+    int recoveries = recoveryRequests;
+    for (int status : new int[] {422, 429, 500, -1}) {
+      signupStatus = status;
+      signupCode = status == 422 ? "weak_password" : "user_already_exists";
+      submitRegistration(PASSWORD);
+      find(tr(status == 422 ? "account.choose_a_stronger_password" : status == 429
+          ? "account.too_many_attempts_please_try_again_later" : "account.could_not_complete_this_step_check_your"));
+      find(tr("account.register"));
+      if (pending.getBoolean("pkceMailAccepted", false))
+        throw new AssertionError("Failed signup was marked as an accepted email request");
+      click(tr("account.back_to_sign_in"));
+    }
+    existingSignup = true;
+    for (int status : new int[] {0, 422}) {
+      signupStatus = status;
+      signupCode = "user_already_exists";
+      int signIns = passwordSignIns;
+      submitRegistration("unused-new-password");
+      find(tr("account.confirm_email_or_sign_in"));
+      find(tr("account.signup_confirmation_help").replace("{email}", "test@example.invalid"));
+      // The explicit error path still stores the request's verifier for the same generic screen.
+      String verifier = pending.getString("pkce", "");
+      expectedChallenge = Base64.encodeToString(MessageDigest.getInstance("SHA-256")
+          .digest(verifier.getBytes(StandardCharsets.US_ASCII)),
+          Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+      int retries = resendRequests;
+      click(tr("account.request_another_link"));
+      find(tr("account.new_link_requested_check_your_inbox"));
+      if (resendRequests != retries + 1 || sentEmails != delivered || recoveryRequests != recoveries
+          || passwordSignIns != signIns)
+        throw new AssertionError("Existing signup must not dispatch confirmation or recovery mail");
+      limitNextResend = true;
+      click(tr("account.request_another_link"));
+      find(tr("account.too_many_attempts_please_try_again_later"));
+      failNextResend = 500;
+      click(tr("account.request_another_link"));
+      find(tr("account.could_not_complete_this_step_check_your"));
+      click(tr("account.set_or_reset_password"));
+      find(tr("account.password_setup"));
+      if (!"test@example.invalid".contentEquals(find(tr("account.email")).getText())
+          || !verifier.equals(pending.getString("pkce", ""))
+          || !"signup".equals(pending.getString("pkcePurpose", ""))
+          || recoveryRequests != recoveries)
+        throw new AssertionError("Opening recovery lost the address or changed the pending confirmation");
+      click(tr("account.back_to_sign_in"));
+      click(tr("account.return_to_confirmation"));
+      gate = next("AccountActivity", () -> app.runOnMainSync(gate::recreate));
+      find(tr("account.confirm_email_or_sign_in"));
+      find(tr("account.signup_confirmation_help").replace("{email}", "test@example.invalid"));
+      click(tr("account.confirmed_sign_in"));
+      if (!"test@example.invalid".contentEquals(find(tr("account.email")).getText()))
+        throw new AssertionError("Returning sign-in lost the registration address");
+      type(tr("account.password"), PASSWORD);
+      click(tr("common.sign_in"));
+      find(tr("account.display_name_2_60_characters"));
+      if (passwordSignIns != signIns + 1) throw new AssertionError("Original-password sign-in did not authenticate once");
+      if (pending.contains("pkce")) throw new AssertionError("Verified password login retained stale signup state");
+      click(tr("account.back_to_sign_in"));
+    }
+    if (sentEmails != delivered || recoveryRequests != recoveries)
+      throw new AssertionError("Account fallback navigation implicitly sent email");
+    existingSignup = false;
+    signupStatus = 0;
+    signupCode = "";
   }
 
   private void requestAnotherLink() throws Exception {
@@ -769,15 +1005,118 @@ final class AccountChecks {
     // CLEAR_TOP reuses the original profile activity.
     gate = profileGate;
     int emailsBefore = sentEmails;
+    int signInsBefore = passwordSignIns;
     type(tr("account.email"), "test@example.invalid");
     type(tr("account.password"), PASSWORD);
     gate = next("GroupsActivity", () -> click(tr("common.sign_in")));
-    if (passwordSignIns != 1 || sentEmails != emailsBefore)
+    if (passwordSignIns != signInsBefore + 1 || sentEmails != emailsBefore)
       throw new AssertionError("Routine sign-in sent email");
     find("River crew" + tr("groups.owner"));
     app.runOnMainSync(gate::finish);
     gate = profileGate;
+    journalActivity = invitations(next("FishingActivity", () -> click(tr("account.open_journal"))));
+    return journalActivity;
+  }
+
+  /** Receive and paste invitations, keeping explicit confirmation through online sign-in retries. */
+  private Activity invitations(Activity journal) throws Exception {
+    gate = journal;
+    Uri link = Uri.parse(gate.getPackageName() + "://group/join?code=" + INVITE.toUpperCase(java.util.Locale.ROOT));
+    gate = next("GroupsActivity", () -> deliverCallback(link));
+    invitationInput(INVITE);
+    if (groupJoinRequests != 0) throw new AssertionError("Opening an invitation joined automatically");
+    dialogButton(android.R.id.button2);
+    click(tr("groups.refresh_groups"));
+    find("River crew" + tr("groups.owner"));
+    noInvitationDialog();
+    if (groupJoinRequests != 0) throw new AssertionError("Cancelled invitation was submitted");
+
+    click(tr("groups.join_with_a_code"));
+    type(tr("groups.invitation_code"), "https://example.invalid/invite/#" + INVITE);
+    dialogButton(android.R.id.button1);
+    EditText input = (EditText) find(tr("groups.invitation_code"));
+    if (input.getError() == null || groupJoinRequests != 0)
+      throw new AssertionError("Foreign invitation URL passed validation");
+    String shared = "https://milank78git.github.io/angler-to-angler/invite/#" + INVITE;
+    type(tr("groups.invitation_code"), shared);
+    failNextGroupJoin = true;
+    dialogButton(android.R.id.button1);
+    find(tr("groups.could_not_confirm_the_change_check_your"));
+    invitationInput(shared);
+    if (groupJoinRequests != 1 || groupJoins != 0)
+      throw new AssertionError("Whole invitation URL did not reach the retryable join");
+    dialogButton(android.R.id.button1);
+    find("River crew" + tr("groups.owner"));
+    noInvitationDialog();
+    if (groupJoinRequests != 2 || groupJoins != 1)
+      throw new AssertionError("Retry did not explicitly join with the parsed invitation code");
+
+    // An expired online credential must keep the original deep link through a new account screen.
+    app.runOnMainSync(gate::finish);
+    gate = journal;
+    expireGroupSession = true;
+    gate = next("GroupsActivity", () -> deliverCallback(link));
+    find(tr("common.sign_in"));
+    expireGroupSession = false;
+    gate = next("AccountActivity", () -> click(tr("common.sign_in")));
+    type(tr("account.email"), "test@example.invalid");
+    type(tr("account.password"), PASSWORD);
+    gate = next("GroupsActivity", () -> click(tr("common.sign_in")));
+    invitationInput(INVITE);
+    if (groupJoinRequests != 2) throw new AssertionError("Sign-in automatically accepted an invitation");
+
+    // A later 401 after pasting a link must also survive reusing the existing account Activity.
+    type(tr("groups.invitation_code"), "https://milank78git.github.io/angler-to-angler/invite#" + INVITE);
+    expireGroupSession = true;
+    dialogButton(android.R.id.button1);
+    find(tr("common.sign_in"));
+    int attempted = groupJoinRequests;
+    if (attempted != 3 || groupJoins != 1)
+      throw new AssertionError("The confirmation did not exercise expired join authentication");
+    expireGroupSession = false;
+    click(tr("common.sign_in"));
+    gate = profileGate;
+    type(tr("account.email"), "test@example.invalid");
+    type(tr("account.password"), PASSWORD);
+    gate = next("GroupsActivity", () -> click(tr("common.sign_in")));
+    invitationInput(INVITE);
+    if (groupJoinRequests != attempted) throw new AssertionError("Reauthentication retried a join without confirmation");
+    dialogButton(android.R.id.button1);
+    find("River crew" + tr("groups.owner"));
+    noInvitationDialog();
+    if (groupJoinRequests != attempted + 1 || groupJoins != 2)
+      throw new AssertionError("Pending invitation was lost during join reauthentication");
+    app.runOnMainSync(gate::finish);
+    gate = profileGate;
     return next("FishingActivity", () -> click(tr("account.open_journal")));
+  }
+
+  /** Inspect the actual editable invitation field, including its retained text after failures. */
+  private void invitationInput(String expected) throws Exception {
+    EditText input = (EditText) find(tr("groups.invitation_code"));
+    app.runOnMainSync(() -> {
+      if (!expected.contentEquals(input.getText()))
+        throw new AssertionError("Invitation input was not retained");
+    });
+  }
+
+  /** Cancellation and success must return to groups without reopening the invitation prompt. */
+  private void noInvitationDialog() throws Exception {
+    for (int attempt = 0; attempt < 80; attempt++) {
+      boolean[] visible = {false};
+      boolean[] refreshed = {false};
+      app.runOnMainSync(() -> {
+        for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+          TextView input = match(root, tr("groups.invitation_code"));
+          if (input instanceof EditText && input.isShown()) visible[0] = true;
+        }
+        refreshed[0] = match(gate.findViewById(android.R.id.content),
+            "River crew" + tr("groups.owner")) != null;
+      });
+      if (refreshed[0] && !visible[0]) return;
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Groups did not finish refreshing without the consumed invitation");
   }
 
   /** Read the exact posted preview through the member's normal group screen. */
@@ -799,6 +1138,17 @@ final class AccountChecks {
     find("River crew" + tr("groups.owner"));
   }
 
+  /** Choose password navigation when the secure emulator first offers Android device unlock. */
+  private void usePasswordScreen(android.content.SharedPreferences preferences) throws Exception {
+    if (preferences.contains("deviceSession")
+        && gate.getSystemService(android.app.KeyguardManager.class).isDeviceSecure()) {
+      app.waitForCredentialScreen();
+      if (!app.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+        throw new AssertionError("Could not dismiss the Android credential screen");
+    }
+    waitForFocus(gate);
+  }
+
   /** Exercise foreground renewal and force an expired lease while a real trip form is open. */
   void checkJournalLease() throws Exception {
     android.content.SharedPreferences preferences = app.getTargetContext()
@@ -816,6 +1166,7 @@ final class AccountChecks {
     Activity review = next("WaterSettingsActivity", () -> app.js("window.Device.openWaterSettings()"));
     preferences.edit().putLong("verified", 0).commit();
     gate = next("AccountActivity", () -> app.runOnMainSync(review::finish));
+    usePasswordScreen(preferences);
     find(tr("account.review_profile"));
     type(tr("account.email"), "test@example.invalid");
     type(tr("account.password"), PASSWORD);
@@ -824,6 +1175,26 @@ final class AccountChecks {
     Activity reopened = next("WaterSettingsActivity", () -> app.js("window.Device.openWaterSettings()"));
     preferences.edit().putLong("verified", now - java.util.concurrent.TimeUnit.DAYS.toMillis(8)).commit();
     gate = next("AccountActivity", () -> app.runOnMainSync(reopened::finish));
+    usePasswordScreen(preferences);
+    find(tr("account.offline_expired"));
+    click(tr("account.create_account"));
+    find(tr("account.registration"));
+    backToSignIn();
+    pressBack();
+    app.waitForIdleSync();
+    waitForFocus(journalActivity);
+    gate = journalActivity;
+    TextView locked = find(tr("account.journal_locked"));
+    TextView unlock = find(tr("account.unlock_journal"));
+    app.runOnMainSync(() -> {
+      ViewGroup frame = journalActivity.findViewById(android.R.id.content);
+      if (!locked.isShown() || !unlock.isShown() || !journalActivity.hasWindowFocus()
+          || frame.getChildAt(0).getVisibility() == View.VISIBLE)
+        throw new AssertionError("Cancelled sign-in did not retain a styled, private journal lock");
+    });
+    app.captureAccount(journalActivity, "journal-locked");
+    gate = next("AccountActivity", () -> click(tr("account.unlock_journal")));
+    usePasswordScreen(preferences);
     find(tr("account.offline_expired"));
     type(tr("account.email"), "test@example.invalid");
     type(tr("account.password"), PASSWORD);
@@ -866,11 +1237,16 @@ final class AccountChecks {
   }
 
   private void requestRegistration() throws Exception {
+    submitRegistration(PASSWORD);
+    find(tr("account.open_inbox"));
+  }
+
+  /** Submit the visible signup form without assuming the service will create an account. */
+  private void submitRegistration(String password) throws Exception {
     click(tr("account.create_account"));
     type(tr("account.email"), "test@example.invalid");
-    type(tr("account.new_password"), PASSWORD);
+    type(tr("account.new_password"), password);
     click(tr("account.register"));
-    find(tr("account.open_inbox"));
   }
 
   /**
@@ -1040,7 +1416,7 @@ final class AccountChecks {
     click(tr("common.back"));
     app.clickReady("#atlas-settings");
     if (((CheckBox)find(daily)).isChecked()) throw new AssertionError("Manual preference was lost");
-    // Make yesterday's successful check due, then enable automatic updates without pressing Check now.
+    // Make yesterday's successful check due, then enable automatic updates without a manual check.
     atlas.manifest = goodManifest;
     android.content.SharedPreferences prefs = app.getTargetContext().getSharedPreferences("water-atlas", 0);
     prefs.edit().putLong("checked", 0).putLong("attempt", 0).commit();

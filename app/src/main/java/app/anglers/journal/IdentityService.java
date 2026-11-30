@@ -238,19 +238,26 @@ final class IdentityService {
         .put("code_challenge_method", "s256");
   }
 
-  /** Create the email account with the device callback and verification challenge. */
+  /** Request registration without treating an unauthenticated response as proof of email delivery. */
   Session signUp(String email, String password, String verifier) throws Exception {
-    JSONObject response =
-        request(
-            "/auth/v1/signup?redirect_to=" + Uri.encode(redirect),
-            null,
-            challengeBody(email, verifier)
-                .put("password", password)
-                .put("data", new JSONObject().put("locale", language)));
-    return response.has("access_token") ? Session.from(response, email) : null;
+    try {
+      JSONObject response =
+          request(
+              "/auth/v1/signup?redirect_to=" + Uri.encode(redirect),
+              null,
+              challengeBody(email, verifier)
+                  .put("password", password)
+                  .put("data", new JSONObject().put("locale", language)));
+      // Supabase can return an obfuscated user for a confirmed account without sending mail.
+      return response.has("access_token") ? Session.from(response, email) : null;
+    } catch (HttpFailure failure) {
+      // Other confirmation settings report the same case explicitly. Keep one neutral UI.
+      if (failure.status == 422 && "user_already_exists".equals(failure.code)) return null;
+      throw failure;
+    }
   }
 
-  /** Reissue the signup verification message for the pending device flow. */
+  /** Request another confirmation; an accepted request may intentionally send no email. */
   void resendSignup(String email, String verifier) throws Exception {
     request(
         "/auth/v1/resend?redirect_to=" + Uri.encode(redirect),

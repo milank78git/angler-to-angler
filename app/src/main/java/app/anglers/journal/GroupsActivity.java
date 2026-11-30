@@ -17,7 +17,7 @@ public final class GroupsActivity extends LocalizedActivity {
   private AccountLayout ui;
   private IdentityService service;
   private String subject;
-  private boolean busy, readingTips;
+  private boolean busy, readingTips, joining;
   private AccountLayout.Prompt dialog;
   private EditText dialogInput;
 
@@ -43,7 +43,7 @@ public final class GroupsActivity extends LocalizedActivity {
   @Override
   protected void onStart() {
     super.onStart();
-    if (!busy) refresh();
+    if (!busy && !(joining && dialog != null && dialog.isShowing())) refresh();
   }
 
   /** Release work associated with this groups activity. */
@@ -72,6 +72,7 @@ public final class GroupsActivity extends LocalizedActivity {
   /** Return to account verification before requesting private group data. */
   private void signIn() {
     readingTips = false;
+    rememberInvitation();
     closeDialog();
     ui.page(title(), false);
     ui.label(
@@ -80,10 +81,12 @@ public final class GroupsActivity extends LocalizedActivity {
         t("common.sign_in"),
         AccountLayout.Action.PRIMARY,
         () -> {
-          startActivity(
-              new Intent(this, AccountActivity.class)
-                  .putExtra("groupsSignIn", true)
-                  .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
+          Intent account = new Intent(this, AccountActivity.class)
+              .putExtra("groupsSignIn", true)
+              .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+          String code = GroupInvitation.parse(getIntent().getStringExtra("invite"), getPackageName());
+          if (code != null) account.putExtra("invite", code);
+          startActivity(account);
           finish();
         });
   }
@@ -101,10 +104,8 @@ public final class GroupsActivity extends LocalizedActivity {
       if (result.has("ageBand"))
         AccountStore.prefs(this).edit().putString("ageBand", result.getString("ageBand")).apply();
       render(result.getJSONArray("groups"));
-      if (getIntent().hasExtra("invite")) {
+      if (GroupInvitation.parse(getIntent().getStringExtra("invite"), getPackageName()) != null) {
         editor(false);
-        dialogInput.setText(getIntent().getStringExtra("invite"));
-        getIntent().removeExtra("invite");
       }
     });
   }
@@ -186,6 +187,12 @@ public final class GroupsActivity extends LocalizedActivity {
         ? t("groups.group_members_will_see_this_name")
         : t("groups.enter_the_code_shared_by_the_group"), input);
     dialogInput = input;
+    joining = !create;
+    if (!create) {
+      String code = GroupInvitation.parse(getIntent().getStringExtra("invite"), getPackageName());
+      if (code != null) input.setText(code);
+      dialog.setOnCancelListener(ignored -> discardInvitation());
+    }
     dialog.submit(
         action,
         () -> {
@@ -197,9 +204,13 @@ public final class GroupsActivity extends LocalizedActivity {
             input.setError(input.getHint());
             return;
           }
-          if (!create && !value.matches("(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) {
-            input.setError(t("groups.paste_the_complete_invitation_code"));
-            return;
+          if (!create) {
+            value = GroupInvitation.parse(value, getPackageName());
+            if (value == null) {
+              input.setError(t("groups.paste_the_complete_invitation_code"));
+              return;
+            }
+            getIntent().putExtra("invite", value);
           }
           JSONObject args =
               create ? args("group_id", id, "group_name", value) : args("invite_code", value);
@@ -207,11 +218,12 @@ public final class GroupsActivity extends LocalizedActivity {
               create ? "group_create" : "group_join",
               args,
               result -> {
+                if (!create) discardInvitation();
                 closeDialog();
                 refresh();
               });
         });
-    dialog.action(t("common.cancel"), AccountLayout.Action.SECONDARY, null);
+    dialog.action(t("common.cancel"), AccountLayout.Action.SECONDARY, create ? null : this::discardInvitation);
     dialog.show();
   }
 
@@ -453,11 +465,26 @@ public final class GroupsActivity extends LocalizedActivity {
     dialog.show();
   }
 
-  /** Dismiss the currently open group prompt. */
+  /** Keep only a validated invitation while online authentication is renewed. */
+  private void rememberInvitation() {
+    if (!joining || dialogInput == null) return;
+    String code = GroupInvitation.parse(dialogInput.getText().toString(), getPackageName());
+    if (code == null) getIntent().removeExtra("invite");
+    else getIntent().putExtra("invite", code);
+  }
+
+  /** An explicit cancellation or completed join consumes this screen's pending invitation. */
+  private void discardInvitation() {
+    getIntent().removeExtra("invite");
+    joining = false;
+  }
+
+  /** Dismiss the currently open group prompt without consuming a pending sign-in destination. */
   private void closeDialog() {
     if (dialog != null) dialog.dismiss();
     dialog = null;
     dialogInput = null;
+    joining = false;
   }
 
   /** Build the argument object for the group service call. */

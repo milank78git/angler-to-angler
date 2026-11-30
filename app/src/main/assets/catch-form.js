@@ -3,11 +3,11 @@ import { replaceMarkup } from './markup.js';
 import { languageTag } from './i18n.js';
 import { fishDirectory } from './fish-catalogue.js';
 import { bindCatchSpecies, catchSpeciesFields } from './catch-species.js';
+import { bindCatchLength } from './catch-length-input.js';
 import { tripWater } from './water-directory.js';
 import { pixelJpeg } from './photo.js';
 import { Journal, newJournalId } from './journal.js';
 import { bindCatchPosition } from './catch-position.js';
-import * as Domain from './domain.js';
 import {
   screen,
   t,
@@ -88,7 +88,8 @@ export async function catchForm({ view, nav, pack, waterDirectory }) {
     by('bait').value = original.bait || '';
     by('technique').value = original.technique || '';
   }
-  const species = bindCatchSpecies(pack, trip, directory, original);
+  const lengthInput = bindCatchLength();
+  const species = bindCatchSpecies(pack, trip, directory, original, lengthInput.setSpecies);
   view.refreshWaters = (edition) => species.setWater(tripWater(edition, trip));
   view.refreshWaters(waterDirectory);
   const positionInput = bindCatchPosition(view, original?.position);
@@ -100,6 +101,7 @@ export async function catchForm({ view, nav, pack, waterDirectory }) {
     }
   };
   view.dispose = () => {
+    species.dispose();
     positionInput.dispose();
     photoInput.dispose();
   };
@@ -119,23 +121,23 @@ export async function catchForm({ view, nav, pack, waterDirectory }) {
     }
     const fish = species.record();
     if (!fish.speciesName) {
+      by('catch-search').focus();
+      by('catch-search').reportValidity();
       toast(t('catch_form.enter_a_fish_species'));
       return;
     }
     let lengthMm, position;
     try {
-      lengthMm = Domain.lengthMm(by('catch-length').value);
+      lengthMm = lengthInput.read(fish.speciesId);
       position = positionInput.read();
     } catch (err) {
-      if (err.message !== 'length') by('position-fields').open = true;
-      const invalid = by(err.message === 'length' ? 'catch-length' : err.message);
+      if (err.message === 'length') return;
+      by('position-fields').open = true;
+      const invalid = by(err.message);
       invalid.setAttribute('aria-invalid', 'true');
       invalid.setAttribute('aria-describedby', 'form-error');
       by('form-error').hidden = false;
-      by('form-error').textContent =
-        err.message === 'length'
-          ? t('catch_form.enter_a_positive_length_in_centimetres')
-          : t('catch_form.check_both_coordinates_latitude_90_longitude_180');
+      by('form-error').textContent = t('catch_form.check_both_coordinates_latitude_90_longitude_180');
       invalid.focus();
       return;
     }
@@ -181,6 +183,7 @@ function catchFields(original) {
     `<div class="page-intro"><div class="title-mark">${icon('fish')}</div><h1>${t(original ? 'trips.edit_catch' : 'catch_form.new_catch')}</h1></div>
   <form id="form" class="entry-form"><section class="surface">${catchSpeciesFields()}
     ${textInput('catch-length', t('catch_form.measured_length_cm'), '', 'inputmode="decimal" placeholder="' + exampleNumber.format(64.5) + '"')}
+    <p id="catch-length-feedback" role="status" aria-live="polite" hidden></p>
     <details id="catch-rules" class="fold" hidden><summary>${t('catch_picker.rules')}</summary><div class="fold-body" id="catch-rule-body"></div></details>
     <div class="photo-field"><input type="file" id="camera-photo" accept="image/*" capture="environment">
       <label for="camera-photo">${icon('camera')}${t('catch_form.photograph_catch_at_the_water')}</label>

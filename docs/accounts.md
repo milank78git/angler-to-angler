@@ -11,9 +11,19 @@ The repository contains a mobile client and a PostgreSQL migration for Supabase 
 {"url":"https://YOUR-PROJECT.supabase.co","publishableKey":"sb_publishable_…","deploymentNotices":{"en":"Operator-approved deployment details in English","cs":"Operator-approved deployment details in Czech"}}
 ```
 
+The build replaces the exact obsolete operator-only notice from the original pilot with the
+reviewed account guidance in `data/account-notice-corrections.json`. Both Android asset generation
+and the public privacy page apply this correction, including the legacy `deploymentCs` /
+`deploymentEn` input format. The correction is limited to the pilot origin and the recorded text
+in each language; other approved deployment notices remain unchanged. Do not put project
+identifiers or internal test instructions in user-facing notices. Keep real processor and
+retention details accurate rather than asserting that configuration has not been confirmed.
+
 After the provider verifies the person, the client checks the profile through authenticated RPCs. A new profile needs a private date of birth, a display name, an explicit terms acceptance and a separate privacy acknowledgement. The service stamps both revisions and the time. A document update requires a new immutable revision in the migration and client, replacing the text in the four bundled documents. Serve the same change to all languages. Preserve old text in Git and acceptance history in the database.
 
 The phone keeps a verified profile identifier and timestamp for up to seven days of offline access. On secured devices Android Keystore gates the encrypted refresh token with system authentication. Passwords and access tokens are never written to application storage. An unlocked session locks on screen-off, process death or a minute in the background. Android 10 and later offer system biometrics or device credentials. Older devices use the system screen lock. Without a secure screen lock the next cold start requires online sign-in. Signing out locks this device and cancels local reminders. During foreground use the app checks the profile online once the last verification is a day old. A matching account, age band and current terms renew the seven-day window. After expiry the user needs a connection to unlock it. The current form stays in memory during that unlock. Earlier data on a shared phone are linked only by the initial user's explicit choice. Erasure of a hosted account does not remotely wipe an offline device.
+
+During registration, email confirmation, password setup and profile completion, Android Back returns to the sign-in page before it can leave the account activity. The visible back action follows the same route. A pending signup confirmation remains usable after this return. Back waits while an account request is in flight, so a late response cannot replace a page the user has already left. Leaving sign-in during journal reauthentication shows a themed lock screen with an explanation and an unlock action. The existing journal WebView stays hidden until the same account is unlocked, preserving its in-memory form.
 
 ## Transactional email
 
@@ -27,6 +37,16 @@ With an authenticated SMTP sender, open **Authentication → Email Templates**. 
 
 On an existing email-link account, choose **Set or reset password** once and use the email already registered. Recovery updates the same Auth user. Profile, groups and local journal retain the same identifier. A new device still needs online sign-in before it can use its own system screen lock. Local journal files are specific to each installation.
 
+Registration and confirmation retries acknowledge a request, not email delivery. Supabase can
+return an obfuscated user for an already confirmed account, and confirmation resend can return
+HTTP 200 without sending mail. The app therefore shows conditional instructions and offers
+**Already have an account? Sign in** and **Set or reset password** directly. Repeating registration
+does not replace an existing account's password. The explicit `user_already_exists` signup error
+uses the same neutral continuation; rate limits, transport failures and other service errors
+remain errors. Recovery starts only when the user submits its form. See the
+[signup contract](https://supabase.com/docs/reference/javascript/auth-signup) and
+[confirmation resend implementation](https://github.com/supabase/auth/blob/master/internal/api/resend.go).
+
 ## Controller procedures
 
 Milan Kucera handles requests at info@horistum.com. Verify the requester's identity proportionately and never request their password or OTP. For access or portability provide their Auth identity, profile and acceptance history. Correct the verified user's display name on request. Delete the corresponding Auth user for closure. Foreign keys cascade deletion to profile and receipts. Explain local deletion and the actual backup retirement period. Document and answer rights requests within the applicable GDPR deadlines. Keep provider agreements, incident response and actual retention settings under operational review.
@@ -35,11 +55,15 @@ Milan Kucera handles requests at info@horistum.com. Verify the requester's ident
 
 Verify the consent pages before authentication, both unchecked boxes, first registration, returning user, cancelled provider login, email link on the requesting phone, Google and Facebook redirects with real test identities, logout, document reacceptance, two-account journal isolation and offline expiry. CI exercises both social authorization requests and native callbacks, the PKCE exchange and email registration with a synthetic account service. External provider consoles and mail delivery require a configured deployment.
 
+Exercise system Back from each registration step, including while a response is pending and when registration was opened during journal reauthentication. Check that signup confirmation still works after returning to sign-in, that the lock screen hides the journal, and that retrying unlock restores the original form. Inspect the lock screen in the compact Czech and wide English emulator screenshots.
+
 ## Private fishing groups
 
 Apply the `private_fishing_groups` migration after `profiles`. Group management requires a current verified profile, a confirmed email and an online access token. Unlocking restores the session across restarts. The app refreshes access tokens on demand. A revoked refresh credential requires online sign-in. The existing offline journal lease remains independent.
 
-The service stores a group name, owner and membership identifiers. The listing returns only the caller’s group names, IDs, member counts and owner/member role. An owner can issue one single-use link valid for up to 24 hours. Issuing another link replaces it. The owner can also revoke it, view the membership list and remove an individual member. Removing a member has the same group-content cleanup as leaving. Previously issued reusable links stop working when the single-use migration is installed. Each recipient opens a confirmation in the app or pastes the code. The database retains only hashes. Leaving removes the membership. Dissolving a group removes all memberships and the invitation. Account erasure removes that account’s memberships and groups it owns. Include these records when handling a profile access or erasure request. The phone keeps group responses in memory. Journal contents are never uploaded by these functions.
+The service stores a group name, owner and membership identifiers. The listing returns only the caller’s group names, IDs, member counts and owner/member role. An owner can issue one single-use link valid for up to 24 hours. Issuing another link replaces it. The owner can also revoke it, view the membership list and remove an individual member. Removing a member has the same group-content cleanup as leaving. Previously issued reusable links stop working when the single-use migration is installed. Each recipient opens a confirmation in the app or pastes the code or complete invitation link. The database retains only hashes. Leaving removes the membership. Dissolving a group removes all memberships and the invitation. Account erasure removes that account’s memberships and groups it owns. Include these records when handling a profile access or erasure request. The phone keeps group responses in memory. Journal contents are never uploaded by these functions.
+
+The public invitation page preserves the code in the URL fragment, so reloads and copying the address keep the link usable. The fragment is not sent to the web host, and the page sets `no-referrer`, has no external resources and stores no invitation in browser storage. It provides a fixed-package Android handoff, copy/manual instructions, and an explicit message for missing or malformed codes. The Android confirmation accepts a raw UUID or the exact published GitHub Pages invitation route, with no arbitrary-host or arbitrary-text token extraction. A pending invitation survives an online sign-in retry and is removed after success or explicit cancellation; opening a link alone never joins a group. Invitations are not persisted on the phone. If Android terminates the process during sign-in, reopen the original invitation after signing in.
 
 Apply the `private_group_tips` migration for direct trip tips. The service stores the author, group, posting time and exact previewed text. The author chooses the group for each post. Current members can read and report tips. Authors can edit or withdraw their own text. Group owners can remove tips and withdraw entries from the weekly competition. Leaving removes the member’s posts, dissolving a group removes its feed, and account erasure removes the author’s posts. Include authored group tips in an account export.
 
@@ -120,8 +144,8 @@ the requesting phone. No access tokens or refresh tokens are accepted by the pag
 The initial PKCE query is visible to the static hosting provider. The page clears it
 from browser history, loads no external resources, and uses no analytics or storage.
 
-After confirming a new account on a computer, open the app and choose **I confirmed
-my email · Sign in**, then enter the original password. For password recovery,
+After confirming a new account on a computer, open the app and choose **Already have
+an account? Sign in**, then enter the original password. For password recovery,
 open the new link on the phone that requested it. Support is at info@horistum.com.
 
 1. In repository Settings → Pages, select GitHub Actions. The Publish account
