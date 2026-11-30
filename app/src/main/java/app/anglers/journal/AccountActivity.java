@@ -401,11 +401,9 @@ public final class AccountActivity extends LocalizedActivity {
   private void inbox() {
     String purpose = AccountStore.prefs(this).getString("pkcePurpose", "");
     boolean signup = "signup".equals(purpose);
-    ui.page(text("account.check_your_email"), false);
+    ui.page(text(signup ? "account.confirm_email_or_sign_in" : "account.check_your_email"), false);
     ui.label(signup ? text("account.signup_confirmation_help").replace("{email}", email)
-        : text("account.open_the_latest_message_sent_to")
-            + email
-            + text("account.and_tap_the_link_on_this_phone"));
+        : text("account.recovery_link_help").replace("{email}", email));
     action(
         text("account.open_inbox"),
         AccountLayout.Action.PRIMARY,
@@ -419,8 +417,10 @@ public final class AccountActivity extends LocalizedActivity {
                 text("account.open_your_webmail_in_the_browser_on"));
           }
         });
-    if (signup)
+    if (signup) {
       action(text("account.confirmed_sign_in"), AccountLayout.Action.SECONDARY, this::login);
+      action(text("account.set_or_reset_password"), AccountLayout.Action.LINK, () -> emailForm(true));
+    }
     if (signup || "recovery".equals(purpose))
       action(
           text("account.request_another_link"),

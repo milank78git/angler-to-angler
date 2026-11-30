@@ -170,13 +170,18 @@ def complete_profile(check_duplicate=False):
         tap('common.save_profile')
         tap('age.confirm_date')
     tap('account.fresh_journal', optional=True)
+    wait_for_journal()
+
+
+def wait_for_journal():
+    """Wait for the authenticated journal without logging the account's visible contents."""
     for _ in range(25):
         state = shell('dumpsys', 'activity', 'activities').splitlines()
         if any('FishingActivity' in line for line in state
                if 'topResumedActivity' in line or 'mResumedActivity' in line):
             return
         time.sleep(1)
-    raise RuntimeError('Profile saved but journal activity did not open')
+    raise RuntimeError('Authenticated journal activity did not open')
 
 
 def phone_confirmation():
@@ -233,6 +238,50 @@ def desktop_confirmation():
     return address, password
 
 
+def existing_registration(identity):
+    """Repeat signup against the real local Auth service, keeping the original identity and password."""
+    address, password = identity
+    attempted_password = secrets.token_hex(12) + 'Aa1'
+    assert attempted_password != password
+    # Clear only the disposable installation, after its independent journal scenarios have finished.
+    assert shell('pm', 'clear', PACKAGE).strip() == 'Success'
+    before = {m['ID'] for m in mailbox('messages')['messages']
+              if any(t['Address'] == address for t in m['To'])}
+    assert len(before) == 1
+    launch(PACKAGE)
+    tap('account.create_account')
+    enter('account.email', address)
+    enter('account.new_password', attempted_password)
+    tap('account.register')
+    control('account.confirm_email_or_sign_in')
+    control('account.signup_confirmation_help',
+            visible_text=LABELS['account.signup_confirmation_help'].replace('{email}', address))
+    tap('account.request_another_link')
+    control('account.new_link_requested_check_your_inbox')
+    # Opening recovery is navigation only; it must neither send an email nor discard confirmation.
+    tap('account.set_or_reset_password')
+    control('account.password_setup')
+    assert control('account.email', 'android.widget.EditText', visible_text=address)['text'] == address
+    tap('account.back_to_sign_in')
+    tap('account.return_to_confirmation')
+    shell('am', 'force-stop', PACKAGE)
+    launch(PACKAGE)
+    control('account.confirm_email_or_sign_in')
+    control('account.signup_confirmation_help',
+            visible_text=LABELS['account.signup_confirmation_help'].replace('{email}', address))
+    tap('account.confirmed_sign_in')
+    assert control('account.email', 'android.widget.EditText', visible_text=address)['text'] == address
+    enter('account.password', password)
+    tap('common.sign_in', 'android.widget.Button')
+    tap('account.fresh_journal', optional=True)
+    wait_for_journal()
+    after = {m['ID'] for m in mailbox('messages')['messages']
+             if any(t['Address'] == address for t in m['To'])}
+    assert after == before, 'Existing signup, resend or recovery navigation unexpectedly sent email'
+    print('Existing account: repeat signup and resend sent no confirmation; recovery navigation, '
+          'cold restart and original password sign-in passed.', flush=True)
+
+
 if __name__ == '__main__':
     address, password = phone_confirmation()
     owner = desktop_confirmation()
@@ -244,3 +293,4 @@ if __name__ == '__main__':
     # Keep credentials in memory. Both installed packages talk only to the ephemeral loopback pilot.
     from journal_devices import verify_installations
     verify_installations(Path(sys.argv[1]), owner, (address, password))
+    existing_registration(owner)

@@ -27,6 +27,16 @@ With an authenticated SMTP sender, open **Authentication → Email Templates**. 
 
 On an existing email-link account, choose **Set or reset password** once and use the email already registered. Recovery updates the same Auth user. Profile, groups and local journal retain the same identifier. A new device still needs online sign-in before it can use its own system screen lock. Local journal files are specific to each installation.
 
+Registration and confirmation retries acknowledge a request, not email delivery. Supabase can
+return an obfuscated user for an already confirmed account, and confirmation resend can return
+HTTP 200 without sending mail. The app therefore shows conditional instructions and offers
+**Already have an account? Sign in** and **Set or reset password** directly. Repeating registration
+does not replace an existing account's password. The explicit `user_already_exists` signup error
+uses the same neutral continuation; rate limits, transport failures and other service errors
+remain errors. Recovery starts only when the user submits its form. See the
+[signup contract](https://supabase.com/docs/reference/javascript/auth-signup) and
+[confirmation resend implementation](https://github.com/supabase/auth/blob/master/internal/api/resend.go).
+
 ## Controller procedures
 
 Milan Kucera handles requests at info@horistum.com. Verify the requester's identity proportionately and never request their password or OTP. For access or portability provide their Auth identity, profile and acceptance history. Correct the verified user's display name on request. Delete the corresponding Auth user for closure. Foreign keys cascade deletion to profile and receipts. Explain local deletion and the actual backup retirement period. Document and answer rights requests within the applicable GDPR deadlines. Keep provider agreements, incident response and actual retention settings under operational review.
@@ -120,8 +130,8 @@ the requesting phone. No access tokens or refresh tokens are accepted by the pag
 The initial PKCE query is visible to the static hosting provider. The page clears it
 from browser history, loads no external resources, and uses no analytics or storage.
 
-After confirming a new account on a computer, open the app and choose **I confirmed
-my email · Sign in**, then enter the original password. For password recovery,
+After confirming a new account on a computer, open the app and choose **Already have
+an account? Sign in**, then enter the original password. For password recovery,
 open the new link on the phone that requested it. Support is at info@horistum.com.
 
 1. In repository Settings → Pages, select GitHub Actions. The Publish account
