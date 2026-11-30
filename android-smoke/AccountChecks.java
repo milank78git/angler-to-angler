@@ -34,9 +34,13 @@ final class AccountChecks {
   private Activity gate;
   private volatile boolean accepted;
   private volatile String expectedChallenge;
+  private volatile String signupChallenge;
   private volatile boolean socialEnabled;
   private volatile int sentEmails;
   private volatile boolean limitNextResend;
+  private volatile boolean existingSignup;
+  private volatile int signupStatus, failNextResend, recoveryRequests, resendRequests;
+  private volatile String signupCode = "";
   volatile String nextEvidenceLimit;
   private volatile boolean wrongEmail, expireGroupSession, retryGroup;
   private volatile int passwordSignIns, refreshes;
@@ -151,9 +155,12 @@ final class AccountChecks {
                                 String challenge =
                                     Base64.encodeToString(
                                         hash, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+                                String code = body.getString("auth_code");
+                                String issuedChallenge = "fixture-stale-signup".equals(code)
+                                    ? signupChallenge : expectedChallenge;
                                 if (!"grant_type=pkce".equals(u.getQuery())
-                                    || !"fixture-code".equals(body.getString("auth_code"))
-                                    || !challenge.equals(expectedChallenge)) return 403;
+                                    || !("fixture-code".equals(code) || "fixture-stale-signup".equals(code))
+                                    || !challenge.equals(issuedChallenge)) return 403;
                               }
                               response =
                                   new JSONObject()
@@ -179,24 +186,54 @@ final class AccountChecks {
                               response = new JSONObject().put("id", ID).toString();
                               return 200;
                             case "/auth/v1/signup":
-                              if (!PASSWORD.equals(body.getString("password"))
+                              if (!(existingSignup ? "unused-new-password" : PASSWORD).equals(body.getString("password"))
                                   || !(cs ? "cs-cz" : "en-gb")
                                       .equals(body.getJSONObject("data").getString("locale")))
                                 return 400;
+                              if (signupStatus != 0) {
+                                if (signupStatus < 0) throw new IOException("Synthetic network failure");
+                                response = new JSONObject().put("error_code", signupCode).toString();
+                                return signupStatus;
+                              }
+                              if (existingSignup) {
+                                expectedChallenge = body.getString("code_challenge");
+                                if (!validEmailRequest(u, body)) return 400;
+                                // Supabase deliberately obscures the existing identity, including a
+                                // plausible confirmation timestamp, without dispatching an email.
+                                response = new JSONObject().put("id", java.util.UUID.randomUUID())
+                                    .put("email", "test@example.invalid")
+                                    .put("identities", new org.json.JSONArray())
+                                    .put("confirmation_sent_at", "2026-11-30T01:24:53Z").toString();
+                                return 200;
+                              }
+                              expectedChallenge = body.getString("code_challenge");
+                              signupChallenge = expectedChallenge;
+                              return acceptEmail(u, body);
                             // Signup and recovery both bind their email link to the requesting
                             // phone.
                             case "/auth/v1/recover":
+                              recoveryRequests++;
                               expectedChallenge = body.getString("code_challenge");
                               return acceptEmail(u, body);
                             case "/auth/v1/resend":
+                              resendRequests++;
                               if (limitNextResend) {
                                 limitNextResend = false;
                                 return 429;
+                              }
+                              if (failNextResend != 0) {
+                                int failure = failNextResend;
+                                failNextResend = 0;
+                                return failure;
                               }
                               if (!"signup".equals(body.getString("type"))
                                   || body.has("password")
                                   || !body.getString("code_challenge").equals(expectedChallenge))
                                 return 400;
+                              if (existingSignup) {
+                                response = "{}";
+                                return validEmailRequest(u, body) ? 200 : 400;
+                              }
                               return acceptEmail(u, body);
                             case "/rest/v1/rpc/angler_card":
                               JSONObject card =
@@ -515,6 +552,7 @@ final class AccountChecks {
     TextView close = find(tr("common.close"));
     app.captureWindow(close.getRootView(), "privacy-dialog");
     click(tr("common.close"));
+    checkRegistrationFallbacks();
     requestRegistration();
     socialEnabled = true;
     click(tr("account.confirmed_sign_in"));
@@ -526,10 +564,19 @@ final class AccountChecks {
     app.captureAccount(gate, "login-social");
     checkSocialLogin("Facebook");
     checkSocialLogin("Google");
+    requestRegistration();
+    android.content.SharedPreferences pending = app.getTargetContext().getSharedPreferences("angler-account", 0);
+    String signupVerifier = pending.getString("pkce", "");
     click(tr("account.set_or_reset_password"));
     type(tr("account.email"), "test@example.invalid");
     click(tr("account.send_password_setup_link"));
     find(tr("account.open_inbox"));
+    if (!"recovery".equals(pending.getString("pkcePurpose", ""))
+        || signupVerifier.equals(pending.getString("pkce", "")))
+      throw new AssertionError("Submitting recovery retained the signup verifier or purpose");
+    deliverCallback(Uri.parse(gate.getPackageName() + "://account/callback?code=fixture-stale-signup"));
+    find(tr("account.could_not_complete_this_step_check_your"));
+    find(tr("account.recovery_link_help").replace("{email}", "test@example.invalid"));
     requestAnotherLink();
     deliverCallback(Uri.parse(gate.getPackageName() + "://account/callback?code=fixture-code"));
     type(tr("account.new_password"), PASSWORD);
@@ -586,14 +633,89 @@ final class AccountChecks {
     }
   }
 
-  private int acceptEmail(URL url, JSONObject body) throws Exception {
+  /** Check the public email request without assuming the server will send a message. */
+  private boolean validEmailRequest(URL url, JSONObject body) throws Exception {
     String redirect = Uri.parse(url.toString()).getQueryParameter("redirect_to");
-    if (!(app.getTargetContext().getPackageName() + "://account/callback").equals(redirect)
-        || !body.getString("code_challenge").matches("[A-Za-z0-9_-]{43}")
-        || !"s256".equals(body.getString("code_challenge_method"))
-        || !"test@example.invalid".equals(body.getString("email"))) return 400;
+    return (app.getTargetContext().getPackageName() + "://account/callback").equals(redirect)
+        && body.getString("code_challenge").matches("[A-Za-z0-9_-]{43}")
+        && "s256".equals(body.getString("code_challenge_method"))
+        && "test@example.invalid".equals(body.getString("email"));
+  }
+
+  private int acceptEmail(URL url, JSONObject body) throws Exception {
+    if (!validEmailRequest(url, body)) return 400;
     sentEmails++;
     return 200;
+  }
+
+  /** Exercise real account controls when signup is rejected or returns no deliverable email. */
+  private void checkRegistrationFallbacks() throws Exception {
+    android.content.SharedPreferences pending = app.getTargetContext().getSharedPreferences("angler-account", 0);
+    int delivered = sentEmails;
+    int recoveries = recoveryRequests;
+    for (int status : new int[] {422, 429, 500, -1}) {
+      signupStatus = status;
+      signupCode = status == 422 ? "weak_password" : "user_already_exists";
+      submitRegistration(PASSWORD);
+      find(tr(status == 422 ? "account.choose_a_stronger_password" : status == 429
+          ? "account.too_many_attempts_please_try_again_later" : "account.could_not_complete_this_step_check_your"));
+      find(tr("account.register"));
+      if (pending.getBoolean("pkceMailAccepted", false))
+        throw new AssertionError("Failed signup was marked as an accepted email request");
+      click(tr("account.back_to_sign_in"));
+    }
+    existingSignup = true;
+    for (int status : new int[] {0, 422}) {
+      signupStatus = status;
+      signupCode = "user_already_exists";
+      int signIns = passwordSignIns;
+      submitRegistration("unused-new-password");
+      find(tr("account.confirm_email_or_sign_in"));
+      find(tr("account.signup_confirmation_help").replace("{email}", "test@example.invalid"));
+      // The explicit error path still stores the request's verifier for the same generic screen.
+      String verifier = pending.getString("pkce", "");
+      expectedChallenge = Base64.encodeToString(MessageDigest.getInstance("SHA-256")
+          .digest(verifier.getBytes(StandardCharsets.US_ASCII)),
+          Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+      int retries = resendRequests;
+      click(tr("account.request_another_link"));
+      find(tr("account.new_link_requested_check_your_inbox"));
+      if (resendRequests != retries + 1 || sentEmails != delivered || recoveryRequests != recoveries
+          || passwordSignIns != signIns)
+        throw new AssertionError("Existing signup must not dispatch confirmation or recovery mail");
+      limitNextResend = true;
+      click(tr("account.request_another_link"));
+      find(tr("account.too_many_attempts_please_try_again_later"));
+      failNextResend = 500;
+      click(tr("account.request_another_link"));
+      find(tr("account.could_not_complete_this_step_check_your"));
+      click(tr("account.set_or_reset_password"));
+      find(tr("account.password_setup"));
+      if (!"test@example.invalid".contentEquals(find(tr("account.email")).getText())
+          || !verifier.equals(pending.getString("pkce", ""))
+          || !"signup".equals(pending.getString("pkcePurpose", ""))
+          || recoveryRequests != recoveries)
+        throw new AssertionError("Opening recovery lost the address or changed the pending confirmation");
+      click(tr("account.back_to_sign_in"));
+      click(tr("account.return_to_confirmation"));
+      gate = next("AccountActivity", () -> app.runOnMainSync(gate::recreate));
+      find(tr("account.confirm_email_or_sign_in"));
+      find(tr("account.signup_confirmation_help").replace("{email}", "test@example.invalid"));
+      click(tr("account.confirmed_sign_in"));
+      if (!"test@example.invalid".contentEquals(find(tr("account.email")).getText()))
+        throw new AssertionError("Returning sign-in lost the registration address");
+      type(tr("account.password"), PASSWORD);
+      click(tr("common.sign_in"));
+      find(tr("account.display_name_2_60_characters"));
+      if (passwordSignIns != signIns + 1) throw new AssertionError("Original-password sign-in did not authenticate once");
+      if (pending.contains("pkce")) throw new AssertionError("Verified password login retained stale signup state");
+      click(tr("account.back_to_sign_in"));
+    }
+    if (sentEmails != delivered || recoveryRequests != recoveries)
+      throw new AssertionError("Account fallback navigation implicitly sent email");
+    existingSignup = false;
+    signupStatus = 0;
+    signupCode = "";
   }
 
   private void requestAnotherLink() throws Exception {
@@ -769,10 +891,11 @@ final class AccountChecks {
     // CLEAR_TOP reuses the original profile activity.
     gate = profileGate;
     int emailsBefore = sentEmails;
+    int signInsBefore = passwordSignIns;
     type(tr("account.email"), "test@example.invalid");
     type(tr("account.password"), PASSWORD);
     gate = next("GroupsActivity", () -> click(tr("common.sign_in")));
-    if (passwordSignIns != 1 || sentEmails != emailsBefore)
+    if (passwordSignIns != signInsBefore + 1 || sentEmails != emailsBefore)
       throw new AssertionError("Routine sign-in sent email");
     find("River crew" + tr("groups.owner"));
     app.runOnMainSync(gate::finish);
@@ -866,11 +989,16 @@ final class AccountChecks {
   }
 
   private void requestRegistration() throws Exception {
+    submitRegistration(PASSWORD);
+    find(tr("account.open_inbox"));
+  }
+
+  /** Submit the visible signup form without assuming the service will create an account. */
+  private void submitRegistration(String password) throws Exception {
     click(tr("account.create_account"));
     type(tr("account.email"), "test@example.invalid");
-    type(tr("account.new_password"), PASSWORD);
+    type(tr("account.new_password"), password);
     click(tr("account.register"));
-    find(tr("account.open_inbox"));
   }
 
   /**
