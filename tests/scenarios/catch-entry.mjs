@@ -33,11 +33,14 @@ export async function run({ check, words, json }) {
     ['-.75', '14,25', [-0.75, 14.25]],
   ];
   function choose(species) {
-    field('catch-search').value = species === 'manual' ? '' : species;
-    field('catch-search').dispatchEvent(new Event('input'));
-    field('fish').value = species;
-    field('fish').dispatchEvent(new Event('change'));
-    field('fish-name').value = '  Local name  ';
+    field('catch-search').value = species === 'manual' ? '  Local name  ' : species;
+    field('catch-search').dispatchEvent(new Event('input', { bubbles: true }));
+    const suggestion = [...field('catch-suggestions').children].find(
+      (option) => option.dataset.key === species,
+    );
+    assert.ok(suggestion, 'Missing species suggestion for ' + species);
+    suggestion.click();
+    assert.equal(field('catch-search').checkValidity(), true);
   }
   try {
     for (const species of ['manual', 'Esox lucius', 'Cyprinus carpio']) {

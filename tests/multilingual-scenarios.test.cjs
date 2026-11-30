@@ -11,7 +11,8 @@ const minimum = {
   'catch-entry': 145,
   'public-cards': 576,
   'public-reader-lifecycle': 3,
-  'field-guide': 123,
+  // The single species field removes the obsolete fish selector and custom-name hints.
+  'field-guide': 121,
   'field-rules': 81,
   'online-screens': 182,
   'journal-restore': 60,

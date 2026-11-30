@@ -100,6 +100,7 @@ export async function catchForm({ view, nav, pack, waterDirectory }) {
     }
   };
   view.dispose = () => {
+    species.dispose();
     positionInput.dispose();
     photoInput.dispose();
   };
@@ -119,6 +120,8 @@ export async function catchForm({ view, nav, pack, waterDirectory }) {
     }
     const fish = species.record();
     if (!fish.speciesName) {
+      by('catch-search').focus();
+      by('catch-search').reportValidity();
       toast(t('catch_form.enter_a_fish_species'));
       return;
     }
