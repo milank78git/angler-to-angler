@@ -760,7 +760,7 @@
  "atlas_settings.atlas_bundled_with_the_app": "Sovelluksen mukana toimitettu Atlas",
  "atlas_settings.atlas_edition": "Atlas-painos",
  "atlas_settings.check_automatically_every_day": "Tarkista automaattisesti joka päivä",
- "atlas_settings.check_now": "Tarkista nyt »",
+ "atlas_settings.check_now": "Tarkista päivitykset",
  "atlas_settings.checking_the_atlas": "Atlasta tarkistetaan…",
  "atlas_settings.last_successful_check": "Viimeinen onnistunut tarkistus",
  "atlas_settings.the_phone_checks_the_atlas_when_online": "Puhelin tarkistaa atlaksen, kun se on verkossa. Jos Android viivästyttää tarkistusta, sovelluksen avaaminen korvaa sen.",

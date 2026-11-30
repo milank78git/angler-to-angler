@@ -793,7 +793,7 @@
  "atlas_settings.atlas_bundled_with_the_app": "Atlas u paketu s aplikacijom",
  "atlas_settings.atlas_edition": "Izdanje Atlasa",
  "atlas_settings.check_automatically_every_day": "Automatska provjera svaki dan",
- "atlas_settings.check_now": "Provjerite sada",
+ "atlas_settings.check_now": "Provjeri ažuriranja",
  "atlas_settings.checking_the_atlas": "Provjera atlasa…",
  "atlas_settings.last_successful_check": "Posljednja uspješna provjera",
  "atlas_settings.the_phone_checks_the_atlas_when_online": "Telefon provjerava atlas kada je na mreži. Ako Android odgodi provjeru, otvaranje aplikacije nadoknađuje.",

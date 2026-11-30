@@ -718,7 +718,7 @@ public final class AccountActivity extends LocalizedActivity {
     action(text("store.deletion_request"), AccountLayout.Action.SECONDARY,
         () -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
             "https://milank78git.github.io/angler-to-angler/delete-account/"))));
-    action(text("common.water_atlas_updates"), AccountLayout.Action.SECONDARY,
+    action(text("settings.title"), AccountLayout.Action.SECONDARY,
         () -> startActivity(new Intent(this, WaterSettingsActivity.class)));
     action(
         text("common.fishing_groups"),

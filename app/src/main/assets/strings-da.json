@@ -756,7 +756,7 @@
  "atlas_settings.atlas_bundled_with_the_app": "Atlas bundtet med app'en",
  "atlas_settings.atlas_edition": "Atlas udgave",
  "atlas_settings.check_automatically_every_day": "Tjek automatisk hver dag",
- "atlas_settings.check_now": "Tjek det nu",
+ "atlas_settings.check_now": "Søg efter opdateringer",
  "atlas_settings.checking_the_atlas": "Tjekker atlasset…",
  "atlas_settings.last_successful_check": "Sidste vellykkede kontrol",
  "atlas_settings.the_phone_checks_the_atlas_when_online": "Telefonen tjekker atlasset, når den er online. Hvis Android udsætter kontrollen, indhentes åbningen af appen.",

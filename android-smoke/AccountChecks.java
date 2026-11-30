@@ -1040,7 +1040,7 @@ final class AccountChecks {
     click(tr("common.back"));
     app.clickReady("#atlas-settings");
     if (((CheckBox)find(daily)).isChecked()) throw new AssertionError("Manual preference was lost");
-    // Make yesterday's successful check due, then enable automatic updates without pressing Check now.
+    // Make yesterday's successful check due, then enable automatic updates without a manual check.
     atlas.manifest = goodManifest;
     android.content.SharedPreferences prefs = app.getTargetContext().getSharedPreferences("water-atlas", 0);
     prefs.edit().putLong("checked", 0).putLong("attempt", 0).commit();
