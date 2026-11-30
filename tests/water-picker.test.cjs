@@ -483,6 +483,46 @@ test('one water lookup selects explicit identities throughout journal, rules and
     },
   );
 
+  await t.test('seasons opens without a water and waits for a species before showing local rules', async () => {
+    const local = { ...river, id: pack.waters[0].id, name: 'Berounka 1', key: 'CZ:401001' };
+    const waterDirectory = directory([local]);
+    const activeView = view({ page: 'rules', day: pack.revision });
+    await rulesScreen({ view: activeView, nav: noNavigation, pack, waterDirectory, hints: {} });
+    assert.equal(by('rule-water-search').value, '');
+    assert.equal(by('rule-water').value, '');
+    assert.equal(by('status').textContent, '');
+    assert.equal(by('watch').textContent, '');
+
+    choose(local.key, 'rule-water');
+    assert.equal(by('species').value, '');
+    assert.equal(by('status').textContent, '');
+    assert.equal(by('watch').textContent, '');
+    assert.equal(by('rule-sources').hidden, true);
+
+    const species = by('species');
+    species.value = 'barbel';
+    species.dispatchEvent(new Event('change'));
+    assert.ok(by('status').textContent);
+    assert.equal(by('rule-sources').hidden, false);
+
+    species.value = '';
+    species.dispatchEvent(new Event('change'));
+    assert.equal(by('status').textContent, '');
+    assert.equal(by('watch').textContent, '');
+    assert.equal(by('rule-sources').hidden, true);
+
+    await rulesScreen({
+      view: view({ page: 'waterRules', id: local.id, latin: pack.species.barbel.latin, day: pack.revision }),
+      nav: noNavigation,
+      pack,
+      waterDirectory,
+      hints: {},
+    });
+    assert.equal(by('rule-water').value, local.key);
+    assert.equal(by('species').value, 'barbel');
+    assert.ok(by('status').textContent);
+  });
+
   await t.test(
     'rule lookup previews a unique match and clears stale rules for ambiguous searches',
     async () => {

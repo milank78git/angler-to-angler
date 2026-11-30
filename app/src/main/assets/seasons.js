@@ -72,6 +72,13 @@ function ruleResult(pack, w) {
   const section = by('section').value,
     speciesId = by('species').value;
   const selectedDay = by('rule-date').value;
+  by('watch').replaceChildren();
+  by('rule-sources').hidden = !speciesId;
+  if (!speciesId) {
+    by('status').replaceChildren();
+    by('rule-coverage').textContent = '';
+    return;
+  }
   replaceMarkup(by('status'), localSeasonHtml(pack, w, section, speciesId, selectedDay));
   const period = section === 'main' ? datedRule(w, speciesId, selectedDay) : undefined;
   by('rule-coverage').textContent = period
@@ -86,7 +93,6 @@ function ruleResult(pack, w) {
         ' ' +
         displayDay(pack.until);
   const key = pack.id + '/' + w.id + '/' + speciesId;
-  by('watch').replaceChildren();
   if (!window.Device || section !== 'main') return;
   const watching = Device.watching(key),
     today = Domain.today(pack.zone);
@@ -110,8 +116,7 @@ function ruleResult(pack, w) {
 export async function rulesScreen({ view, pack, nav, waterDirectory, hints }) {
   const { route } = view;
   const contextual = route.page === 'waterRules';
-  const site =
-    route.id === undefined && !route.country ? waterDirectory.waters[0] : waterDirectory.byId.get(route.id);
+  const site = waterDirectory.byId.get(route.id);
   const fixed = contextual && !route.country && site;
   const picker = fixed
     ? selectField('rule-water', t('common.water'), [[site.key, waterOption(site)]], site.key)
@@ -222,7 +227,12 @@ async function showWaterRules(view, pack, nav, waterDirectory, site) {
       route.section || 'main',
     )}
     <div class="pair"><div>
-      ${selectField('species', t('common.fish_species'), species, route.species || fishId || species[0][0])}</div><div>
+      ${selectField(
+        'species',
+        t('common.fish_species'),
+        [['', t('dated_rules.choose_species')], ...species],
+        route.species ?? fishId ?? '',
+      )}</div><div>
       <label for="rule-date">${t('seasons.fishing_date')}</label><input id="rule-date" type="date"
       value="${esc(route.day ?? Domain.today(pack.zone))}"></div></div>`,
   );
