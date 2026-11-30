@@ -1,4 +1,4 @@
-plugins { id 'com.android.application' version '8.13.2' }
+plugins { id 'com.android.application' version '9.5.3' }
 def appLinkHost = providers.exec { commandLine 'python3', rootProject.file('scripts/app-link-host.py') }.standardOutput.asText.get().trim()
 def projectPages = System.getenv('ANGLER_ACCOUNT_PAGES') ?: 'false'
 if (!(projectPages in ['true', 'false']) || (projectPages == 'true' && System.getenv('ANGLER_APP_LINK_HOST')?.trim())) {
