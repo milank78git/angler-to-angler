@@ -95,8 +95,8 @@ export async function communityOnPhone(action, fixture, controls) {
     await page('trip');
     await click('#add');
     await page('newCatch');
-    set('#fish', 'manual');
-    set('#fish-name', 'Field perch');
+    set('#catch-search', 'Field perch');
+    await click('#catch-suggestions [data-key="manual"]');
     set('#bait', 'Private bait');
     set('#technique', 'Private technique');
     find('#form').requestSubmit();
