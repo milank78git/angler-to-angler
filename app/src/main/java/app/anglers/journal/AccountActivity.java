@@ -84,19 +84,21 @@ public final class AccountActivity extends LocalizedActivity {
     String invite = getIntent().getStringExtra("invite");
     if (invite != null && intent.getData() != null) intent.putExtra("invite", invite);
     setIntent(intent);
-    if (intent.hasExtra("invite") && intent.getData() == null) {
-      if (!AccountStore.active(this).isEmpty()) enter();
-      else login();
-      return;
-    }
-    if (intent.hasExtra("fieldAlert") && !AccountStore.active(this).isEmpty()) { enter(); return; }
     if ((intent.getBooleanExtra("groupsSignIn", false)
             || intent.getBooleanExtra("profileSignIn", false))
         && intent.getData() == null) {
       groupLogin = intent.getBooleanExtra("groupsSignIn", false);
       profileLogin = intent.getBooleanExtra("profileSignIn", false);
       login();
-    } else callback(intent);
+      return;
+    }
+    if (intent.hasExtra("invite") && intent.getData() == null) {
+      if (!groupLogin && !profileLogin && !AccountStore.active(this).isEmpty()) enter();
+      else login();
+      return;
+    }
+    if (intent.hasExtra("fieldAlert") && !AccountStore.active(this).isEmpty()) { enter(); return; }
+    callback(intent);
   }
 
   /** Cancel pending authentication work owned by this activity. */
@@ -681,14 +683,18 @@ public final class AccountActivity extends LocalizedActivity {
             getIntent().removeExtra("groupsSignIn");
             getIntent().putExtra("manage", true);
             manage();
-            startActivity(new Intent(this, GroupsActivity.class));
+            Intent groups = new Intent(this, GroupsActivity.class);
+            String invite = GroupInvitation.parse(getIntent().getStringExtra("invite"), getPackageName());
+            if (invite != null) groups.putExtra("invite", invite);
+            getIntent().removeExtra("invite");
+            startActivity(groups);
           } else enter();
         });
   }
 
   /** Launch the destination requested by the signed-in user. */
   private void enter() {
-    String invite = getIntent().getStringExtra("invite");
+    String invite = GroupInvitation.parse(getIntent().getStringExtra("invite"), getPackageName());
     if (invite != null) {
       startActivity(new Intent(this, GroupsActivity.class).putExtra("invite", invite));
       finish();

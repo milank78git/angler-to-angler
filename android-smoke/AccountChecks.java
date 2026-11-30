@@ -43,6 +43,8 @@ final class AccountChecks {
   private static final String PASSWORD = "fixture-password";
   private volatile String ownGroup;
   private volatile boolean rosterMember, invitationRevoked;
+  private volatile boolean failNextGroupJoin;
+  private volatile int groupJoinRequests, groupJoins;
   private static final String ROSTER_ID = "71111111-6111-4111-8111-111111111111";
   private volatile JSONObject savedCard;
   private volatile int cardRevision;
@@ -437,6 +439,17 @@ final class AccountChecks {
                               if (!body.getString("group_id").equals(ownGroup)) return 403;
                               response = new JSONObject().put("code", INVITE).toString();
                               break;
+                            case "/rest/v1/rpc/angler_group_join":
+                              groupJoinRequests++;
+                              if (body.length() != 1 || !INVITE.equals(body.getString("invite_code"))) return 400;
+                              if (expireGroupSession) return 401;
+                              if (failNextGroupJoin) {
+                                failNextGroupJoin = false;
+                                return 503;
+                              }
+                              groupJoins++;
+                              response = "{}";
+                              break;
                             case "/rest/v1/rpc/angler_registration_profile":
                             case "/rest/v1/rpc/angler_profile":
                               response = accepted ? profile().toString() : "null";
@@ -777,7 +790,108 @@ final class AccountChecks {
     find("River crew" + tr("groups.owner"));
     app.runOnMainSync(gate::finish);
     gate = profileGate;
+    return invitations(next("FishingActivity", () -> click(tr("account.open_journal"))));
+  }
+
+  /** Receive and paste invitations, keeping explicit confirmation through online sign-in retries. */
+  private Activity invitations(Activity journal) throws Exception {
+    gate = journal;
+    Uri link = Uri.parse(gate.getPackageName() + "://group/join?code=" + INVITE.toUpperCase(java.util.Locale.ROOT));
+    gate = next("GroupsActivity", () -> deliverCallback(link));
+    invitationInput(INVITE);
+    if (groupJoinRequests != 0) throw new AssertionError("Opening an invitation joined automatically");
+    dialogButton(android.R.id.button2);
+    click(tr("groups.refresh_groups"));
+    find("River crew" + tr("groups.owner"));
+    noInvitationDialog();
+    if (groupJoinRequests != 0) throw new AssertionError("Cancelled invitation was submitted");
+
+    click(tr("groups.join_with_a_code"));
+    type(tr("groups.invitation_code"), "https://example.invalid/invite/#" + INVITE);
+    dialogButton(android.R.id.button1);
+    EditText input = (EditText) find(tr("groups.invitation_code"));
+    if (input.getError() == null || groupJoinRequests != 0)
+      throw new AssertionError("Foreign invitation URL passed validation");
+    String shared = "https://milank78git.github.io/angler-to-angler/invite/#" + INVITE;
+    type(tr("groups.invitation_code"), shared);
+    failNextGroupJoin = true;
+    dialogButton(android.R.id.button1);
+    find(tr("groups.could_not_confirm_the_change_check_your"));
+    invitationInput(shared);
+    if (groupJoinRequests != 1 || groupJoins != 0)
+      throw new AssertionError("Whole invitation URL did not reach the retryable join");
+    dialogButton(android.R.id.button1);
+    find("River crew" + tr("groups.owner"));
+    noInvitationDialog();
+    if (groupJoinRequests != 2 || groupJoins != 1)
+      throw new AssertionError("Retry did not explicitly join with the parsed invitation code");
+
+    // An expired online credential must keep the original deep link through a new account screen.
+    app.runOnMainSync(gate::finish);
+    gate = journal;
+    expireGroupSession = true;
+    gate = next("GroupsActivity", () -> deliverCallback(link));
+    find(tr("common.sign_in"));
+    expireGroupSession = false;
+    gate = next("AccountActivity", () -> click(tr("common.sign_in")));
+    type(tr("account.email"), "test@example.invalid");
+    type(tr("account.password"), PASSWORD);
+    gate = next("GroupsActivity", () -> click(tr("common.sign_in")));
+    invitationInput(INVITE);
+    if (groupJoinRequests != 2) throw new AssertionError("Sign-in automatically accepted an invitation");
+
+    // A later 401 after pasting a link must also survive reusing the existing account Activity.
+    type(tr("groups.invitation_code"), "https://milank78git.github.io/angler-to-angler/invite#" + INVITE);
+    expireGroupSession = true;
+    dialogButton(android.R.id.button1);
+    find(tr("common.sign_in"));
+    int attempted = groupJoinRequests;
+    if (attempted != 3 || groupJoins != 1)
+      throw new AssertionError("The confirmation did not exercise expired join authentication");
+    expireGroupSession = false;
+    click(tr("common.sign_in"));
+    gate = profileGate;
+    type(tr("account.email"), "test@example.invalid");
+    type(tr("account.password"), PASSWORD);
+    gate = next("GroupsActivity", () -> click(tr("common.sign_in")));
+    invitationInput(INVITE);
+    if (groupJoinRequests != attempted) throw new AssertionError("Reauthentication retried a join without confirmation");
+    dialogButton(android.R.id.button1);
+    find("River crew" + tr("groups.owner"));
+    noInvitationDialog();
+    if (groupJoinRequests != attempted + 1 || groupJoins != 2)
+      throw new AssertionError("Pending invitation was lost during join reauthentication");
+    app.runOnMainSync(gate::finish);
+    gate = profileGate;
     return next("FishingActivity", () -> click(tr("account.open_journal")));
+  }
+
+  /** Inspect the actual editable invitation field, including its retained text after failures. */
+  private void invitationInput(String expected) throws Exception {
+    EditText input = (EditText) find(tr("groups.invitation_code"));
+    app.runOnMainSync(() -> {
+      if (!expected.contentEquals(input.getText()))
+        throw new AssertionError("Invitation input was not retained");
+    });
+  }
+
+  /** Cancellation and success must return to groups without reopening the invitation prompt. */
+  private void noInvitationDialog() throws Exception {
+    for (int attempt = 0; attempt < 80; attempt++) {
+      boolean[] visible = {false};
+      boolean[] refreshed = {false};
+      app.runOnMainSync(() -> {
+        for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+          TextView input = match(root, tr("groups.invitation_code"));
+          if (input instanceof EditText && input.isShown()) visible[0] = true;
+        }
+        refreshed[0] = match(gate.findViewById(android.R.id.content),
+            "River crew" + tr("groups.owner")) != null;
+      });
+      if (refreshed[0] && !visible[0]) return;
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Groups did not finish refreshing without the consumed invitation");
   }
 
   /** Read the exact posted preview through the member's normal group screen. */

@@ -45,14 +45,16 @@ test('generated pilot and preview web pages run only their pinned inline code', 
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   for (const [flags, pkg] of [[[], pilot], [['--preview'], pilot + '.preview']]) {
     execFileSync('python3', [path.join(root, 'scripts/build-account-pages.py'), folder, ...flags]);
-    const page = fs.readFileSync(path.join(folder, 'account/index.html'), 'utf8');
-    assert.ok(page.includes('name="android-package" content="' + pkg + '"'));
-    assert.ok(page.includes('name="referrer" content="no-referrer"'));
-    for (const tag of ['script', 'style']) {
-      const [, inline] = page.match(new RegExp('<'+tag+'>([\\s\\S]*?)</'+tag+'>'));
-      const digest = crypto.createHash('sha256').update(inline).digest('base64');
-      assert.ok(page.includes(tag + "-src 'sha256-" + digest + "'"));
+    for (const route of ['account', 'invite']) {
+      const page = fs.readFileSync(path.join(folder, route, 'index.html'), 'utf8');
+      assert.ok(page.includes('name="android-package" content="' + pkg + '"'));
+      assert.ok(page.includes('name="referrer" content="no-referrer"'));
+      for (const tag of ['script', 'style']) {
+        const [, inline] = page.match(new RegExp('<'+tag+'>([\\s\\S]*?)</'+tag+'>'));
+        const digest = crypto.createHash('sha256').update(inline).digest('base64');
+        assert.ok(page.includes(tag + "-src 'sha256-" + digest + "'"));
+      }
+      assert.ok(!page.includes('<script src='));
     }
-    assert.ok(!page.includes('<script src='));
   }
 });
