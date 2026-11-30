@@ -1,4 +1,8 @@
 -- Rewording privacy information must never rewrite an existing acknowledgement.
+-- Production commits document revisions before account requests use them.
+-- This rollback fixture runs several revisions in one transaction, where a nested
+-- SQL-function cache can retain a folded earlier revision. Replan at each upgrade.
+discard plans;
 -- CI runs this upgrade in a fresh session, without earlier fixtures' temporary helpers.
 create or replace function pg_temp.privacy_copy_check(ok boolean, detail text) returns void language plpgsql as $$
 begin if ok is distinct from true then raise exception '%',detail; end if; end $$;
@@ -12,6 +16,7 @@ select pg_temp.privacy_copy_check(public.angler_registration_profile()->>'curren
   'Returning fixture did not accept the previous privacy bundle');
 
 \ir ../supabase/migrations/20261130013857_account_privacy_copy_revision.sql
+discard plans;
 
 select pg_temp.privacy_copy_check(not exists(select from angler_private.acceptances where privacy_revision='2026-11-30')
   and exists(select from angler_private.acceptances where user_id=auth.uid()
