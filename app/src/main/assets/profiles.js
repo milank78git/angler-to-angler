@@ -14,6 +14,7 @@ import {
   textInput,
   trackEdits,
   toast,
+  link,
 } from './ui.js';
 import { rpc, failure, photoPayload } from './profile-api.js';
 
@@ -126,7 +127,14 @@ export async function profileScreen({ view, nav }) {
           button('directory', t('profiles.angler_directory'), 'secondary') +
           button('evidence', t('common.my_submitted_catch_photos'), 'secondary') +
           button('account-settings', t('profiles.account_and_group_settings'), 'secondary') +
-          '</div>'
+          '</div>' +
+          '<details id="support-development" class="fold"><summary>' +
+          esc(t('profiles.support_development')) +
+          '</summary><div class="fold-body"><p>' +
+          esc(t('profiles.support_development_description')) +
+          '</p><p>' +
+          link('https://horistum.com/inpage/rybari-sobe/', t('profiles.project_website')) +
+          '</p></div></details>'
         : ''),
   );
   bindBack(nav);
