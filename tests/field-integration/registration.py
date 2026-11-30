@@ -261,7 +261,7 @@ def existing_registration(identity):
     # Opening recovery is navigation only; it must neither send an email nor discard confirmation.
     tap('account.set_or_reset_password')
     control('account.password_setup')
-    assert control('account.email', 'android.widget.EditText')['text'] == address
+    assert control('account.email', 'android.widget.EditText', visible_text=address)['text'] == address
     tap('account.back_to_sign_in')
     tap('account.return_to_confirmation')
     shell('am', 'force-stop', PACKAGE)
@@ -270,7 +270,7 @@ def existing_registration(identity):
     control('account.signup_confirmation_help',
             visible_text=LABELS['account.signup_confirmation_help'].replace('{email}', address))
     tap('account.confirmed_sign_in')
-    assert control('account.email', 'android.widget.EditText')['text'] == address
+    assert control('account.email', 'android.widget.EditText', visible_text=address)['text'] == address
     enter('account.password', password)
     tap('common.sign_in', 'android.widget.Button')
     tap('account.fresh_journal', optional=True)
