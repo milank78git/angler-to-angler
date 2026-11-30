@@ -58,7 +58,9 @@ when moving to a supported device.
 
 4. Run **Android pilot** on `main` with the tag field empty to publish the APK.
 
-Configure the public Actions variable `ANGLER_ACCOUNT_CONFIG` as described in [Accounts](accounts.md). The closed-pilot mail configuration still restricts who can sign in.
+Configure the public Actions variable `ANGLER_ACCOUNT_CONFIG` as described in [Accounts](accounts.md).
+The pilot no longer displays the original operator-only mail instructions. Verify actual mail
+delivery to external addresses when changing the deployment configuration.
 
 The **Android pilot** run summary links to the Preview APK ZIP as soon as it is uploaded. Extract the APK and install it beside the standard pilot. Published updates for existing pilot installations appear in Releases after signing.
 

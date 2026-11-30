@@ -6,6 +6,7 @@ import shutil
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+from account_notices import deployment_notices
 
 source = os.environ.get("ANGLER_ACCOUNT_CONFIG_FILE")
 raw = Path(source).read_text() if source else os.environ.get("ANGLER_ACCOUNT_CONFIG", "{}")
@@ -27,6 +28,7 @@ if config != {}:
         raise SystemExit("Account URL must be a bare HTTPS origin")
     if not re.fullmatch(r"sb_publishable_[A-Za-z0-9_-]+", config["publishableKey"]):
         raise SystemExit("Only a public Supabase publishable key can be packaged")
+    config["deploymentNotices"] = deployment_notices(config)
 out = Path(sys.argv[1])
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")

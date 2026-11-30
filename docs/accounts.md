@@ -11,6 +11,14 @@ The repository contains a mobile client and a PostgreSQL migration for Supabase 
 {"url":"https://YOUR-PROJECT.supabase.co","publishableKey":"sb_publishable_…","deploymentNotices":{"en":"Operator-approved deployment details in English","cs":"Operator-approved deployment details in Czech"}}
 ```
 
+The build replaces the exact obsolete operator-only notice from the original pilot with the
+reviewed account guidance in `data/account-notice-corrections.json`. Both Android asset generation
+and the public privacy page apply this correction, including the legacy `deploymentCs` /
+`deploymentEn` input format. The correction is limited to the pilot origin and the recorded text
+in each language; other approved deployment notices remain unchanged. Do not put project
+identifiers or internal test instructions in user-facing notices. Keep real processor and
+retention details accurate rather than asserting that configuration has not been confirmed.
+
 After the provider verifies the person, the client checks the profile through authenticated RPCs. A new profile needs a private date of birth, a display name, an explicit terms acceptance and a separate privacy acknowledgement. The service stamps both revisions and the time. A document update requires a new immutable revision in the migration and client, replacing the text in the four bundled documents. Serve the same change to all languages. Preserve old text in Git and acceptance history in the database.
 
 The phone keeps a verified profile identifier and timestamp for up to seven days of offline access. On secured devices Android Keystore gates the encrypted refresh token with system authentication. Passwords and access tokens are never written to application storage. An unlocked session locks on screen-off, process death or a minute in the background. Android 10 and later offer system biometrics or device credentials. Older devices use the system screen lock. Without a secure screen lock the next cold start requires online sign-in. Signing out locks this device and cancels local reminders. During foreground use the app checks the profile online once the last verification is a day old. A matching account, age band and current terms renew the seven-day window. After expiry the user needs a connection to unlock it. The current form stays in memory during that unlock. Earlier data on a shared phone are linked only by the initial user's explicit choice. Erasure of a hosted account does not remotely wipe an offline device.

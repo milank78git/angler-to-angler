@@ -484,8 +484,8 @@ final class AccountChecks {
                                 return 400;
                               }
                               if (!body.getString("birth_date").equals("1978-01-01") || !body.getString("nickname").equals("River")
-                                  || !body.getString("terms").equals("2026-11-29")
-                                  || !body.getString("privacy").equals("2026-11-29")) return 400;
+                                  || !body.getString("terms").equals("2026-11-30")
+                                  || !body.getString("privacy").equals("2026-11-30")) return 400;
                               response =
                                   new JSONObject()
                                       .put("id", ID)
