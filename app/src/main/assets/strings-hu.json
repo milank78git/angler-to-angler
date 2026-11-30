@@ -782,7 +782,7 @@
  "atlas_settings.atlas_bundled_with_the_app": "Az alkalmazáshoz mellékelt atlasz",
  "atlas_settings.atlas_edition": "Az Atlas kiadás",
  "atlas_settings.check_automatically_every_day": "Automatikus ellenőrzés minden nap",
- "atlas_settings.check_now": "Ellenőrizze most",
+ "atlas_settings.check_now": "Frissítések keresése",
  "atlas_settings.checking_the_atlas": "Az atlasz ellenőrzése…",
  "atlas_settings.last_successful_check": "Utolsó sikeres ellenőrzés",
  "atlas_settings.the_phone_checks_the_atlas_when_online": "A telefon ellenőrzi az atlaszt, ha online. Ha a Android elhalasztja az ellenőrzést, az alkalmazás megnyitása felzárkózik.",

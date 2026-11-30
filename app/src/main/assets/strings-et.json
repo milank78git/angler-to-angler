@@ -760,7 +760,7 @@
  "atlas_settings.atlas_bundled_with_the_app": "Atlas koos rakendusega",
  "atlas_settings.atlas_edition": "Atlase väljaanne",
  "atlas_settings.check_automatically_every_day": "Kontrollige automaatselt iga päev",
- "atlas_settings.check_now": "Vaata kohe",
+ "atlas_settings.check_now": "Kontrolli uuendusi",
  "atlas_settings.checking_the_atlas": "Atlase kontrollimine…",
  "atlas_settings.last_successful_check": "Viimane edukas kontroll",
  "atlas_settings.the_phone_checks_the_atlas_when_online": "Telefon kontrollib atlas, kui võrgus. Kui Android lükkab kontrolli edasi, rakenduse avamine jõuab järele.",

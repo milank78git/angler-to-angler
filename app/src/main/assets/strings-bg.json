@@ -798,7 +798,7 @@
  "atlas_settings.atlas_bundled_with_the_app": "Атлас в комплект с приложението",
  "atlas_settings.atlas_edition": "Издание на Атлас",
  "atlas_settings.check_automatically_every_day": "Проверявайте автоматично всеки ден",
- "atlas_settings.check_now": "Проверете сега",
+ "atlas_settings.check_now": "Проверка за актуализации",
  "atlas_settings.checking_the_atlas": "Проверявам атласа…",
  "atlas_settings.last_successful_check": "Последна успешна проверка",
  "atlas_settings.the_phone_checks_the_atlas_when_online": "Телефонът проверява атласа, когато е онлайн. Ако Android отложи проверката, отварянето на приложението настига.",
