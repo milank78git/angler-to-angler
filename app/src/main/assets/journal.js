@@ -1,3 +1,5 @@
+import { validateCatchLengthMm } from './fish-length.js';
+
 /** Create an identifier for a new private record or a retryable write before contacting a service. */
 export const newJournalId = () =>
   typeof crypto.randomUUID === 'function'
@@ -111,6 +113,7 @@ export function createJournal(factory = globalThis.indexedDB, name = 'angler-fie
 
   /** The caller supplies the full replacement record and its optional photo on every save. */
   function saveCatch(record, photo, original) {
+    validateCatchLengthMm(record.lengthMm, record.speciesId);
     return transaction(['trips', 'catches', 'photos', 'fingerprints'], 'readwrite', (tx) => {
       const parent = tx.objectStore('trips').get(record.tripId);
       parent.onsuccess = () => {

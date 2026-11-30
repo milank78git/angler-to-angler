@@ -27,6 +27,18 @@ test('manual centimetres round to integer millimetres', () => {
   for (const v of ['0', '-2', 'x', '2600', '0.02', '0x20', '1e2', '0b10'])
     assert.throws(() => d.lengthMm(v));
 });
+test('species-aware length input rejects implausible raw values before millimetre rounding', () => {
+  const grayling = 'Thymallus thymallus';
+  assert.equal(d.lengthMm('35,5', grayling), 355);
+  assert.equal(d.lengthMm('35.5', grayling), 355);
+  assert.equal(d.lengthMm('10', grayling), 100, 'A released fish below its legal retention size can be recorded');
+  assert.equal(d.lengthMm('  ', grayling), null);
+  assert.equal(d.lengthMm('120', grayling), 1200);
+  for (const value of ['120.001', '120,01', '121', '15555', 'Infinity', 'NaN', '35cm'])
+    assert.throws(() => d.lengthMm(value, grayling), /^Error: length$/);
+  assert.equal(d.lengthMm('2500'), 25000, 'Unreviewed species retain the broad fallback');
+  assert.throws(() => d.lengthMm('2500.001'), /^Error: length$/);
+});
 test('regional seasons include both boundaries and wrap across New Year', () => {
   for (const [day, expected] of [
     ['2026-03-15', 'outside'],

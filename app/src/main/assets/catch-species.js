@@ -49,7 +49,7 @@ export function catchRulesHtml(pack, directory, site, day, latin) {
 }
 
 /** Use the trip's country independently of the language and the last country browsed in the catalogue. */
-export function bindCatchSpecies(pack, trip, directory, original = null) {
+export function bindCatchSpecies(pack, trip, directory, original = null, onSelection = null) {
   const select = by('fish'),
     search = by('catch-search'),
     manualName = by('fish-name');
@@ -81,6 +81,7 @@ export function bindCatchSpecies(pack, trip, directory, original = null) {
   /** Show the manual input or refresh the open rule panel for the selected species. */
   function showSelection() {
     const custom = select.value === manual;
+    onSelection?.(custom ? null : select.value);
     by('custom-fish').hidden = !custom;
     manualName.required = custom;
     panel.hidden = !site || !select.value;

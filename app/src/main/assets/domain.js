@@ -1,3 +1,5 @@
+import { catchLengthBounds } from './fish-length.js';
+
 /** Normalize accents, case and spaces before matching catalogue names or water numbers. */
 function fold(value) {
   return value
@@ -52,10 +54,12 @@ function point(lat, lon) {
   return { lat: a, lon: b };
 }
 /** Preserve an empty measurement and round a valid centimetre value once for journal storage. */
-function lengthMm(input) {
+function lengthMm(input, speciesId = null) {
   if (!String(input).trim()) return null;
   const cm = decimal(input);
-  if (!Number.isFinite(cm) || cm <= 0 || cm > 2500 || Math.round(cm * 10) < 1) throw Error('length');
+  if (!Number.isFinite(cm) || cm <= 0 || Math.round(cm * 10) < 1) throw Error('length');
+  const { limitCm } = catchLengthBounds(speciesId);
+  if (cm > limitCm) throw Object.assign(Error('length'), { limitCm });
   return Math.round(cm * 10);
 }
 
