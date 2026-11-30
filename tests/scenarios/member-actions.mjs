@@ -13,7 +13,7 @@ import {
   commerceBuy,
   enrollment,
 } from '../../app/src/main/assets/commerce.js';
-import { profileDetailsSummary } from '../../app/src/main/assets/angler-details.js';
+import { profileScreen } from '../../app/src/main/assets/profiles.js';
 import { replaceMarkup } from '../../app/src/main/assets/markup.js';
 import { emptyState } from '../../app/src/main/assets/ui.js';
 
@@ -282,14 +282,16 @@ export async function run({ check, words, locale, json }) {
     }
     for (const details of [{}, { age: 17 }, { expiry: '2028-02-29' }, { age: 48, expiry: '2028-02-29' }]) {
       await check('profile-summary/' + Object.keys(details).join('+'), async () => {
-        const text = document.createElement('p');
-        text.id = 'private-summary';
-        host.replaceChildren(text);
+        const calls = [];
         window.Device.profileRequest = (id, op) => {
-          assert.equal(op, 'my_details');
-          window.profileReply(id, 200, details);
+          calls.push(op);
+          window.profileReply(id, 200, op === 'card' ? { name: 'Fixture angler', groups: [] } : details);
         };
-        await profileDetailsSummary(viewFor({}));
+        await profileScreen({ view: viewFor({}), nav: {} });
+        await yieldTurn();
+        assert.deepEqual(calls, ['card', 'my_details']);
+        const text = host.querySelector('.angler-card #private-summary');
+        assert.ok(text);
         const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
           new Date('2028-02-29T12:00:00Z'),
         );
@@ -302,6 +304,11 @@ export async function run({ check, words, locale, json }) {
             .filter(Boolean)
             .join(' / '),
         );
+
+        calls.length = 0;
+        await profileScreen({ view: viewFor({ id: 'another-angler' }), nav: {} });
+        assert.deepEqual(calls, ['card']);
+        assert.equal(by('private-summary'), null);
       });
     }
     for (const yes of [false, true]) {
