@@ -1,0 +1,106 @@
+name: Release to Google Play
+on:
+  release:
+    types: [published, released]
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      upload:
+        required: true
+        type: boolean
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published application tag (vX.Y.Z-build.N)'
+        required: true
+        type: string
+      upload:
+        description: 'Also submit to the configured Google Play track'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease &&
+       startsWith(github.event.release.tag_name, 'v') && contains(github.event.release.tag_name, '-build.') &&
+       vars.GOOGLE_PLAY_TRACK != '')
+    uses: ./.github/workflows/play.yml
+    with:
+      release_tag: ${{ inputs.tag || github.event.release.tag_name }}
+
+  sign:
+    needs: bundle
+    runs-on: ubuntu-24.04
+    environment: google-play
+    steps:
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: play-release-bundle
+          path: input
+      - name: Sign with the Play upload key and verify the signed archive
+        env:
+          KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ vars.PLAY_UPLOAD_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keystore=$(mktemp)
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "${KEYSTORE_B64:?Set PLAY_UPLOAD_KEYSTORE_BASE64}" | base64 --decode > "$keystore"
+          export KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+          jarsigner -keystore "$keystore" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD \
+            -signedjar play-release-signed.aab input/app-play-release.aab "${KEY_ALIAS:?Set PLAY_UPLOAD_ALIAS}"
+          jarsigner -verify -strict -keystore "$keystore" -storepass:env STORE_PASSWORD play-release-signed.aab "$KEY_ALIAS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: play-signed-${{ needs.bundle.outputs.version_code }}
+          path: play-release-signed.aab
+          if-no-files-found: error
+          overwrite: true
+
+  submit:
+    if: github.event_name == 'release' || inputs.upload
+    needs: [bundle, sign]
+    runs-on: ubuntu-24.04
+    environment: google-play
+    concurrency:
+      group: google-play-publisher
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: play-signed-${{ needs.bundle.outputs.version_code }}
+          path: signed
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        id: google
+        with:
+          workload_identity_provider: ${{ vars.PLAY_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Submit the release
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          PLAY_TRACK: ${{ vars.GOOGLE_PLAY_TRACK }}
+          RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          VERSION_CODE: ${{ needs.bundle.outputs.version_code }}
+        run: python3 scripts/play/publish.py signed/play-release-signed.aab
