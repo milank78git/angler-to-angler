@@ -87,6 +87,7 @@ export async function profileScreen({ view, nav }) {
       esc(card.name) +
       '</h1>' +
       (card.hometown ? '<p>' + esc(card.hometown) + '</p>' : '') +
+      (own ? '<div id="private-summary" class="meta"></div>' : '') +
       '</div></div>' +
       (card.tagline ? '<h2>' + esc(card.tagline) + '</h2>' : '') +
       (card.biography ? '<p class="biography">' + esc(card.biography) + '</p>' : '') +
@@ -116,7 +117,6 @@ export async function profileScreen({ view, nav }) {
           button('edit-card', t('profiles.edit_profile'), 'secondary') +
           button('private-details', t('license.details'), 'secondary') +
           '</div>' +
-          '<p id="private-summary" class="meta"></p>' +
           '<div class="actions">' +
           button('tip-market', t('tips.title'), 'secondary') +
           button('my-public-cards', t('common.my_public_cards'), 'secondary') +
