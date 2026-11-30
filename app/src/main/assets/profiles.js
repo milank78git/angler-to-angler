@@ -113,7 +113,7 @@ export async function profileScreen({ view, nav }) {
       (!own ? button('report-profile', t('moderation.report'), 'secondary') : '') +
       (own
         ? '<div class="actions">' +
-          button('edit-card', t('profiles.edit_profile'), 'primary') +
+          button('edit-card', t('profiles.edit_profile'), 'secondary') +
           button('private-details', t('license.details'), 'secondary') +
           '</div>' +
           '<p id="private-summary" class="meta"></p>' +
