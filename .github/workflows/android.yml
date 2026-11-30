@@ -90,11 +90,10 @@ jobs:
       - run: npm run check
       - run: python3 scripts/index-db-functions.py --check
       - name: Validate dictionaries and compare translations with the pull request base
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [[ -n "$BASE_SHA" ]]; then
-            python3 scripts/index-translations.py --check --against "$BASE_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # The first parent of the checked-out PR merge is the base actually under test.
+            python3 scripts/index-translations.py --check --against HEAD^1
           else
             python3 scripts/index-translations.py --check
           fi
