@@ -106,7 +106,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_private.apply_birth_date_change()` | [20261128030000](../supabase/migrations/20261128030000_age_correction_journal_epoch.sql#L1) |  |
 | `angler_private.check_nickname_scripts()` | [20261127134328](../supabase/migrations/20261127134328_distinguish_mixed_script_nicknames.sql#L1) |  |
 | `angler_private.correct_birth_date(uuid, date, date)` | [20261126150200](../supabase/migrations/20261126150200_birth_date_corrections.sql#L77) |  |
-| `angler_private.document_revision()` | [20261129070000](../supabase/migrations/20261129070000_free_community_tips.sql#L157) |  |
+| `angler_private.document_revision()` | [20261130013857](../supabase/migrations/20261130013857_account_privacy_copy_revision.sql#L3) |  |
 | `angler_private.group_subject(uuid, text, boolean)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L103) |  |
 | `angler_private.limit_write()` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L10) |  |
 | `angler_private.nickname_key(text)` | [20261126045000](../supabase/migrations/20261126045000_nickname_identity.sql#L12) |  |

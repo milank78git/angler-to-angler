@@ -1,0 +1,13 @@
+{
+  "origin": "https://ybduerxxscdzjktbxchn.supabase.co",
+  "notices": {
+    "cs": {
+      "previous": "Uzavřený test provozovatele. Ověření účtu a profil zpracovává projekt ybduerxxscdzjktbxchn u Supabase. Použij e-mail člena projektového týmu. Provozovatel dosud nepotvrdil dodavatele pošty, doby uchování provozních protokolů a záloh ani podmínky případného předání dat mimo EHP. Toto sestavení je určeno pro vlastní test provozovatele.",
+      "current": "Při registraci e-mailem použij vlastní adresu, ke které máš přístup. Ověříš ji odkazem v registračním e-mailu. Stejná adresa slouží k obnovení hesla. Při dalším přihlášení e-mailem použij tuto adresu a heslo. S dotazy k účtu nebo ochraně osobních údajů se obrať na info@horistum.com."
+    },
+    "en": {
+      "previous": "Closed operator test. Supabase project ybduerxxscdzjktbxchn processes sign-in and profile records. Use a project team member's email address. The operator has yet to confirm the mail processor, log and backup retention, and any international transfer arrangements. This build is for the operator's own testing.",
+      "current": "When registering by email, use your own address that you can access. Verify it using the link in the registration email. The same address is used for password recovery. For subsequent email sign-ins, use this address and your password. Contact info@horistum.com with questions about your account or personal data."
+    }
+  }
+}
