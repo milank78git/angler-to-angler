@@ -71,7 +71,7 @@ export function catchRulesHtml(pack, directory, site, day, latin) {
 }
 
 /** Use the trip's country independently of the language and the last country browsed in the catalogue. */
-export function bindCatchSpecies(pack, trip, directory, original = null) {
+export function bindCatchSpecies(pack, trip, directory, original = null, onSelection = null) {
   const select = by('fish'),
     search = by('catch-search'),
     host = by('catch-lookup'),
@@ -140,6 +140,7 @@ export function bindCatchSpecies(pack, trip, directory, original = null) {
 
   /** Keep rules tied to a confirmed identity, never to a partially typed query. */
   function showSelection() {
+    onSelection?.(select.value === manual ? null : select.value || null);
     panel.hidden = !site || !select.value;
     if (panel.hidden) replaceMarkup(body, '');
     else if (panel.open)

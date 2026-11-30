@@ -802,11 +802,19 @@ textarea {
 .savebar button {
   width: 100%;
 }
+.field-error,
+.field-warning {
+  border-radius: 12px;
+  padding: 12px;
+}
 .field-error {
   color: #922f20;
   background: #ffe8dc;
-  border-radius: 12px;
-  padding: 12px;
+}
+.field-warning {
+  color: var(--ink);
+  background: var(--tint);
+  border-left: 4px solid var(--focus);
 }
 .result {
   margin: 0;
