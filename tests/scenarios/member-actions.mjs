@@ -308,7 +308,12 @@ export async function run({ check, words, locale, json }) {
         const support = by('support-development');
         assert.equal(support.open, false);
         assert.equal(support.querySelector('summary').textContent, words('profiles.support_development'));
-        assert.equal(support.querySelector('a').href, 'https://horistum.com/inpage/rybari-sobe/');
+        assert.equal(
+          support.querySelector('a').href,
+          locale === 'cs'
+            ? 'https://www.horistum.cz/inpage/rybari-sobe/'
+            : 'https://horistum.com/inpage/rybari-sobe/',
+        );
 
         calls.length = 0;
         await profileScreen({ view: viewFor({ id: 'another-angler' }), nav: {} });

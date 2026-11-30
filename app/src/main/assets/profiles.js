@@ -1,4 +1,5 @@
 import { insertMarkup, replaceMarkup } from './markup.js';
+import { language } from './i18n.js';
 import { profileDetailsSummary } from './angler-details.js';
 import {
   by,
@@ -133,7 +134,12 @@ export async function profileScreen({ view, nav }) {
           '</summary><div class="fold-body"><p>' +
           esc(t('profiles.support_development_description')) +
           '</p><p>' +
-          link('https://horistum.com/inpage/rybari-sobe/', t('profiles.project_website')) +
+          link(
+            language === 'cs'
+              ? 'https://www.horistum.cz/inpage/rybari-sobe/'
+              : 'https://horistum.com/inpage/rybari-sobe/',
+            t('profiles.project_website'),
+          ) +
           '</p></div></details>'
         : ''),
   );
