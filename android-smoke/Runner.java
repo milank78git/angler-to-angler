@@ -211,7 +211,10 @@ public final class Runner extends Instrumentation {
   /** Search and choose in one visible field without dismissing the Android keyboard. */
   private void checkLiveRuleSearch() throws Exception {
     waitFor("document.querySelector('#rule-water').getClientRects().length===0"
-        + " && document.querySelector('#rule-water-search').getAttribute('role')==='combobox'");
+        + " && document.querySelector('#rule-water-search').getAttribute('role')==='combobox'"
+        + " && document.querySelector('#rule-water-search').value===''"
+        + " && document.querySelector('#status').textContent===''"
+        + " && !document.querySelector('#watch-toggle')");
     js("document.querySelector('#rule-water-search').focus()");
     setControl("#rule-water-search", "Lipno", "input");
     String lipnoKey = "CZ:CRS:4615686";
@@ -978,7 +981,12 @@ public final class Runner extends Instrumentation {
       clickReady("#rule-water-suggestions [data-key='CZ:401009']");
       waitFor("document.querySelector('#rule-water').value==='CZ:401009'"
           + " && !!document.querySelector('label[for=rule-water-search] + .field-hint')"
-          + " && document.activeElement.id==='rule-water-search'");
+          + " && document.activeElement.id==='rule-water-search'"
+          + " && document.querySelector('#species')?.value===''"
+          + " && document.querySelector('#status').textContent===''"
+          + " && !document.querySelector('#watch-toggle')");
+      setControl("#species", "pike", "change");
+      waitFor("!!document.querySelector('#status .result')");
       capture("seasons");
       js("document.querySelector('#theme').click();document.querySelector('#tabwaters').click()");
       waitFor("document.querySelector('#saved').getAttribute('aria-pressed')==='true'");
@@ -1004,9 +1012,10 @@ public final class Runner extends Instrumentation {
       ActivityChecks.report(this);
       js("document.querySelector('#open-rules').click()");
       waitFor("document.querySelector('#rule-water').disabled");
-      js(
-          "document.querySelector('#rule-date').value='2026-06-15';document.querySelector('#rule-date').dispatchEvent(new"
-              + " Event('change'))");
+      setControl("#rule-date", "2026-06-15", "change");
+      waitFor("document.querySelector('#species')?.value===''"
+          + " && document.querySelector('#status').textContent===''");
+      setControl("#species", "pike", "change");
       waitFor("!!document.querySelector('.result.closed')");
       sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
       waitFor("!!document.querySelector('#new-trip')");
