@@ -115,7 +115,9 @@ export async function profileScreen({ view, nav }) {
         ? '<div class="actions">' +
           button('edit-card', t('profiles.edit_profile'), 'primary') +
           button('private-details', t('license.details'), 'secondary') +
+          '</div>' +
           '<p id="private-summary" class="meta"></p>' +
+          '<div class="actions">' +
           button('tip-market', t('tips.title'), 'secondary') +
           button('my-public-cards', t('common.my_public_cards'), 'secondary') +
           button('my-activity', t('common.my_activity_contributions'), 'secondary') +
