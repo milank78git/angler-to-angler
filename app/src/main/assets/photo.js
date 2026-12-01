@@ -38,7 +38,7 @@ export async function competitionPhoto(file, edge) {
   /** Read a four-byte WebP chunk identifier at the supplied offset. */
   const type = (offset) => view.getUint32(offset);
   if (bytes.length < 20 || type(0) !== 0x52494646 || type(8) !== 0x57454250) throw Error('WebP');
-  for (let offset = 12; offset + 8 <= bytes.length; ) {
+  for (let offset = 12; offset + 8 <= bytes.length;) {
     const length = view.getUint32(offset + 4, true),
       padded = length + (length % 2);
     if (offset + 8 + padded > bytes.length) throw Error('WebP chunk');
