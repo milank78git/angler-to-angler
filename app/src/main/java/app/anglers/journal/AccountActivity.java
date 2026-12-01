@@ -197,25 +197,31 @@ public final class AccountActivity extends LocalizedActivity {
               emailForm(true);
             })
         .setEnabled(ready);
-    LinearLayout social = new LinearLayout(this);
-    social.setOrientation(LinearLayout.VERTICAL);
-    ui.form.addView(social);
+    LinearLayout social = providerSection();
     ui.label(text("age.before_signup"));
-    if (ready) loadProviders(social, send);
+    if (ready) loadProviders(social, send, "google", "facebook");
     else
       ui.message(text("account.sign_in_is_currently_unavailable"));
     documents();
     action(text("settings.language"), AccountLayout.Action.LINK, () -> AppLanguage.pick(this));
   }
 
+  /** Reserve space for the provider buttons while the current page loads its auth settings. */
+  private LinearLayout providerSection() {
+    LinearLayout social = new LinearLayout(this);
+    social.setOrientation(LinearLayout.VERTICAL);
+    ui.form.addView(social);
+    return social;
+  }
+
   /**
    * Discover enabled providers once for this page without blocking email or a returning callback.
    */
-  private void loadProviders(LinearLayout social, Button emailButton) {
+  private void loadProviders(LinearLayout social, Button emailButton, String... providers) {
     requests.discoverProviders(service, enabled -> {
       if (social.getParent() != ui.form) return;
       if (enabled.has("email")) emailButton.setEnabled(enabled.optBoolean("email"));
-      for (String provider : new String[] {"google", "facebook"}) {
+      for (String provider : providers) {
         if (!enabled.optBoolean(provider)) continue;
         String name = provider.equals("google") ? "Google" : "Facebook";
         Button button =
@@ -290,11 +296,12 @@ public final class AccountActivity extends LocalizedActivity {
     ui.page(
         recovery ? text("account.password_setup") : text("account.registration"),
         false);
+    if (!recovery) ui.label(text("age.before_signup"));
+    LinearLayout social = recovery ? null : providerSection();
     ui.label(
         recovery
             ? text("account.if_you_already_have_an_account_well")
             : text("account.choose_a_password_with_at_least_8"));
-    if (!recovery) ui.label(text("age.before_signup"));
     EditText address = addressField(recovery
         ? text("account.the_password_reset_link_will_go_to")
         : text("account.enter_an_email_address_where_you_can"));
@@ -303,7 +310,7 @@ public final class AccountActivity extends LocalizedActivity {
       login();
     };
     EditText password = recovery ? null : passwordField(true);
-    action(
+    Button send = action(
         recovery
             ? text("account.send_password_setup_link")
             : text("account.register"),
@@ -336,6 +343,7 @@ public final class AccountActivity extends LocalizedActivity {
                 }
               });
         });
+    if (social != null) loadProviders(social, send, "google");
     action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 

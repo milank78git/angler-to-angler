@@ -592,6 +592,8 @@ final class AccountChecks {
     app.captureAccount(gate, "login-social");
     checkSocialLogin("Facebook");
     checkSocialLogin("Google");
+    click(tr("account.create_account"));
+    checkSocialLogin("Google");
     requestRegistration();
     signupVerifier = pending.getString("pkce", "");
     click(tr("account.set_or_reset_password"));
@@ -1289,6 +1291,8 @@ final class AccountChecks {
     if (expectedChallenge == null || !expectedChallenge.matches("[A-Za-z0-9_-]{43}"))
       throw new AssertionError("Missing S256 challenge");
     deliverCallback(Uri.parse(redirect + "?code=fixture-code"));
+    find(tr("age.birth_date"));
+    assertDisabled(tr("common.save_profile"));
     click(tr("account.back_to_sign_in"));
     expectedChallenge = null;
   }
