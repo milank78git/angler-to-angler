@@ -1,4 +1,4 @@
-plugins { id 'com.android.application' version '8.13.2' }
+plugins { id 'com.android.application' version '9.5.3' }
 def appLinkHost = providers.exec { commandLine 'python3', rootProject.file('scripts/app-link-host.py') }.standardOutput.asText.get().trim()
 def projectPages = System.getenv('ANGLER_ACCOUNT_PAGES') ?: 'false'
 if (!(projectPages in ['true', 'false']) || (projectPages == 'true' && System.getenv('ANGLER_APP_LINK_HOST')?.trim())) {
@@ -12,6 +12,7 @@ if (!(buildCode ==~ /[1-9][0-9]{0,9}/) || buildCode.toLong() > 2100000000L) {
 android {
     namespace 'app.anglers.journal'
     compileSdk 36
+    buildFeatures { resValues = true }
     flavorDimensions += 'channel'
     productFlavors {
         // These installable candidates are re-signed with the pinned pilot certificate for distribution.
@@ -33,16 +34,22 @@ android {
     }
 }
 
-def accountAssets = layout.buildDirectory.dir('generated/accountAssets')
-def generateAccountConfig = tasks.register('generateAccountConfig', Exec) {
-    def output = accountAssets.get().file('account-config.json').asFile
-    outputs.dir(accountAssets)
-    outputs.upToDateWhen { false }
-    workingDir rootProject.projectDir
-    commandLine 'python3', rootProject.file('scripts/account-config.py'), output
+abstract class GenerateAccountAssets extends Exec {
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+}
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def generateAssets = tasks.register("generate${variant.name.capitalize()}AccountAssets", GenerateAccountAssets) { task ->
+        // The account configuration can change between invocations for the same variant.
+        outputs.upToDateWhen { false }
+        workingDir rootProject.projectDir
+        commandLine 'python3', rootProject.file('scripts/account-config.py')
+        doFirst { task.args(task.outputDirectory.file('account-config.json').get().asFile) }
+    }
+    variant.sources.assets.addGeneratedSourceDirectory(generateAssets) { task -> task.outputDirectory }
 }
 android.sourceSets.preview.java.srcDir('src/pilot/java')
-android.sourceSets.main.assets.srcDir(accountAssets)
 if (System.getenv('ANDROID_DEBUG_KEYSTORE')) {
     android.signingConfigs.debug.storeFile = file(System.getenv('ANDROID_DEBUG_KEYSTORE'))
 }
@@ -51,7 +58,6 @@ tasks.register('printDebugKeystore') {
     dependsOn 'validateSigningPreviewDebug'
     doLast { println android.signingConfigs.debug.storeFile.absolutePath }
 }
-tasks.named('preBuild').configure { dependsOn(generateAccountConfig) }
 
 // Ship the same store-free implementation in every distribution.
 android.sourceSets.play.java.setSrcDirs(['src/pilot/java'])
