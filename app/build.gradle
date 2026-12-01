@@ -39,7 +39,7 @@ abstract class GenerateAccountAssets extends Exec {
     abstract DirectoryProperty getOutputDirectory()
 }
 
-androidComponents.onVariants { variant ->
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     def generateAssets = tasks.register("generate${variant.name.capitalize()}AccountAssets", GenerateAccountAssets) { task ->
         // The account configuration can change between invocations for the same variant.
         outputs.upToDateWhen { false }
