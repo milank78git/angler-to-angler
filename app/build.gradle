@@ -12,6 +12,7 @@ if (!(buildCode ==~ /[1-9][0-9]{0,9}/) || buildCode.toLong() > 2100000000L) {
 android {
     namespace 'app.anglers.journal'
     compileSdk 36
+    buildFeatures { resValues = true }
     flavorDimensions += 'channel'
     productFlavors {
         // These installable candidates are re-signed with the pinned pilot certificate for distribution.
