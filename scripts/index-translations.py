@@ -76,6 +76,32 @@ def prior_json(ref, path):
     return json.loads(subprocess.check_output(["git", "show", spec], cwd=ROOT))
 
 
+LEGAL_DOCUMENTS = ("terms", "privacy", "optional-profile")
+
+
+def review_status(english, locales):
+    """Validate translation-status.json and return its legal languages and legal message IDs."""
+    status = read(ASSETS / "translation-status.json")
+    reviewed = status.get("reviewed")
+    legal = status.get("legal")
+    if not isinstance(reviewed, list) or "en" not in reviewed or not set(reviewed) <= set(locales):
+        raise ValueError("translation-status.json: reviewed must list packaged languages including en")
+    if not isinstance(legal, dict) or not isinstance(legal.get("languages"), list) \
+            or not isinstance(legal.get("messages"), list):
+        raise ValueError("translation-status.json: legal needs languages and messages lists")
+    languages, messages = set(legal["languages"]), set(legal["messages"])
+    # A legal language is shown without the machine-translation label, so a native speaker must have reviewed it.
+    if "en" not in languages or not languages <= set(reviewed):
+        raise ValueError("translation-status.json: legal languages must be reviewed and include en")
+    if not messages <= english.keys():
+        raise ValueError(f"translation-status.json: unknown legal messages {sorted(messages - english.keys())}")
+    for code in sorted(languages):
+        for document in LEGAL_DOCUMENTS:
+            if not (ASSETS / f"{document}-{code}.txt").is_file():
+                raise ValueError(f"Legal language {code} lacks {document}-{code}.txt")
+    return languages, messages
+
+
 def registered_locales(packs):
     """Require identical official EU languages in the picker, Android settings and packaged dictionaries."""
     manifest = ASSETS / "ui-locales.json"
@@ -143,14 +169,19 @@ def check(show_coverage=False, against=None):
     if against:
         subprocess.run(["git", "rev-parse", "--verify", f"{against}^{{commit}}"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     registered_locales(packs)
+    legal_languages, legal_messages = review_status(english, [p.stem[8:] for p in packs])
     for p in packs:
         entries = read(p)
         locale = p.stem[8:]
+        # Consent and legal texts come from a reviewed legal language, so other dictionaries need no draft.
+        optional = set() if locale in legal_languages else legal_messages
+        if locale in legal_languages and legal_messages - entries.keys():
+            raise ValueError(f"{p.name}: legal language lacks {sorted(legal_messages - entries.keys())}")
         previous = prior_json(against, p) or {}
-        removed = (previous.keys() & english.keys()) - entries.keys()
+        removed = (previous.keys() & english.keys()) - entries.keys() - optional
         if removed:
             raise ValueError(f"{p.name}: existing translations removed: {sorted(removed)}")
-        missing = english.keys() - entries.keys()
+        missing = english.keys() - entries.keys() - optional
         if missing:
             raise ValueError(f"{p.name}: missing {len(missing)} messages: {sorted(missing)[:8]}")
         guide_count = len(guide_keys & entries.keys())

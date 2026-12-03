@@ -420,7 +420,13 @@ final class AccountChecks {
                                         .put("name", "River crew")
                                         .put("memberCount", rosterMember ? 2 : 1)
                                         .put("owner", true));
-                              response = new JSONObject().put("groups", list).toString();
+                              response = new JSONObject().put("groups", list).put("ageBand", "adult").toString();
+                              break;
+                            case "/rest/v1/rpc/angler_family_permissions":
+                              JSONObject child = new JSONObject().put("child", ROSTER_ID).put("name", "Brook")
+                                  .put("group", ownGroup).put("groupName", "River crew")
+                                  .put("catch", false).put("tip", true);
+                              response = new JSONObject().put("items", new org.json.JSONArray().put(child)).toString();
                               break;
                             case "/rest/v1/rpc/angler_group_tip_post":
                               if (!body.getString("group_id").equals(ownGroup)
@@ -969,6 +975,10 @@ final class AccountChecks {
     dialogButton(android.R.id.button1);
     find(tr("groups.members") + "1");
     app.captureAccount(gate, "groups");
+    if (cs) {
+      JSONObject czech = app.targetAsset("strings-cs.json");
+      checkFamilyNotices(czech, czech, "");
+    }
     click("River crew" + tr("groups.owner"));
     click(tr("groups.issue_invitation"));
     TextView invitation = find(tr("groups.the_code_lasts_24_hours_a_new"));
@@ -1119,6 +1129,19 @@ final class AccountChecks {
       Thread.sleep(100);
     }
     throw new AssertionError("Groups did not finish refreshing without the consumed invitation");
+  }
+
+  /** Check both parental consent dialogs before returning to group management. */
+  void checkFamilyNotices(JSONObject ui, JSONObject legal, String languageNote) throws Exception {
+    click(ui.getString("age.family_settings"));
+    click(ui.getString("age.allow") + " · " + ui.getString("age.catches"));
+    find("Brook · River crew\n" + legal.getString("age.grant_info") + languageNote);
+    click(ui.getString("common.cancel"));
+    click(ui.getString("age.withdraw") + " · " + ui.getString("age.tips"));
+    find("Brook · River crew\n" + legal.getString("age.withdraw_info") + languageNote);
+    click(ui.getString("common.cancel"));
+    click(ui.getString("groups.back_to_groups"));
+    find("River crew" + ui.getString("groups.owner"));
   }
 
   /** Read the exact posted preview through the member's normal group screen. */

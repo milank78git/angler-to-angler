@@ -100,6 +100,7 @@ jobs:
       - run: python3 tests/translation-coverage.py
       - run: python3 tests/account-documents.py
       - run: python3 tests/account-links.py
+      - run: python3 tests/fish-names-import.py
       - if: vars.ANDROID_ROTATED_CERTIFICATE != '' || vars.ANGLER_APP_LINK_HOST != ''
         run: python3 scripts/build-account-links.py build/account-links
       - name: Check live Android association before issuing HTTPS links

@@ -104,7 +104,7 @@ export async function run({ check, words, locale, json }) {
           assert.equal(view.dirty, false);
         });
       }
-    for (const eligible of ['none', 'own', 'other-day', 'already-submitted']) {
+    for (const eligible of ['none', 'own', 'other-day', 'already-submitted', 'consent']) {
       await check('review/' + eligible, async () => {
         const row = document.createElement('article'),
           opened = [],
@@ -116,10 +116,20 @@ export async function run({ check, words, locale, json }) {
         const record = { ...entry, hasPhoto: eligible !== 'own', capture };
         window.Device.profileRequest = (id, op, raw) => {
           reads.push([op, JSON.parse(raw)]);
-          window.profileReply(id, 200, { items: [{ id: entry.id }] });
+          window.profileReply(id, 200, { items: eligible === 'already-submitted' ? [{ id: entry.id }] : [] });
         };
         addVerificationAction(row, record, trip, viewFor({}), { open: (...args) => opened.push(args) });
-        if (eligible === 'already-submitted') {
+        if (eligible === 'consent') {
+          const pending = row.querySelector('button').onclick();
+          await until(() => by('confirmation').open);
+          const legalLocale = json('translation-status.json').legal.languages.includes(locale) ? locale : 'en';
+          const reviewed = json(`strings-${legalLocale}.json`)['verification.the_reviewer_will_see_the_catch_photo'];
+          const note = locale === legalLocale ? '' : ' ' + words('account.legal_text_in_english');
+          assert.equal(by('confirmation-message').textContent, reviewed + note);
+          confirm(false);
+          await pending;
+          assert.deepEqual(reads.map(([operation]) => operation), ['evidence_list']);
+        } else if (eligible === 'already-submitted') {
           await row.querySelector('button').onclick();
           assert.deepEqual(opened, [['evidence', { onlyId: entry.id }]]);
           assert.equal(reads.length, 1);

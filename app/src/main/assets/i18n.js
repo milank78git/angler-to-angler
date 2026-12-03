@@ -15,6 +15,10 @@ export let languageTag = baseTag(requested);
 const parts = languageTag.toLowerCase().split('-');
 export let language = parts[0];
 export let contentLanguage = 'en';
+/** True while the interface uses a dictionary that no native speaker has reviewed. */
+export let machineTranslated = false;
+/** The reviewed language of the legal documents, consent and their acknowledgements. */
+export let legalLanguage = 'en';
 let messages = {};
 
 /** Reject a missing resource before the dictionary overlay can install it. */
@@ -26,7 +30,26 @@ async function json(path) {
 
 /** Overlay existing packs from least to most specific so partial regional packs inherit each message. */
 export async function loadDictionary() {
-  const [english, available] = await Promise.all([json('strings-en.json'), json('ui-locales.json')]);
+  const [english, available, status] = await Promise.all([
+    json('strings-en.json'),
+    json('ui-locales.json'),
+    json('translation-status.json').catch(() => null),
+  ]);
+  messages = { ...english };
+  contentLanguage = legalLanguage = 'en';
+  machineTranslated = false;
+  // Without a usable registry we cannot distinguish consent from ordinary interface text.
+  if (
+    !Array.isArray(status?.reviewed) ||
+    !status.reviewed.includes('en') ||
+    !Array.isArray(status?.legal?.languages) ||
+    !status.legal.languages.includes('en') ||
+    !Array.isArray(status.legal.messages) ||
+    !status.legal.messages.length
+  ) {
+    language = languageTag = 'en';
+    return;
+  }
   // Keep regional formatting for supported languages. Retired phone or saved locales use English.
   language = available.includes(parts[0]) ? parts[0] : 'en';
   languageTag = language === parts[0] ? baseTag(requested) : 'en';
@@ -36,14 +59,26 @@ export async function loadDictionary() {
   const packs = await Promise.all(
     candidates.map((code) => json('strings-' + code + '.json').catch(() => null)),
   );
-  messages = { ...english };
-  contentLanguage = 'en';
+  let legalPack = english;
   packs.forEach((pack, index) => {
     if (pack) {
       Object.assign(messages, pack);
       contentLanguage = candidates[index];
+      if (status.reviewed.includes(contentLanguage) && status.legal.languages.includes(contentLanguage)) {
+        legalLanguage = contentLanguage;
+        legalPack = pack;
+      }
     }
   });
+  machineTranslated = !status.reviewed.includes(contentLanguage);
+  for (const key of status.legal.messages) {
+    if (key in english) messages[key] = legalPack[key] ?? english[key];
+  }
+}
+
+/** Explain once, in the interface language, why the consent text that precedes it is in English. */
+export function legalLanguageNote() {
+  return legalLanguage === contentLanguage ? '' : ' ' + label('account.legal_text_in_english');
 }
 
 /** Look up the effective message after regional and English fallback have been applied. */

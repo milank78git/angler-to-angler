@@ -70,5 +70,10 @@
   "Scomber scombrus": {
     "en": "Atlantic mackerel",
     "cs": "Makrela obecná"
+  },
+  "Merluccius merluccius": {
+    "fr": "Merlu commun",
+    "ga": "colmóir Eorpach",
+    "pl": "Morszczuk zwyczajny"
   }
 }

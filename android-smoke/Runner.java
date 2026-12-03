@@ -23,7 +23,7 @@ public final class Runner extends Instrumentation {
     start();
   }
 
-  private org.json.JSONObject targetAsset(String name) {
+  org.json.JSONObject targetAsset(String name) {
     try (java.io.InputStream in = getTargetContext().getAssets().open(name);
         java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(
             in, java.nio.charset.StandardCharsets.UTF_8))) {
@@ -725,12 +725,27 @@ public final class Runner extends Instrumentation {
     java.util.Locale german = java.util.Locale.GERMAN;
     String germanName = german.getDisplayName(german);
     org.json.JSONObject de = targetAsset("strings-de.json");
+    // The picker marks every dictionary that no native speaker has reviewed as a machine translation.
+    org.json.JSONArray reviewedCodes = targetAsset("translation-status.json").optJSONArray("reviewed");
+    boolean reviewed = false;
+    for (int i = 0; reviewedCodes != null && i < reviewedCodes.length(); i++) reviewed |= "de".equals(reviewedCodes.optString(i));
+    String germanOption = germanName + (reviewed ? "" : " · " + label("settings.machine_translation"));
     reportStep("Choose German");
-    accounts.pickLanguage(label("settings.language")+" · "+original.getDisplayName(original), germanName);
+    accounts.pickLanguage(label("settings.language")+" · "+original.getDisplayName(original), germanOption);
     accounts.click(de.getString("common.back"));
     bindVisibleWeb();
     waitFor("document.documentElement.lang==='de' && document.querySelector('#profile')?.textContent === "
         + org.json.JSONObject.quote(de.getString("profile.title")));
+    Activity groups = startActivitySync(new Intent()
+        .setClassName(getTargetContext().getPackageName(), "app.anglers.journal.GroupsActivity")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    try {
+      accounts.checkFamilyNotices(de, targetAsset("strings-en.json"),
+          "\n\n" + de.getString("account.legal_text_in_english"));
+    } finally {
+      runOnMainSync(groups::finish);
+    }
+    bindVisibleWeb();
     clickReady("#atlas-settings");
     reportStep("Restore the phone language");
     accounts.pickLanguage(de.getString("settings.language")+" · "+germanName, de.getString("settings.language_system"));

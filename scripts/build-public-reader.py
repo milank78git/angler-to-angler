@@ -22,7 +22,7 @@ if (parts.scheme != 'https' or origin != 'https://' + parts.netloc
 args.output.mkdir(parents=True, exist_ok=True)
 for name in ['reader.css', 'reader.js']:
     shutil.copyfile(root / 'web/catch-card' / name, args.output / name)
-for name in ['public-card-view.js', 'public-card-view.css', 'i18n.js', 'ui-locales.json']:
+for name in ['public-card-view.js', 'public-card-view.css', 'i18n.js', 'ui-locales.json', 'translation-status.json']:
     shutil.copyfile(root / 'app/src/main/assets' / name, args.output / name)
 # Static lookup calls define the small subset of labels needed by the standalone reader.
 scripts = [(args.output / name).read_text() for name in ("public-card-view.js", "reader.js")]

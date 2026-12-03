@@ -3,7 +3,7 @@ import { catchForm } from '../../app/src/main/assets/catch-form.js';
 import { Journal } from '../../app/src/main/assets/journal.js';
 
 // Drive the installed submit handler through the localized form and examine the record committed to IndexedDB.
-export async function run({ check, words, json }) {
+export async function run({ check, words, json, locale }) {
   const pack = json('catalog.json'),
     trip = { id: 'trip', waterId: 'water', country: 'CZ', day: '2028-02-29' };
   await Journal.saveTrip(trip);
@@ -33,8 +33,8 @@ export async function run({ check, words, json }) {
     ['+90', '180', [90, 180]],
     ['-.75', '14,25', [-0.75, 14.25]],
   ];
-  function choose(species) {
-    field('catch-search').value = species === 'manual' ? '  Local name  ' : species;
+  function choose(species, query = species === 'manual' ? '  Local name  ' : species) {
+    field('catch-search').value = query;
     field('catch-search').dispatchEvent(new Event('input', { bubbles: true }));
     const suggestion = [...field('catch-suggestions').children].find(
       (option) => option.dataset.key === species,
@@ -61,6 +61,23 @@ export async function run({ check, words, json }) {
     }
   }
   try {
+    await check('search/packaged-common-name', async () => {
+      const latin = 'Coryphaena hippurus';
+      const name = locale === 'mt' ? 'Lampuki' : json(`fish-names-${locale}.json`)[latin] || latin;
+      const scope = field('catch-country-scope');
+      scope.value = '';
+      scope.dispatchEvent(new Event('change'));
+      choose(latin, name);
+      assert.equal(field('fish').value, latin);
+      if (locale === 'mt') assert.equal(field('catch-search').value, 'Lampuki · ' + latin);
+      await submit();
+      const [saved] = await Journal.catches(trip.id);
+      assert.equal(saved.speciesId, latin);
+      if (locale === 'mt') assert.equal(saved.speciesName, 'Lampuki');
+      await Journal.removeCatch(trip.id, saved.id);
+      scope.value = trip.country;
+      scope.dispatchEvent(new Event('change'));
+    });
     for (const species of ['manual', 'Esox lucius', 'Cyprinus carpio']) {
       for (const [length, mm] of lengths)
         for (const [lat, lon, point] of coordinates) {

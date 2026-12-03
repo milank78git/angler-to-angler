@@ -55,6 +55,7 @@ public final class WaterSettingsActivity extends LocalizedActivity {
     String language = AppLanguage.selection(this).isEmpty() ? text("settings.language_system") : locale.getDisplayName(locale);
     ui.button(ui.form, text("settings.language") + " · " + language, AccountLayout.Action.SECONDARY,
         () -> AppLanguage.pick(this));
+    if (AppLanguage.machineTranslated(this)) ui.label(text("settings.machine_translation_notice"));
     CheckBox large=ui.check(text("settings.large"));
     large.setChecked(appearance.getBoolean("large",false));
     large.setOnCheckedChangeListener((v,on) -> { appearance.edit().putBoolean("large",on).apply(); renderSettings(); });

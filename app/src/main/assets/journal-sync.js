@@ -10,7 +10,7 @@ import {
 import { refreshPhotoLeases, bindExpirySummary } from './photo-retention.js';
 import { rpc } from './profile-api.js';
 import { t, confirmAction, displayDay } from './ui.js';
-import { languageTag } from './i18n.js';
+import { languageTag, legalLanguageNote } from './i18n.js';
 
 const restricted = window.Device?.groupSharingOnly?.();
 const subject = restricted ? null : window.Device?.subjectId?.();
@@ -427,7 +427,7 @@ export function bindJournalSync(panel, waters, onStatus) {
         if (
           await confirmAction({
             title: t('sync.enable'),
-            message: t('sync.consent') + ' ' + t('retention.policy'),
+            message: t('sync.consent') + ' ' + t('retention.policy') + legalLanguageNote(),
             accept: t('sync.enable'),
           })
         ) {

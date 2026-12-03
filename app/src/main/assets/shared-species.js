@@ -3,6 +3,7 @@ import { catchLatin } from './catch-species.js';
 import { fishDirectory } from './fish-catalogue.js';
 import { failure, rpc } from './profile-api.js';
 import { button, confirmAction, esc, t } from './ui.js';
+import { legalLanguageNote } from './i18n.js';
 
 /** Only scientific identifiers and counts shown in the confirmation can leave the phone. */
 export function bindSharedSpecies(panel, pack, trip, catches, state) {
@@ -31,7 +32,7 @@ export function bindSharedSpecies(panel, pack, trip, catches, state) {
       replaceMarkup(
         host,
         '<p>' +
-          esc(t('stats.consent')) +
+          esc(t('stats.consent') + legalLanguageNote()) +
           '</p><p>' +
           esc(t('stats.current_species')) +
           ' · ' +
