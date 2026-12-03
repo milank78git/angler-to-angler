@@ -725,8 +725,13 @@ public final class Runner extends Instrumentation {
     java.util.Locale german = java.util.Locale.GERMAN;
     String germanName = german.getDisplayName(german);
     org.json.JSONObject de = targetAsset("strings-de.json");
+    // The picker marks every dictionary that no native speaker has reviewed as a machine translation.
+    org.json.JSONArray reviewedCodes = targetAsset("translation-status.json").optJSONArray("reviewed");
+    boolean reviewed = false;
+    for (int i = 0; reviewedCodes != null && i < reviewedCodes.length(); i++) reviewed |= "de".equals(reviewedCodes.optString(i));
+    String germanOption = germanName + (reviewed ? "" : " · " + label("settings.machine_translation"));
     reportStep("Choose German");
-    accounts.pickLanguage(label("settings.language")+" · "+original.getDisplayName(original), germanName);
+    accounts.pickLanguage(label("settings.language")+" · "+original.getDisplayName(original), germanOption);
     accounts.click(de.getString("common.back"));
     bindVisibleWeb();
     waitFor("document.documentElement.lang==='de' && document.querySelector('#profile')?.textContent === "
