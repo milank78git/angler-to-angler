@@ -35,36 +35,44 @@ export async function loadDictionary() {
     json('ui-locales.json'),
     json('translation-status.json').catch(() => null),
   ]);
+  messages = { ...english };
+  contentLanguage = legalLanguage = 'en';
+  machineTranslated = false;
+  // Without a usable registry we cannot distinguish consent from ordinary interface text.
+  if (
+    !Array.isArray(status?.reviewed) ||
+    !status.reviewed.includes('en') ||
+    !Array.isArray(status?.legal?.languages) ||
+    !status.legal.languages.includes('en') ||
+    !Array.isArray(status.legal.messages) ||
+    !status.legal.messages.length
+  ) {
+    language = languageTag = 'en';
+    return;
+  }
   // Keep regional formatting for supported languages. Retired phone or saved locales use English.
   language = available.includes(parts[0]) ? parts[0] : 'en';
   languageTag = language === parts[0] ? baseTag(requested) : 'en';
-  // Without a valid review record, only English counts as reviewed and nothing is overridden.
-  const reviewed = Array.isArray(status?.reviewed) ? status.reviewed : ['en'];
-  const legalLanguages = Array.isArray(status?.legal?.languages) ? status.legal.languages : ['en'];
-  const legalMessages = Array.isArray(status?.legal?.messages) ? status.legal.messages : [];
   const candidates = parts
     .map((_, i) => parts.slice(0, i + 1).join('-'))
     .filter((code) => code !== 'en' && available.includes(code));
   const packs = await Promise.all(
     candidates.map((code) => json('strings-' + code + '.json').catch(() => null)),
   );
-  messages = { ...english };
-  contentLanguage = 'en';
+  let legalPack = english;
   packs.forEach((pack, index) => {
     if (pack) {
       Object.assign(messages, pack);
       contentLanguage = candidates[index];
+      if (status.reviewed.includes(contentLanguage) && status.legal.languages.includes(contentLanguage)) {
+        legalLanguage = contentLanguage;
+        legalPack = pack;
+      }
     }
   });
-  machineTranslated = !reviewed.includes(contentLanguage);
-  // Consent must match the reviewed documents; it never comes from an unreviewed dictionary.
-  legalLanguage = [...candidates].reverse().find((code) => legalLanguages.includes(code)) ?? 'en';
-  if (legalLanguage !== contentLanguage) {
-    const legal =
-      legalLanguage === 'en'
-        ? english
-        : { ...english, ...(await json('strings-' + legalLanguage + '.json')) };
-    for (const key of legalMessages) messages[key] = legal[key] ?? key;
+  machineTranslated = !status.reviewed.includes(contentLanguage);
+  for (const key of status.legal.messages) {
+    if (key in english) messages[key] = legalPack[key] ?? english[key];
   }
 }
 

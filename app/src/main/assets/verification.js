@@ -1,6 +1,7 @@
 import { replaceMarkup } from './markup.js';
 import { screen, by, t, esc, button, back, bindBack, bind, toast, confirmAction } from './ui.js';
 import { today } from './domain.js';
+import { legalLanguageNote } from './i18n.js';
 import { Journal } from './journal.js';
 import { showError } from './profiles.js';
 import { rpc, failure, photoPayload } from './profile-api.js';
@@ -44,7 +45,7 @@ export function addVerificationAction(article, record, trip, view, nav) {
       }
       const consent = await confirmAction({
         title: t('verification.send_photo_for_review'),
-        message: t('verification.the_reviewer_will_see_the_catch_photo'),
+        message: t('verification.the_reviewer_will_see_the_catch_photo') + legalLanguageNote(),
         accept: t('verification.send_for_review'),
         catchPreview: {
           species: record.speciesName,

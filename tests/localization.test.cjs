@@ -55,6 +55,7 @@ test('regional dictionaries override only their keys and the fishing country doe
   const originalDevice = global.Device, originalFetch = global.fetch;
   t.after(() => { global.Device = originalDevice; global.fetch = originalFetch; });
   const packs = {
+    'translation-status.json': json('translation-status.json'),
     'ui-locales.json': ['de', 'de-ch', 'en'],
     'strings-en.json': { 'common.help': 'English help', 'common.save': 'English save', 'common.close': 'English close' },
     'strings-de.json': { 'common.help': 'Base help', 'common.save': 'Base save' },
@@ -68,6 +69,44 @@ test('regional dictionaries override only their keys and the fishing country doe
     await i18n.loadDictionary();
     assert.deepEqual(['common.help', 'common.save', 'common.close'].map(i18n.label), expected);
   }
+});
+
+test('consent follows the resources actually loaded when the Czech pack or registry fails', async t => {
+  const savedFetch = global.fetch, savedDevice = global.Device;
+  t.after(() => { global.fetch = savedFetch; global.Device = savedDevice; });
+  global.Device = { localeTag: () => 'cs-CZ' };
+  for (const failed of ['strings-cs.json', 'translation-status.json', 'invalid registry', 'none']) {
+    const reads = [];
+    global.fetch = async path => {
+      reads.push(path);
+      return { ok: path !== failed, json: async () => path === 'translation-status.json' && failed === 'invalid registry'
+        ? { reviewed: ['en', 'cs'], legal: {} } : json(path) };
+    };
+    const i18n = await import('../app/src/main/assets/i18n.js?failed=' + encodeURIComponent(failed));
+    await i18n.loadDictionary();
+    const code = failed === 'none' ? 'cs' : 'en';
+    const expected = json('strings-' + code + '.json');
+    assert.equal(i18n.contentLanguage, code);
+    assert.equal(i18n.legalLanguage, code);
+    assert.equal(i18n.label('discussion.compose'), expected['discussion.compose']);
+    assert.equal(i18n.label('sync.consent'), expected['sync.consent']);
+    assert.equal(i18n.legalLanguageNote(), '');
+    assert.ok(reads.filter(name => name === 'strings-cs.json').length <= 1);
+  }
+});
+
+test('a stale unreviewed dictionary cannot supply parental or photo submission consent', async t => {
+  const savedFetch = global.fetch, savedDevice = global.Device;
+  t.after(() => { global.fetch = savedFetch; global.Device = savedDevice; });
+  global.Device = { localeTag: () => 'de-DE' };
+  const keys = ['age.grant_info', 'age.withdraw_info', 'verification.the_reviewer_will_see_the_catch_photo'];
+  const de = json('strings-de.json'), en = json('strings-en.json');
+  for (const key of keys) de[key] = 'Unreviewed copy';
+  global.fetch = async file => ({ ok: true, json: async () => file === 'strings-de.json' ? de : json(file) });
+  const i18n = await import('../app/src/main/assets/i18n.js?stale-consent');
+  await i18n.loadDictionary();
+  for (const key of keys) assert.equal(i18n.label(key), en[key]);
+  assert.equal(i18n.legalLanguageNote().trim(), de['account.legal_text_in_english']);
 });
 
 test('standalone help resolves every chapter, field hint and guide control in the requested language', async t => {

@@ -160,7 +160,9 @@ public final class GroupsActivity extends LocalizedActivity {
           args.put("allowed", !allowed);
           button(change, AccountLayout.Action.SECONDARY, () -> {
             dialog = ui.prompt(change);
-            dialog.description(destination + "\n" + t(allowed ? "age.withdraw_info" : "age.grant_info"));
+            String notice = t(allowed ? "age.withdraw_info" : "age.grant_info");
+            if (AppLanguage.legalTextDiffers(this)) notice += "\n\n" + t("account.legal_text_in_english");
+            dialog.description(destination + "\n" + notice);
             dialog.action(change, allowed ? AccountLayout.Action.DANGER : AccountLayout.Action.PRIMARY,
                 () -> request("family_permission", args, receipt -> familySettings()));
             dialog.action(t("common.cancel"), AccountLayout.Action.SECONDARY, null);

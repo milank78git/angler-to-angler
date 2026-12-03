@@ -9,10 +9,13 @@
       "account.terms_and_privacy",
       "account.terms_of_use",
       "age.before_signup",
+      "age.grant_info",
       "age.registration_notice",
+      "age.withdraw_info",
       "retention.policy",
       "stats.consent",
-      "sync.consent"
+      "sync.consent",
+      "verification.the_reviewer_will_see_the_catch_photo"
     ]
   }
 }
