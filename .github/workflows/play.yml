@@ -58,7 +58,7 @@ jobs:
           ANGLER_ACCOUNT_CONFIG: ${{ vars.ANGLER_PLAY_TEST_ACCOUNT_CONFIG }}
           ANGLER_PLAY_TEST_PROJECT_REF: ${{ vars.ANGLER_PLAY_TEST_PROJECT_REF }}
         run: python3 scripts/play/check-internal-config.py
-      - uses: gradle/actions/wrapper-validation@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           cache: gradle
