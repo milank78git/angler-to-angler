@@ -156,6 +156,24 @@ test('explicit atlas location updates both the list and the map without replayin
     assert.equal(position.getAttribute('role'), 'img');
   });
 
+  await t.test('arrow keys pan the atlas center in each geographic direction', async () => {
+    const view = await mount();
+    await locate(prague);
+    const center = () => geographic([view.route.camera.x, view.route.camera.y]);
+    for (const [key, east, north] of [
+      ['ArrowUp', 0, 1],
+      ['ArrowDown', 0, -1],
+      ['ArrowRight', 1, 0],
+      ['ArrowLeft', -1, 0],
+    ]) {
+      const [oldLon, oldLat] = center();
+      by('world-map').dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+      const [lon, lat] = center();
+      assert.equal(Math.sign(lon - oldLon), east, key + ' longitude');
+      assert.equal(Math.sign(lat - oldLat), north, key + ' latitude');
+    }
+  });
+
   await t.test('country detection applies the GPS view after changing the country filter', async () => {
     const view = await mount({ country: 'DE' });
     await locate(prague, 'atlas-locate-country');

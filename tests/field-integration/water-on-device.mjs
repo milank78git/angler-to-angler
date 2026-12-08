@@ -53,14 +53,22 @@ export async function waterOnPhone(action, fixture, controls) {
       (el) => el.querySelector('h3')?.textContent === name,
     );
   }
-  async function addSpot(name, offset) {
+  async function addSpot(name, arrow) {
     await click('#parking-add');
     await page('parkingEditor');
     expect(find('#parking-confirm').disabled, 'An unselected parking point can be submitted');
     const map = find('#parking-map #world-map');
-    for (let n = 0; n < offset; n++)
-      map.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    map.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const press = (key) => map.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    const coordinates = () => find('#parking-coordinates').textContent.split(', ').map(Number);
+    press('Enter');
+    const [startLat, startLon] = coordinates();
+    press(arrow);
+    press('Enter');
+    const [lat, lon] = coordinates();
+    expect(
+      lon === startLon && (arrow === 'ArrowUp' ? lat > startLat : lat < startLat),
+      arrow + ' selected the wrong parking coordinates',
+    );
     set('#parking-name', name);
     await click('#parking-confirm');
     await confirm(false);
@@ -123,8 +131,8 @@ export async function waterOnPhone(action, fixture, controls) {
     await confirm(true);
     await until(() => post(note) && !post('Temporary observation'), 'withdrawn standalone observation');
     await openWater();
-    await addSpot(parking, 1);
-    await addSpot(temporary, 3);
+    await addSpot(parking, 'ArrowUp');
+    await addSpot(temporary, 'ArrowDown');
     const card = spot(parking);
     const parkingId = await review(card, ownerNote, '3');
     const tempId = (await feedback(spot(temporary))).querySelector('textarea').id.slice(5);

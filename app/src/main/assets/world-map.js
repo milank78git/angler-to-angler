@@ -343,7 +343,7 @@ export function atlasMap(host, route, openWater, picker = null) {
       else pick(e.target);
       return;
     }
-    const offset = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    const offset = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (offset) {
       e.preventDefault();
       camera.x += (offset[0] * 65) / unit();
