@@ -1352,22 +1352,29 @@ final class AccountChecks {
   /** Select an item in the actual native single-choice list, including rows outside its viewport. */
   void pickLanguage(String buttonLabel, String option) throws Exception {
     click(buttonLabel);
-    app.waitForIdleSync();
-    boolean[] chosen = {false};
-    app.runOnMainSync(() -> {
-      for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
-        if (!root.hasWindowFocus()) continue;
-        ListView list = languageList(root);
-        if (list == null) continue;
-        for (int i=0; i<list.getCount(); i++) {
-          if (option.contentEquals(String.valueOf(list.getItemAtPosition(i)))) {
-            chosen[0] = list.performItemClick(null,i,list.getItemIdAtPosition(i));
-            return;
+    long deadline = android.os.SystemClock.elapsedRealtime() + 8000;
+    while (android.os.SystemClock.elapsedRealtime() < deadline) {
+      boolean[] ready = {false}, chosen = {false};
+      app.runOnMainSync(() -> {
+        for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+          if (!root.hasWindowFocus()) continue;
+          ListView list = languageList(root);
+          if (list == null || !list.isShown() || list.getCount() == 0) continue;
+          ready[0] = true;
+          for (int i = 0; i < list.getCount(); i++) {
+            if (option.contentEquals(String.valueOf(list.getItemAtPosition(i)))) {
+              chosen[0] = list.performItemClick(null, i, list.getItemIdAtPosition(i));
+              break;
+            }
           }
+          return;
         }
-      }
-    });
-    if (!chosen[0]) throw new AssertionError("Language option missing: " + option);
+      });
+      if (chosen[0]) return;
+      if (ready[0]) throw new AssertionError("Language option unavailable: " + option);
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Language picker did not gain focus");
   }
 
   private ListView languageList(View root) {
