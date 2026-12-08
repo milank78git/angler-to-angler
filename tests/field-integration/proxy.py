@@ -21,6 +21,8 @@ class Gateway(BaseHTTPRequestHandler):
             conn.request(self.command,self.path,self.rfile.read(size) if size else None,headers)
             response = conn.getresponse()
             body = response.read()
+            if self.command == 'POST' and self.path.partition('?')[0] == '/auth/v1/signup':
+                print(f'Registration request reached local Auth: HTTP {response.status}', flush=True)
             # The mobile buyer loses only the acknowledgement. PostgreSQL has already committed the sale.
             if self.path == '/rest/v1/rpc/angler_market_buy' and response.status == 200:
                 try:
