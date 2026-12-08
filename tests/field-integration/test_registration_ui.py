@@ -20,16 +20,34 @@ class RegistrationWindowTest(unittest.TestCase):
         shell.return_value = 'mInputShown=false'
         registration.enter('account.email', address)
         self.assertEqual([call.args for call in shell.call_args_list],
-                         [('input', 'tap', '20', '30'), ('input', 'text', address), ('dumpsys', 'input_method')])
+                         [('input', 'tap', '20', '30'), ('input', 'text', address), ('dumpsys', '-t', '5', 'input_method')])
 
     @patch('registration.time.sleep')
     @patch('registration.shell')
     def test_visible_keyboard_is_dismissed_once_and_its_animation_finishes(self, shell, _sleep):
         shell.side_effect = ['mInputShown=true', '', 'mInputShown=true', 'mInputShown=false']
         registration.dismiss_keyboard()
+        check = ('dumpsys', '-t', '5', 'input_method')
         self.assertEqual([call.args for call in shell.call_args_list],
-                         [('dumpsys', 'input_method'), ('input', 'keyevent', 'KEYCODE_ESCAPE'),
-                          ('dumpsys', 'input_method'), ('dumpsys', 'input_method')])
+                         [check, ('input', 'keyevent', 'KEYCODE_ESCAPE'), check, check])
+
+    @patch('registration.time.sleep')
+    @patch('registration.shell')
+    def test_transient_keyboard_reads_do_not_replay_input(self, shell, _sleep):
+        shell.side_effect = [RuntimeError('ADB read failed'), 'mInputShown=true', '',
+                             'incomplete dump', 'mInputShown=false']
+        registration.dismiss_keyboard()
+        self.assertEqual([call.args for call in shell.call_args_list if call.args[0] == 'input'],
+                         [('input', 'keyevent', 'KEYCODE_ESCAPE')])
+
+    @patch('registration.time.sleep')
+    @patch('registration.shell')
+    def test_unreadable_keyboard_state_fails_without_sending_input(self, shell, _sleep):
+        shell.return_value = 'incomplete dump'
+        with self.assertRaisesRegex(RuntimeError, 'keyboard visibility could not be read'):
+            registration.dismiss_keyboard()
+        self.assertEqual(shell.call_count, 3)
+        self.assertTrue(all(call.args[0] == 'dumpsys' for call in shell.call_args_list))
 
     @patch('registration.time.sleep')
     @patch('registration.subprocess.run')

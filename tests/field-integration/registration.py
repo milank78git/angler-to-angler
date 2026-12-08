@@ -40,7 +40,7 @@ def launch(package):
     components = [line.strip() for line in result.splitlines() if line.strip().startswith(package + '/')]
     if len(components) != 1:
         raise AssertionError(f'Expected one launcher for {package}, found {components}')
-    shell('am', 'start', *selector, '-n', components[0])
+    shell('am', 'start', '-W', *selector, '-n', components[0])
 
 
 def read_window(key):
@@ -112,7 +112,18 @@ def tap(key, field=None, optional=False, visible_text=None):
 def dismiss_keyboard():
     """Dismiss a visible soft keyboard once; never send navigation to the form underneath."""
     def showing():
-        return re.search(r'\bmInputShown=true\b', shell('dumpsys', 'input_method')) is not None
+        for attempt in range(3):
+            try:
+                state = shell('dumpsys', '-t', '5', 'input_method')
+            except RuntimeError:
+                state = ''
+            match = re.search(r'\bmInputShown=(true|false)\b', state)
+            if match:
+                return match.group(1) == 'true'
+            if attempt < 2:
+                time.sleep(.25)
+        raise RuntimeError('Android keyboard visibility could not be read')
+
     if not showing():
         return
     shell('input', 'keyevent', 'KEYCODE_ESCAPE')
