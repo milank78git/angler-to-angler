@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 from country_evidence import apply_checklists
-from rule_sources import Article, DATA, SourceChanged, published_rules
+from rule_sources import Article, DATA, SourceChanged, published_rules, source_error
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'app/src/main/assets'
@@ -48,11 +48,14 @@ def fingerprint(url):
         body = response.read(20_000_001)
         mime = response.headers.get_content_type()
         encoding = response.headers.get_content_charset() or 'utf-8'
-    if len(body)>20_000_000: raise ValueError('response too large')
+    if len(body)>20_000_000: raise OSError('response too large')
     if 'html' in mime:
-        document = body.decode(encoding, errors='replace')
+        try:
+            document = body.decode(encoding, errors='replace')
+        except LookupError as error:
+            raise OSError('unknown publisher response encoding') from error
         if re.search(r'<title[^>]*>\s*(?:Just a moment|Access denied|Checking your browser)', document, re.I):
-            raise ValueError('source requires interactive review')
+            raise OSError('source requires interactive review')
         if 'articleClass' in scope:
             words = Article(scope['articleClass'], exact=scope.get('exact', False), visible_only=True).extract(document)
             if not words:
@@ -62,10 +65,10 @@ def fingerprint(url):
             parser.feed(document)
             words = ' '.join(' '.join(parser.blocks).split())
             if len(words)<500 or re.search(r'just a moment|enable javascript and cookies to continue|checking your browser',words,re.I):
-                raise ValueError('source requires interactive review')
+                raise OSError('source requires interactive review')
         body=words.encode()
     elif not body.startswith(b'%PDF') and 'json' not in mime:
-        raise ValueError('unexpected source representation')
+        raise OSError('unexpected source representation')
     return hashlib.sha256(body).hexdigest()
 
 def validate():
@@ -165,7 +168,8 @@ def main():
         for job in concurrent.futures.as_completed(jobs):
             key=jobs[job]
             try: updated[key]=job.result()
-            except (ValueError,OSError) as exc: problems.append(f'{key}: manual source check required ({exc})')
+            except Exception as exc:
+                problems.append(f'{key}: manual source check required ({source_error(exc)})')
             if updated.get(key) and baseline.get(key)!=updated[key]: problems.append(f'{key}: changed source or new baseline')
             if today>=rules['sources'][key]['reviewBy']: problems.append(f'{key}: review date reached')
     if args.snapshot: print(json.dumps(updated,indent=2,sort_keys=True))

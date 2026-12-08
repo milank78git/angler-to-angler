@@ -58,6 +58,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       digest: ${{ steps.rules.outputs.digest }}
+      issue_count: ${{ steps.rules.outputs.issue_count }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -158,7 +159,18 @@ jobs:
         run: |
           gh auth setup-git
           git -C "$RUNNER_TEMP/water-publication" push origin HEAD:refs/heads/water-atlas-v1
-      - name: Report unavailable providers
+      - name: Report water and rule source failures after publication
+        env:
+          RULE_SOURCE_ISSUES: ${{ needs.refresh-rules.outputs.issue_count }}
         run: |
+          status=0
           failures="$RUNNER_TEMP/water-cache/failed-sources.txt"
-          if test -s "$failures"; then echo "One or more providers could not be refreshed"; exit 1; fi
+          if test -s "$failures"; then
+            echo "::error::One or more water providers could not be refreshed. See the import job."
+            status=1
+          fi
+          if [[ "$RULE_SOURCE_ISSUES" != 0 ]]; then
+            echo "::error::Fishing rule sources require attention. See the Fishing rule update summary."
+            status=1
+          fi
+          exit "$status"

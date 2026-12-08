@@ -378,14 +378,18 @@ export async function fishDetail({ view, nav, waterDirectory }) {
   });
   /** Display published conditions for the selected species and fishing jurisdiction. */
   function rules() {
-    const code = by('rule-country').value,
-      region = data.rules.countries[code];
+    const code = by('rule-country').value;
     by('water-class').hidden = code !== 'CZ';
-    if (!region) {
+    if (!data.rules.countries[code]) {
       by('fish-rules').textContent = t('fish_rules.choose_country');
       return;
     }
     const site = waterDirectory.byId.get(view.route.siteId);
+    // Imported waters may point to a provider's entire dataset instead of an individual record.
+    const fisheryRecord =
+      site?.country === code &&
+      site.source &&
+      site.source !== waterDirectory.sources.providers[site.provider]?.url;
     const { species: specific, water: waterRules } = scopedFishRules(
       data.rules,
       code,
@@ -461,15 +465,7 @@ export async function fishDetail({ view, nav, waterDirectory }) {
             waterRules.map((r) => article(r)).join('') +
             '</div></details>'
           : '') +
-        '<p>' +
-        [
-          site?.country === code && link(site.source, site.name),
-          region.authority && link(region.authority, t('fish_catalogue.local_rules_and_permits')),
-          link(region.url, 'FAOLEX'),
-        ]
-          .filter(Boolean)
-          .join(' · ') +
-        '</p>' +
+        (fisheryRecord ? '<p>' + link(site.source, site.name) + '</p>' : '') +
         (waterDirectory.waters.some((water) => water.country === code)
           ? button('fish-local', t('fish_catalogue.rules_by_water'), 'secondary')
           : ''),
