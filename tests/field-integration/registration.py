@@ -40,7 +40,7 @@ def launch(package):
     components = [line.strip() for line in result.splitlines() if line.strip().startswith(package + '/')]
     if len(components) != 1:
         raise AssertionError(f'Expected one launcher for {package}, found {components}')
-    shell('am', 'start', *selector, '-n', components[0])
+    shell('am', 'start', '-W', *selector, '-n', components[0])
 
 
 def read_window(key):
@@ -65,17 +65,41 @@ def read_window(key):
 
 def control(key, field=None, optional=False, visible_text=None, actionable=False):
     label = LABELS[key] if visible_text is None else visible_text
-    for _ in range(2 if optional else 15):
-        for node in read_window(key).iter('node'):
+    previous_bounds = None
+    last_viewport = None
+    forward = True
+    for attempt in range(3 if optional else 15):
+        window = read_window(key)
+        for node in window.iter('node'):
             attrs = node.attrib
             if (label in (attrs.get('text'), attrs.get('hint'), attrs.get('content-desc'))
                     and (field is None or attrs.get('class') == field)
                     and (not actionable or (attrs.get('enabled') == 'true' and
                          attrs.get('clickable') == 'true'))):
-                return attrs
+                if not actionable or (attrs.get('bounds') and attrs['bounds'] == previous_bounds):
+                    return attrs
+                # Provider discovery and keyboard layout can move a button after the first dump.
+                previous_bounds = attrs.get('bounds')
+                break
+        else:
+            previous_bounds = None
+            scroll = window.find(f".//node[@package='{PACKAGE}'][@class='android.widget.ScrollView'][@scrollable='true']")
+            if not optional and scroll is not None and attempt >= 2:
+                # UiAutomator exposes only visible children. Reverse at the end of the form.
+                viewport = tuple((n.get('text'), n.get('bounds')) for n in scroll.iter('node'))
+                if viewport == last_viewport:
+                    forward = not forward
+                last_viewport = viewport
+                left, top, right, bottom = map(int, re.findall(r'-?\d+', scroll.attrib['bounds']))
+                margin = (bottom - top) // 5
+                start, end = (bottom - margin, top + margin) if forward else (top + margin, bottom - margin)
+                x = str((left + right) // 2)
+                shell('input', 'swipe', x, str(start), x, str(end), '300')
         time.sleep(.25)
     if not optional:
-        raise RuntimeError('Android control unavailable: ' + key)
+        visible = {node.get('text') for node in window.iter('node')}
+        known = sorted(k for k, text in LABELS.items() if k.startswith(('account.', 'common.', 'age.')) and text in visible)
+        raise RuntimeError(f'Android control unavailable: {key}. Visible controls: {", ".join(known)}')
 
 
 def tap(key, field=None, optional=False, visible_text=None):
@@ -83,6 +107,31 @@ def tap(key, field=None, optional=False, visible_text=None):
     if attrs:
         x, y, right, bottom = map(int, re.findall(r'\d+', attrs['bounds']))
         shell('input', 'tap', str((x+right)//2), str((y+bottom)//2))
+
+
+def dismiss_keyboard():
+    """Dismiss a visible soft keyboard once; never send navigation to the form underneath."""
+    def showing():
+        for attempt in range(3):
+            try:
+                state = shell('dumpsys', '-t', '5', 'input_method')
+            except RuntimeError:
+                state = ''
+            match = re.search(r'\bmInputShown=(true|false)\b', state)
+            if match:
+                return match.group(1) == 'true'
+            if attempt < 2:
+                time.sleep(.25)
+        raise RuntimeError('Android keyboard visibility could not be read')
+
+    if not showing():
+        return
+    shell('input', 'keyevent', 'KEYCODE_ESCAPE')
+    for _ in range(20):
+        if not showing():
+            return
+        time.sleep(.1)
+    raise RuntimeError('Android soft keyboard did not close')
 
 
 def enter(key, value):
@@ -102,7 +151,7 @@ def enter(key, value):
               and node.get('class') == 'android.widget.EditText']
     if len(fields) != 1 or (fields[0].get('password') != 'true' and fields[0].get('text') != value):
         raise RuntimeError('Android did not accept input for ' + key)
-    shell('input', 'keyevent', '111')
+    dismiss_keyboard()
 
 
 def mailbox(path):
@@ -166,7 +215,7 @@ def complete_profile(check_duplicate=False):
         tap('account.display_name_2_60_characters', 'android.widget.EditText', visible_text='FieldAngler')
         shell('input', 'keyevent', 'KEYCODE_MOVE_END')
         shell('input', 'text', 'Two')
-        shell('input', 'keyevent', '111')
+        dismiss_keyboard()
         tap('common.save_profile')
         tap('age.confirm_date')
     tap('account.fresh_journal', optional=True)

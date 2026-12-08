@@ -52,8 +52,19 @@ for scenario in compact wide; do
     adb logcat -d -t 500 AndroidRuntime:E ActivityTaskManager:I Instrumentation:I '*:S' | tail -80 || true
     exit 1
   fi
-  adb pull "/sdcard/Android/data/$app_id/files/ui/." "$out/screens" || true
+  # A transport disconnect during screenshot transfer can outlast the finished test.
+  # Only retry the read. Keep truncated files out of the uploaded artifacts.
+  screenshots=$(mktemp -d "$out/screens-$scenario.XXXXXX")
+  for attempt in 1 2 3; do
+    if timeout 30s adb wait-for-device && timeout 45s adb pull "/sdcard/Android/data/$app_id/files/ui/." "$screenshots"; then
+      cp -R "$screenshots/." "$out/screens/"
+      break
+    fi
+    echo "Screenshot transfer for $scenario failed on attempt $attempt" >&2
+  done
+  rm -r "$screenshots"
   grep -Fq ANGLER_SMOKE_PASS "$out/$scenario.txt"
+  timeout 30s adb wait-for-device
 done
 
 # Exercise notifications after the ordinary scenarios, which start with fresh permissions.

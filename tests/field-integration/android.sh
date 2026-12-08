@@ -35,6 +35,8 @@ adb install -r build/preview/angler-journal-debug.apk
 adb install -r "$stage/legacy/build/standalone/angler-journal-debug.apk"
 adb shell wm size 1080x2200
 adb shell wm density 320
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
 # Exercise the app, without system password-manager overlays consuming its sign-in taps.
 adb shell settings put secure autofill_service null
 adb shell settings put global window_animation_scale 0
