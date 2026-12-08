@@ -35,6 +35,8 @@ adb install -r build/preview/angler-journal-debug.apk
 adb install -r "$stage/legacy/build/standalone/angler-journal-debug.apk"
 adb shell wm size 1080x2200
 adb shell wm density 320
+# Registration types through ADB. Keep the form visible on the hardware-keyboard AVD.
+adb shell settings put secure show_ime_with_hard_keyboard 0
 # Exercise the app, without system password-manager overlays consuming its sign-in taps.
 adb shell settings put secure autofill_service null
 adb shell settings put global window_animation_scale 0

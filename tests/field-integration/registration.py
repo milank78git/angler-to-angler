@@ -102,7 +102,6 @@ def enter(key, value):
               and node.get('class') == 'android.widget.EditText']
     if len(fields) != 1 or (fields[0].get('password') != 'true' and fields[0].get('text') != value):
         raise RuntimeError('Android did not accept input for ' + key)
-    shell('input', 'keyevent', '111')
 
 
 def mailbox(path):
@@ -166,7 +165,6 @@ def complete_profile(check_duplicate=False):
         tap('account.display_name_2_60_characters', 'android.widget.EditText', visible_text='FieldAngler')
         shell('input', 'keyevent', 'KEYCODE_MOVE_END')
         shell('input', 'text', 'Two')
-        shell('input', 'keyevent', '111')
         tap('common.save_profile')
         tap('age.confirm_date')
     tap('account.fresh_journal', optional=True)

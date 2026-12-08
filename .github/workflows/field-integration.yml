@@ -43,6 +43,7 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
+          enable-hw-keyboard: true
           script: bash tests/field-integration/android.sh
       - name: Restore voluntary ratings and the registered identity on a new local stack
         run: bash tests/field-integration/restore.sh

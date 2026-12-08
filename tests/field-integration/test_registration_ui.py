@@ -2,12 +2,25 @@
 import io
 import subprocess
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 import registration
 
 
 class RegistrationWindowTest(unittest.TestCase):
+    @patch('registration.shell')
+    @patch('registration.read_window')
+    def test_enter_leaves_the_registration_form_open_after_typing(self, read, shell):
+        label = registration.LABELS['account.email']
+        address = 'test@example.test'
+        field = '<node class="android.widget.EditText" hint="{}" text="{}" focused="true" enabled="true" clickable="true" bounds="[0,0][40,60]"/>'
+        read.side_effect = [ET.fromstring('<hierarchy>' + field.format(label, text) + '</hierarchy>')
+                            for text in ('', '', address)]
+        registration.enter('account.email', address)
+        self.assertEqual([call.args for call in shell.call_args_list],
+                         [('input', 'tap', '20', '30'), ('input', 'text', address)])
+
     @patch('registration.time.sleep')
     @patch('registration.subprocess.run')
     def test_only_taps_once_after_a_transient_read_and_an_incomplete_window(self, run, _sleep):
