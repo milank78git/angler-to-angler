@@ -109,6 +109,20 @@ def tap(key, field=None, optional=False, visible_text=None):
         shell('input', 'tap', str((x+right)//2), str((y+bottom)//2))
 
 
+def dismiss_keyboard():
+    """Dismiss a visible soft keyboard once; never send navigation to the form underneath."""
+    def showing():
+        return re.search(r'\bmInputShown=true\b', shell('dumpsys', 'input_method')) is not None
+    if not showing():
+        return
+    shell('input', 'keyevent', 'KEYCODE_ESCAPE')
+    for _ in range(20):
+        if not showing():
+            return
+        time.sleep(.1)
+    raise RuntimeError('Android soft keyboard did not close')
+
+
 def enter(key, value):
     tap(key, 'android.widget.EditText')
     # Wait for focus before dispatching key events. A form or keyboard can still be moving.
@@ -126,6 +140,7 @@ def enter(key, value):
               and node.get('class') == 'android.widget.EditText']
     if len(fields) != 1 or (fields[0].get('password') != 'true' and fields[0].get('text') != value):
         raise RuntimeError('Android did not accept input for ' + key)
+    dismiss_keyboard()
 
 
 def mailbox(path):
@@ -189,6 +204,7 @@ def complete_profile(check_duplicate=False):
         tap('account.display_name_2_60_characters', 'android.widget.EditText', visible_text='FieldAngler')
         shell('input', 'keyevent', 'KEYCODE_MOVE_END')
         shell('input', 'text', 'Two')
+        dismiss_keyboard()
         tap('common.save_profile')
         tap('age.confirm_date')
     tap('account.fresh_journal', optional=True)

@@ -17,9 +17,19 @@ class RegistrationWindowTest(unittest.TestCase):
         field = '<node class="android.widget.EditText" hint="{}" text="{}" focused="true" enabled="true" clickable="true" bounds="[0,0][40,60]"/>'
         read.side_effect = [ET.fromstring('<hierarchy>' + field.format(label, text) + '</hierarchy>')
                             for text in ('', '', '', address)]
+        shell.return_value = 'mInputShown=false'
         registration.enter('account.email', address)
         self.assertEqual([call.args for call in shell.call_args_list],
-                         [('input', 'tap', '20', '30'), ('input', 'text', address)])
+                         [('input', 'tap', '20', '30'), ('input', 'text', address), ('dumpsys', 'input_method')])
+
+    @patch('registration.time.sleep')
+    @patch('registration.shell')
+    def test_visible_keyboard_is_dismissed_once_and_its_animation_finishes(self, shell, _sleep):
+        shell.side_effect = ['mInputShown=true', '', 'mInputShown=true', 'mInputShown=false']
+        registration.dismiss_keyboard()
+        self.assertEqual([call.args for call in shell.call_args_list],
+                         [('dumpsys', 'input_method'), ('input', 'keyevent', 'KEYCODE_ESCAPE'),
+                          ('dumpsys', 'input_method'), ('dumpsys', 'input_method')])
 
     @patch('registration.time.sleep')
     @patch('registration.subprocess.run')
