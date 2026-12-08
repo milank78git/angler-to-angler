@@ -3,6 +3,7 @@ from datetime import date
 from hashlib import sha256
 from contextlib import redirect_stdout, redirect_stderr
 import gzip
+from http.client import IncompleteRead
 import io
 import json
 import os
@@ -36,17 +37,97 @@ def change_size(daily, length):
     return html(f"Each day you can only take from rivers: {daily} pike (up to {length}cm)")
 
 
-def ris(water, cm, upper=None):
+def ris(water, cm, upper=None, extra_fish=()):
     row = {"datumOd": 9, "datumDo": 10, "platny": 11, "jeHajen": 12, "druhRyby": 6, "dolniMira": 13}
     nodes = [["Reactive", 1], {"path": 2}, "/karta-reviru/-/" + water["source"].split("/")[-1],
              {"miryAHajeni": 4}, [5], row, {"id": 7}, 75, None, "2026-06-16", "2026-12-31", True, False, cm]
     if upper:
         row["horniMira"] = len(nodes)
         nodes.append(upper)
+    for fish_id, length in extra_fish:
+        index = len(nodes)
+        nodes[4].append(index)
+        nodes.extend([dict(row, druhRyby=index + 1, dolniMira=index + 3), {"id": index + 2}, fish_id, length])
     return '<script type="application/json" id="__NUXT_DATA__">' + json.dumps(nodes) + '</script>'
 
 
 class DailyRulesTest(unittest.TestCase):
+    def test_one_failed_download_does_not_block_another_source_or_water(self):
+        rules = json.loads(bundled["europe-rules.json"])
+        first, second = json.loads(bundled["catalog.json"])["waters"]
+        pins = json.loads((sources.DATA.parent / "source-fingerprints.json").read_text())
+        expected = {source["url"]: pins[key] for key, source in rules["sources"].items() if key in pins}
+        documents = {rules["sources"]["cz11"]["url"]: "<div class>",
+                     rules["sources"]["cz13"]["url"]: TimeoutError(),
+                     first["source"]: ris(first, 53), second["source"]: ris(second, 56)}
+
+        def fetch(url):
+            document = documents[url]
+            if isinstance(document, Exception):
+                raise document
+            return document
+
+        previous, _ = job["refresh_rules"](bundled, {}, day, fetch, expected.__getitem__)
+        documents[first["source"]] = IncompleteRead(b"partial")
+        documents[second["source"]] = ris(second, 63)
+        edition, issues = job["refresh_rules"](bundled, previous, date(2026, 11, 27), fetch, expected.__getitem__)
+        self.assertEqual({issue.split(": ")[0] for issue in issues}, {"cz11", "cz13", first["id"]})
+        self.assertIn("cz13: TimeoutError", issues)
+        self.assertEqual(json.loads(edition["europe-rules.json"])["sources"]["cz13"]["reviewBy"],
+                         rules["sources"]["cz13"]["reviewBy"])
+        waters = json.loads(edition["catalog.json"])["waters"]
+        before = json.loads(previous["catalog.json"])["waters"]
+        self.assertEqual(waters[0], before[0])
+        self.assertEqual(waters[1]["datedRules"]["pike"][-1]["minCm"], 63)
+        documents[first["source"]] = ris(first, 0, extra_fish=[(4, 55)])
+        partial, issues = job["refresh_rules"](bundled, edition, date(2026, 11, 28), fetch, expected.__getitem__)
+        self.assertIn(f'{first["id"]}/pike: Invalid local length', issues)
+        local = json.loads(partial["catalog.json"])["waters"][0]["datedRules"]
+        self.assertEqual(local["pike"][-1]["until"], "2026-11-27")
+        self.assertEqual(local["zander"][-1]["minCm"], 55)
+        self.assertEqual(job["refresh_rules"](bundled, partial, date(2026, 11, 28), fetch, expected.__getitem__),
+                         (partial, issues))
+        documents[first["source"]] = ris(first, 59)
+        recovered, issues = job["refresh_rules"](bundled, partial, date(2026, 11, 29), fetch, expected.__getitem__)
+        self.assertEqual({issue.split(": ")[0] for issue in issues}, {"cz11", "cz13"})
+        self.assertEqual(json.loads(recovered["catalog.json"])["waters"][0]["datedRules"]["pike"][-1]["minCm"], 59)
+
+    def test_unusable_or_duplicate_fish_record_does_not_hide_other_fish_in_the_same_water(self):
+        water = json.loads(bundled["catalog.json"])["waters"][0]
+        species = {"75": "pike", "4": "zander"}
+        for lengths in [(0,), (48, 52), (0, 52), (48, 0)]:
+            with self.subTest(lengths=lengths):
+                extra = [(4, 55)] + [(75, length) for length in lengths[1:]]
+                records, issues = sources.local_records(ris(water, lengths[0], extra_fish=extra), water, species)
+                self.assertEqual(set(records), {"zander"})
+                self.assertEqual(records["zander"]["minCm"], 55)
+                self.assertEqual(set(issues), {"pike"})
+
+    def test_unidentifiable_record_cannot_leave_other_sizes_verified_for_that_water(self):
+        water = json.loads(bundled["catalog.json"])["waters"][0]
+        document = ris(water, 54, extra_fish=[(None, 48)])
+        with self.assertRaisesRegex(sources.SourceChanged, "species identity"):
+            sources.local_records(document, water, {"75": "pike"})
+
+    def test_weekly_review_checks_other_sources_after_a_truncated_response(self):
+        rules = {"sources": {key: {"url": key, "reviewBy": "2099-01-01"} for key in ("first", "next")},
+                 "entries": []}
+
+        def fingerprint(url):
+            if url == "first":
+                raise IncompleteRead(b"partial")
+            return "new fingerprint"
+
+        main = job["monitor"]["main"]
+        with patch.dict(main.__globals__, validate=lambda: rules, fingerprint=fingerprint), \
+                patch.dict(os.environ, GITHUB_STEP_SUMMARY=""), \
+                patch.object(sys, "argv", ["review-field-guide", "--check-sources"]), \
+                redirect_stderr(io.StringIO()) as log, self.assertRaises(SystemExit) as result:
+            main()
+        self.assertEqual(result.exception.code, 1)
+        self.assertIn("first: manual source check required", log.getvalue())
+        self.assertIn("next: changed source", log.getvalue())
+
     def test_collection_reports_source_failures_without_blocking_a_valid_edition(self):
         for issues in ([], ["ie: Changed document", "lt: Download unavailable"]):
             with self.subTest(issues=issues), tempfile.TemporaryDirectory() as work:
