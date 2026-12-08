@@ -65,17 +65,41 @@ def read_window(key):
 
 def control(key, field=None, optional=False, visible_text=None, actionable=False):
     label = LABELS[key] if visible_text is None else visible_text
-    for _ in range(2 if optional else 15):
-        for node in read_window(key).iter('node'):
+    previous_bounds = None
+    last_viewport = None
+    forward = True
+    for attempt in range(3 if optional else 15):
+        window = read_window(key)
+        for node in window.iter('node'):
             attrs = node.attrib
             if (label in (attrs.get('text'), attrs.get('hint'), attrs.get('content-desc'))
                     and (field is None or attrs.get('class') == field)
                     and (not actionable or (attrs.get('enabled') == 'true' and
                          attrs.get('clickable') == 'true'))):
-                return attrs
+                if not actionable or (attrs.get('bounds') and attrs['bounds'] == previous_bounds):
+                    return attrs
+                # Provider discovery and keyboard layout can move a button after the first dump.
+                previous_bounds = attrs.get('bounds')
+                break
+        else:
+            previous_bounds = None
+            scroll = window.find(f".//node[@package='{PACKAGE}'][@class='android.widget.ScrollView'][@scrollable='true']")
+            if not optional and scroll is not None and attempt >= 2:
+                # UiAutomator exposes only visible children. Reverse at the end of the form.
+                viewport = tuple((n.get('text'), n.get('bounds')) for n in scroll.iter('node'))
+                if viewport == last_viewport:
+                    forward = not forward
+                last_viewport = viewport
+                left, top, right, bottom = map(int, re.findall(r'-?\d+', scroll.attrib['bounds']))
+                margin = (bottom - top) // 5
+                start, end = (bottom - margin, top + margin) if forward else (top + margin, bottom - margin)
+                x = str((left + right) // 2)
+                shell('input', 'swipe', x, str(start), x, str(end), '300')
         time.sleep(.25)
     if not optional:
-        raise RuntimeError('Android control unavailable: ' + key)
+        visible = {node.get('text') for node in window.iter('node')}
+        known = sorted(k for k, text in LABELS.items() if k.startswith(('account.', 'common.', 'age.')) and text in visible)
+        raise RuntimeError(f'Android control unavailable: {key}. Visible controls: {", ".join(known)}')
 
 
 def tap(key, field=None, optional=False, visible_text=None):

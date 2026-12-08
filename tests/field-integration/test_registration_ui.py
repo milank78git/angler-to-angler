@@ -16,7 +16,7 @@ class RegistrationWindowTest(unittest.TestCase):
         address = 'test@example.test'
         field = '<node class="android.widget.EditText" hint="{}" text="{}" focused="true" enabled="true" clickable="true" bounds="[0,0][40,60]"/>'
         read.side_effect = [ET.fromstring('<hierarchy>' + field.format(label, text) + '</hierarchy>')
-                            for text in ('', '', address)]
+                            for text in ('', '', '', address)]
         registration.enter('account.email', address)
         self.assertEqual([call.args for call in shell.call_args_list],
                          [('input', 'tap', '20', '30'), ('input', 'text', address)])
@@ -29,12 +29,26 @@ class RegistrationWindowTest(unittest.TestCase):
         run.side_effect = [subprocess.TimeoutExpired('adb', 15),
                            subprocess.CompletedProcess([], 0, b'<hierarchy>'),
                            subprocess.CompletedProcess([], 0, window),
+                           subprocess.CompletedProcess([], 0, window),
                            subprocess.CompletedProcess([], 0, b'')]
         with patch('sys.stderr', new_callable=io.StringIO):
             registration.tap('common.save_profile')
         commands = [call.args[0] for call in run.call_args_list]
         self.assertEqual([command[-1] for command in commands if 'input tap' in command[-1]],
                          ['input tap 10 15'])
+
+    @patch('registration.time.sleep')
+    @patch('registration.shell')
+    @patch('registration.read_window')
+    def test_scrolls_to_an_offscreen_control_and_taps_its_settled_position(self, read, shell, _sleep):
+        label = registration.LABELS['account.register']
+        empty = ET.fromstring(f'<hierarchy><node package="{registration.PACKAGE}" class="android.widget.ScrollView" scrollable="true" bounds="[0,0][100,200]"/></hierarchy>')
+        def shown(y):
+            return ET.fromstring(f'<hierarchy><node text="{label}" enabled="true" clickable="true" bounds="[0,{y}][40,100]"/></hierarchy>')
+        read.side_effect = [empty, empty, empty, shown(10), shown(20), shown(20)]
+        registration.tap('account.register')
+        self.assertEqual([call.args for call in shell.call_args_list],
+                         [('input', 'swipe', '50', '160', '50', '40', '300'), ('input', 'tap', '20', '60')])
 
     @patch('registration.time.sleep')
     @patch('registration.subprocess.run')
