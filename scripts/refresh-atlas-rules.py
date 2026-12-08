@@ -137,6 +137,9 @@ def collect(folder, previous, day):
     (folder / "rules.json").write_bytes(data)
     for issue in issues:
         print("Rule source requires attention:", issue, file=sys.stderr)
+    if output := os.environ.get("GITHUB_OUTPUT"):
+        with open(output, "a", encoding="utf-8") as action:
+            action.write(f"issue_count={len(issues)}\n")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as report:

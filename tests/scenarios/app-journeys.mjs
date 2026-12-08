@@ -17,7 +17,7 @@ async function mounted(page) {
   return host;
 }
 
-export async function run({ check, words, locale }) {
+export async function run({ check, words, locale, json }) {
   const field = (id) => document.getElementById(id);
   Object.assign(window.Device, {
     subjectId: () => 'journey-owner',
@@ -43,6 +43,19 @@ export async function run({ check, words, locale }) {
     const labels = [...select.options].filter((opt) => opt.value).map((opt) => opt.textContent);
     assert.deepEqual(labels, [...labels].sort(new Intl.Collator(locale).compare));
     assert.equal(select.value, 'CZ');
+    const profiles = json('europe-rules.json').countries;
+    for (const code of ['CZ', 'MT', '', 'CZ']) {
+      select.value = code;
+      select.dispatchEvent(new Event('change'));
+      const links = [...field('water-coverage').querySelectorAll('a')];
+      const faolex = links.filter((a) => a.textContent.includes('FAOLEX'));
+      assert.deepEqual(
+        faolex.map((a) => a.href),
+        code ? [profiles[code].url] : [],
+      );
+      assert.equal(field('atlas-sources').hidden, !code);
+      if (code) assert.ok(links.some((a) => a.href === profiles[code].authority));
+    }
     const search = field('search');
     search.value = '401 009';
     search.dispatchEvent(new Event('input'));
@@ -114,6 +127,18 @@ export async function run({ check, words, locale }) {
     results[0].click();
     await mounted('fishDetail');
     assert.ok(field('screen').textContent.includes('Esox lucius'));
+    const rules = json('europe-rules.json');
+    const size = rules.entries.find(
+      (r) => r.country === 'CZ' && r.scope === 'nontrout' && r.minCm && r.species.includes('Esox lucius'),
+    );
+    assert.ok(
+      [...field('fish-size').querySelectorAll('a')].some((a) => a.href === rules.sources[size.source].url),
+    );
+    assert.equal(field('screen').querySelector('a[href*="/faolex/"]'), null);
+    field('rule-country').value = 'MT';
+    field('rule-country').dispatchEvent(new Event('change'));
+    assert.ok(field('fish-size').textContent.includes(words('fish_rules.size_unverified')));
+    assert.equal(field('screen').querySelector('a[href*="/faolex/"]'), null);
     assert.equal(window.handleBack(), true);
     await mounted('fishCatalogue');
     assert.equal(field('fish-query').value, 'Esox lucius');

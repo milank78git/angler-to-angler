@@ -7,6 +7,7 @@ import { loadWaterShapes } from '../../app/src/main/assets/water-directory.js';
 import { parkingEditor } from '../../app/src/main/assets/parking-editor.js';
 import { rulesScreen } from '../../app/src/main/assets/seasons.js';
 import { waterFishRules } from '../../app/src/main/assets/water-fish-rules.js';
+import { fishDetail } from '../../app/src/main/assets/fish-catalogue.js';
 
 const by = (id) => document.getElementById(id);
 const sites = [
@@ -153,6 +154,7 @@ export async function run({ check, words, json }) {
         key: 'CZ:field-water',
         country: 'CZ',
         name: 'Fixture',
+        source: 'https://example.test/field-water',
         zone: 'Europe/Prague',
         trout,
       };
@@ -182,6 +184,36 @@ export async function run({ check, words, json }) {
       assert.equal(opened.at(-1)[1].siteId, site.id);
       assert.equal(opened.at(-1)[1].day, '2028-02-29');
       view.dispose();
+      const [page, route] = opened.at(-1);
+      assert.equal(page, 'fishDetail');
+      const directory = { waters: [site], byId: new Map([[site.id, site]]), sources: { providers: {} } };
+      await fishDetail({
+        view: { route, active: () => true },
+        nav,
+        waterDirectory: directory,
+      });
+      assert.ok(by('fish-rules').querySelector('a[href="' + site.source + '"]'));
+      assert.equal(by('fish-rules').querySelector('a[href*="/faolex/"]'), null);
+      by('rule-country').value = 'DE';
+      by('rule-country').dispatchEvent(new Event('change'));
+      assert.equal(by('fish-rules').querySelector('a[href="' + site.source + '"]'), null);
+      const imported = {
+        ...site,
+        id: 'eu-record',
+        country: 'DE',
+        provider: 'registry',
+        source: 'https://example.test/registry',
+      };
+      await fishDetail({
+        view: { route: { ...route, country: 'DE', siteId: imported.id }, active: () => true },
+        nav,
+        waterDirectory: {
+          waters: [imported],
+          byId: new Map([[imported.id, imported]]),
+          sources: { providers: { registry: { url: imported.source } } },
+        },
+      });
+      assert.equal(by('fish-rules').querySelector('a[href="' + imported.source + '"]'), null);
     });
   }
 }

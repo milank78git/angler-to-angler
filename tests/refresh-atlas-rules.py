@@ -1,8 +1,11 @@
 """Exercise daily edition changes, retry behavior, and the independent publication digest."""
 from datetime import date
 from hashlib import sha256
+from contextlib import redirect_stdout, redirect_stderr
 import gzip
+import io
 import json
+import os
 from pathlib import Path
 import runpy
 import sys
@@ -44,6 +47,22 @@ def ris(water, cm, upper=None):
 
 
 class DailyRulesTest(unittest.TestCase):
+    def test_collection_reports_source_failures_without_blocking_a_valid_edition(self):
+        for issues in ([], ["ie: Changed document", "lt: Download unavailable"]):
+            with self.subTest(issues=issues), tempfile.TemporaryDirectory() as work:
+                root = Path(work)
+                output, summary = root / "output", root / "summary"
+                with patch.dict(os.environ, GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary)), \
+                        patch.dict(job["collect"].__globals__, refresh_rules=lambda *args: (bundled, issues)), \
+                        redirect_stdout(io.StringIO()) as digest, redirect_stderr(io.StringIO()):
+                    job["collect"](root, {}, day)
+                data = (root / "rules.json").read_bytes()
+                self.assertEqual(json.loads(data), bundled)
+                self.assertEqual(digest.getvalue().strip(), sha256(data).hexdigest())
+                self.assertEqual(output.read_text().strip(), f"issue_count={len(issues)}")
+                for issue in issues:
+                    self.assertIn(issue.split(": ")[1], summary.read_text())
+
     def test_scoped_article_ignores_layout_and_detects_missing_or_repeated_sections(self):
         def extract(document):
             return sources.Article("mb-30", exact=True, visible_only=True).extract(document)
