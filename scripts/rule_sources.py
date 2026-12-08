@@ -21,6 +21,11 @@ class SourceChanged(ValueError):
     """The publisher returned a document whose meaning cannot be represented reliably."""
 
 
+def source_error(error):
+    """Keep even an exception without a message visible in source reports."""
+    return str(error).strip() or type(error).__name__
+
+
 class Article(HTMLParser):
     """Read a single official article independently of menus and page furniture."""
 
@@ -37,7 +42,7 @@ class Article(HTMLParser):
         if self.visible_only and tag in ("style", "script"):
             self.hidden += 1
         if tag == "div":
-            classes = dict(attrs).get("class", "").split()
+            classes = (dict(attrs).get("class") or "").split()
             matches = classes == [self.css_class] if self.exact else self.css_class in classes
             if matches:
                 self.count += 1
@@ -75,7 +80,10 @@ def fetch_html(url):
         raw = response.read(2_000_001)
         if len(raw) > 2_000_000:
             raise OSError("Oversized publisher response")
-        text = raw.decode(response.headers.get_content_charset() or "utf-8")
+        try:
+            text = raw.decode(response.headers.get_content_charset() or "utf-8")
+        except (UnicodeError, LookupError) as error:
+            raise OSError("Unreadable publisher response encoding") from error
         if re.search(r"<title>\s*(Just a moment|Access denied|Checking your browser)", text, re.I):
             raise OSError("Publisher requires interactive access")
         return text
@@ -151,7 +159,7 @@ def extract_national(key, definition, rows, document):
 
 
 def local_records(document, water, species_ids):
-    """Read dated RIS records for this water without evaluating client-side JavaScript."""
+    """Return verified RIS records and errors attributable to individual species."""
     payload = re.findall(r'<script\b[^>]*\bid="__NUXT_DATA__"[^>]*>(.*?)</script>', document, re.S)
     if len(payload) != 1:
         raise SourceChanged("RIS did not supply its data")
@@ -166,18 +174,13 @@ def local_records(document, water, species_ids):
     if value(root["path"]) != urlsplit(water["source"]).path:
         raise SourceChanged("Wrong fishery identity")
     group, = [item for item in nodes if isinstance(item, dict) and "miryAHajeni" in item]
-    records = {}
-    for ref in value(group["miryAHajeni"]):
-        row = value(ref)
-        fish = value(row["druhRyby"])
-        key = species_ids.get(str(value(fish["id"])))
-        if not key or value(row["platny"]) is not True:
-            continue
+
+    def period(row):
         known = {"sid", "datumOd", "datumDo", "typReviru", "platny", "druhRyby", "jeHajen", "dolniMira", "horniMira"}
         if "typReviru" in row and value(value(row["typReviru"])["kod"]) != "MIMOPSTRUHOVY":
             raise SourceChanged("Unexpected fishery class for the pilot water")
-        if row.keys() - known or key in records:
-            raise SourceChanged("Duplicate or unsupported local rule")
+        if row.keys() - known:
+            raise SourceChanged("Unsupported local rule fields")
         start = date.fromisoformat(value(row["datumOd"]))
         end = date.fromisoformat(value(row["datumDo"]))
         closed = value(row["jeHajen"])
@@ -192,10 +195,34 @@ def local_records(document, water, species_ids):
                 record[target] = length
         if record.get("maxCm", 300) < record.get("minCm", 0):
             raise SourceChanged("Inverted local size limits")
-        records[key] = record
-    if not records:
+        return record
+
+    records, issues = {}, {}
+    for ref in value(group["miryAHajeni"]):
+        row = value(ref)
+        # An unidentifiable row could contradict any other record for this water.
+        fish = value(row["druhRyby"])
+        fish_id = str(value(fish["id"]))
+        if not fish_id.isascii() or not fish_id.isdecimal():
+            raise SourceChanged("Unknown local species identity")
+        key = species_ids.get(fish_id)
+        if not key or key in issues:
+            continue
+        try:
+            active = value(row["platny"])
+            if active is False:
+                continue
+            if active is not True:
+                raise SourceChanged("Unknown local rule status")
+            if key in records:
+                raise SourceChanged("Duplicate active local rule")
+            records[key] = period(row)
+        except (ValueError, LookupError, TypeError) as error:
+            records.pop(key, None)
+            issues[key] = source_error(error)
+    if not records and not issues:
         raise SourceChanged("Empty local rules")
-    return records
+    return records, issues
 
 
 def published_rules(folder):

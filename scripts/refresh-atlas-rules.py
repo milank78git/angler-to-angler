@@ -11,7 +11,7 @@ from pathlib import Path
 import runpy
 import sys
 
-from rule_sources import DATA, SourceChanged, extract_national, fetch_html, local_records, published_rules
+from rule_sources import DATA, SourceChanged, extract_national, fetch_html, local_records, published_rules, source_error
 
 SCRIPTS = Path(__file__).resolve().parent
 validate = runpy.run_path(str(SCRIPTS / "validate-atlas.py"))["validate"]
@@ -46,32 +46,27 @@ def refresh_rules(bundled, previous, day, fetch=fetch_html, fingerprint=monitor[
         try:
             if adapter:
                 rows = extract_national(key, adapter, original, fetch(base["url"]))
-                source = dict(old)
-                if rows != old_rows or source["reviewBy"] < day.isoformat():
-                    source["checked"] = day.isoformat()
-                if rows != old_rows or source["reviewBy"] <= (day + timedelta(days=7)).isoformat():
-                    source["reviewBy"] = (day + timedelta(days=21)).isoformat()
-                return key, source, rows, None
-            try:
-                observed = fingerprint(base["url"])
-            except SourceChanged:
-                raise
-            except ValueError as error:
-                raise OSError("Publisher document unavailable") from error
-            if observed != pin:
-                raise SourceChanged("Changed source without an unambiguous mapping")
-            restored = dict(base, importBase=baseline)
-            if old["reviewBy"] != base["reviewBy"]:
-                restored["checked"] = day.isoformat()
             else:
-                restored["checked"] = old["checked"]
-            return key, restored, original, None
-        except (ValueError, LookupError, TypeError) as error:
-            # Keep the last measured values available for earlier fishing dates only.
-            end = min(old["reviewBy"], (day - timedelta(days=1)).isoformat())
-            return key, dict(old, reviewBy=end), old_rows, str(error)
+                observed = fingerprint(base["url"])
+                if observed != pin:
+                    raise SourceChanged("Changed source without an unambiguous mapping")
         except (OSError, HTTPException) as error:
-            return key, old, old_rows, str(error)
+            return key, old, old_rows, source_error(error)
+        except Exception as error:
+            # Isolate a publisher's unreadable or ambiguous article from other workers.
+            end = min(old["reviewBy"], (day - timedelta(days=1)).isoformat())
+            return key, dict(old, reviewBy=end), old_rows, source_error(error)
+
+        if adapter:
+            source = dict(old)
+            if rows != old_rows or source["reviewBy"] < day.isoformat():
+                source["checked"] = day.isoformat()
+            if rows != old_rows or source["reviewBy"] <= (day + timedelta(days=7)).isoformat():
+                source["reviewBy"] = (day + timedelta(days=21)).isoformat()
+            return key, source, rows, None
+        restored = dict(base, importBase=baseline)
+        restored["checked"] = day.isoformat() if old["reviewBy"] != base["reviewBy"] else old["checked"]
+        return key, restored, original, None
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         for key, source, rows, error in pool.map(source_update, rules["sources"].items()):
@@ -89,36 +84,33 @@ def refresh_rules(bundled, previous, day, fetch=fetch_html, fingerprint=monitor[
             water["risSince"] = old.get("risSince")
         water["risBase"] = baseline
         try:
-            records = local_records(fetch(water["source"]), water, config["risSpecies"])
-            water["risSince"] = water.get("risSince") or day.isoformat()
-            history = water.setdefault("datedRules", {})
-            for species in set(config["risSpecies"].values()) | history.keys():
-                # The page describes the current edition. Never carry an absent or
-                # replaced record forward, or infer conditions between known periods.
-                periods = history.get(species, [])
-                current = records.get(species)
-                retained = []
-                for period in periods:
-                    if period == current:
-                        continue
-                    cutoff = min(period["until"], (day - timedelta(days=1)).isoformat())
-                    if current:
-                        cutoff = min(cutoff, (date.fromisoformat(current["from"]) - timedelta(days=1)).isoformat())
-                    if period["from"] <= cutoff:
-                        retained.append(dict(period, until=cutoff))
-                if current and current not in retained:
-                    retained.append(current)
-                history[species] = retained
-        except (ValueError, LookupError, TypeError) as error:
-            water["risSince"] = water.get("risSince") or day.isoformat()
-            history = water.setdefault("datedRules", {})
-            cutoff = (day - timedelta(days=1)).isoformat()
-            for species in config["risSpecies"].values():
-                history[species] = [dict(record, until=min(cutoff, record["until"]))
-                                    for record in history.get(species, []) if record["from"] <= cutoff]
-            issues.append(f'{water["id"]}: {error}')
+            records, rejected = local_records(fetch(water["source"]), water, config["risSpecies"])
         except (OSError, HTTPException) as error:
-            issues.append(f'{water["id"]}: {error}')
+            issues.append(f'{water["id"]}: {source_error(error)}')
+            continue
+        except Exception as error:
+            # An ambiguous document withdraws only this water's current RIS rules.
+            records = {}
+            issues.append(f'{water["id"]}: {source_error(error)}')
+        else:
+            issues.extend(f'{water["id"]}/{species}: {reason}' for species, reason in rejected.items())
+        water["risSince"] = water.get("risSince") or day.isoformat()
+        history = water.setdefault("datedRules", {})
+        for species in set(config["risSpecies"].values()) | history.keys():
+            # Close historical periods for absent, rejected or replaced current records.
+            current = records.get(species)
+            retained = []
+            for period in history.get(species, []):
+                if current and period["from"] >= current["from"]:
+                    continue
+                cutoff = min(period["until"], (day - timedelta(days=1)).isoformat())
+                if current:
+                    cutoff = min(cutoff, (date.fromisoformat(current["from"]) - timedelta(days=1)).isoformat())
+                if period["from"] <= cutoff:
+                    retained.append(dict(period, until=cutoff))
+            if current:
+                retained.append(current)
+            history[species] = retained
     # Only actual data changes move the edition date. Repeats keep the same signed bytes.
     comparison = dict(prior)
     last = comparison.pop("updated", None)
@@ -137,6 +129,9 @@ def collect(folder, previous, day):
     (folder / "rules.json").write_bytes(data)
     for issue in issues:
         print("Rule source requires attention:", issue, file=sys.stderr)
+    if output := os.environ.get("GITHUB_OUTPUT"):
+        with open(output, "a", encoding="utf-8") as action:
+            action.write(f"issue_count={len(issues)}\n")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as report:

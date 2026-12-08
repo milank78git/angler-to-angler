@@ -115,7 +115,8 @@ function coverage(directory, country) {
   const local = directory.sources.directories[country];
   if (local) links.push(link(local[1], local[0]));
   const rules = directory.countries[country];
-  if (rules) links.push(link(rules.authority || rules.url, t('waters.national_fishing_information')));
+  if (rules?.authority) links.push(link(rules.authority, t('waters.national_fishing_information')));
+  if (rules?.url) links.push(link(rules.url, 'FAOLEX · ' + countryName(country)));
   const missing = !providers.length && country !== 'CZ';
   return (
     (missing ? '<p>' + t('waters.an_offline_directory_is_not_yet_available') + '</p>' : '') +
