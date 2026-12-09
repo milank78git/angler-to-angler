@@ -2,8 +2,10 @@ package app.anglers.journal;
 
 import android.app.*;
 import android.content.*;
+import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.text.InputType;
 import android.view.View;
 import android.widget.*;
@@ -22,7 +24,10 @@ public final class AccountActivity extends LocalizedActivity {
   private boolean groupLogin, profileLogin;
   private String email = "";
   private IdentityService.Session signing;
-  private android.os.CancellationSignal prompt;
+  private Button unlockButton;
+  private CancellationSignal prompt;
+  private boolean resumed, retryOnReturn;
+  private Runnable pendingUnlock;
   private boolean managing;
   private JSONObject profile;
   private Runnable pageBack;
@@ -66,15 +71,57 @@ public final class AccountActivity extends LocalizedActivity {
         && !pending.getString("pkceEmail", "").isEmpty()) inbox();
     else {
       login();
-      if (DeviceVault.enrolled(this) && !groupLogin && !profileLogin) unlock();
+      if (unlockButton != null && !groupLogin && !profileLogin) pendingUnlock = this::unlock;
     }
+  }
+
+  /** Re-offer an interrupted system attempt when returning to the same login page. */
+  @Override
+  protected void onRestart() {
+    super.onRestart();
+    if (retryOnReturn) pendingUnlock = this::unlock;
+    retryOnReturn = false;
   }
 
   /** Recheck account state when returning to the activity. */
   @Override
   protected void onResume() {
     super.onResume();
-    if (managing && AccountStore.active(this).isEmpty()) login();
+    resumed = true;
+    if (managing && AccountStore.active(this).isEmpty()) {
+      login();
+      if (unlockButton != null) pendingUnlock = this::unlock;
+    }
+    runPendingUnlock();
+  }
+
+  /** Android can resume the activity before its window is ready for a biometric dialog. */
+  @Override
+  public void onWindowFocusChanged(boolean focused) {
+    super.onWindowFocusChanged(focused);
+    if (focused) runPendingUnlock();
+  }
+
+  /** The system credential screen can pause this activity while an attempt is still valid. */
+  @Override
+  protected void onPause() {
+    resumed = false;
+    super.onPause();
+  }
+
+  /** Discard a completed authentication if the user leaves again before the vault can open. */
+  @Override
+  protected void onStop() {
+    pendingUnlock = null;
+    super.onStop();
+  }
+
+  /** Launch a prompt or consume its result only after the account window can receive input. */
+  private void runPendingUnlock() {
+    if (pendingUnlock == null || !resumed || !hasWindowFocus() || isFinishing()) return;
+    Runnable action = pendingUnlock;
+    pendingUnlock = null;
+    if (unlockButton != null && unlockButton.isShown() && !requests.busy()) action.run();
   }
 
   /** Leave the current account step before allowing Back to close the account activity. */
@@ -94,6 +141,7 @@ public final class AccountActivity extends LocalizedActivity {
     super.onNewIntent(intent);
     // A launcher tap only brings the current screen forward, including a pending mail callback.
     if (Intent.ACTION_MAIN.equals(intent.getAction()) && intent.getData() == null) return;
+    cancelPrompt();
     String resume = getIntent().getStringExtra("resumeJournal");
     if (resume != null && intent.getData() != null) intent.putExtra("resumeJournal", resume);
     String invite = getIntent().getStringExtra("invite");
@@ -120,7 +168,7 @@ public final class AccountActivity extends LocalizedActivity {
   @Override
   protected void onDestroy() {
     requests.close();
-    if (prompt != null) prompt.cancel();
+    cancelPrompt();
     signing = null;
     super.onDestroy();
   }
@@ -148,6 +196,8 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Build the available email, provider and returning-device sign-in choices. */
   private void login() {
+    cancelPrompt();
+    unlockButton = null;
     pageBack = null;
     signing = null;
     managing = false;
@@ -157,7 +207,7 @@ public final class AccountActivity extends LocalizedActivity {
     if (reason != null) ui.label(text(reason));
     boolean ready = service != null && service.configured();
     if (DeviceVault.enrolled(this))
-      action(
+      unlockButton = action(
           text("account.unlock_with_device"),
           AccountLayout.Action.PRIMARY,
           this::unlock);
@@ -378,43 +428,66 @@ public final class AccountActivity extends LocalizedActivity {
     action(text("account.back_to_sign_in"), AccountLayout.Action.LINK, this::onBackPressed);
   }
 
+  /** Retire the attempt before cancelling it. Android may deliver its callback later. */
+  private void cancelPrompt() {
+    pendingUnlock = null;
+    retryOnReturn = false;
+    CancellationSignal previous = prompt;
+    prompt = null;
+    if (previous != null) previous.cancel();
+  }
+
   /** Use the OS authentication UI and a Keystore-protected key on the same device. */
   private void unlock() {
-    if (requests.busy() || prompt != null || !DeviceVault.enrolled(this)) return;
+    if (!resumed || !hasWindowFocus() || requests.busy() || isFinishing()) return;
+    // An explicit tap can replace an interrupted prompt whose terminal callback never arrived.
+    cancelPrompt();
+    if (!DeviceVault.enrolled(this)) {
+      ui.message(text("account.device_unlock_failed_sign_in_with_your"));
+      return;
+    }
     String title = text("account.unlock_journal");
-    if (android.os.Build.VERSION.SDK_INT >= 29) {
-      android.hardware.biometrics.BiometricPrompt.Builder builder =
-          new android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle(title);
+    try {
+      if (android.os.Build.VERSION.SDK_INT < 29) {
+        Intent confirm = getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent(title, null);
+        if (confirm != null) startActivityForResult(confirm, 31);
+        else ui.message(text("account.device_unlock_failed_sign_in_with_your"));
+        return;
+      }
+      BiometricPrompt.Builder builder = new BiometricPrompt.Builder(this).setTitle(title);
       if (android.os.Build.VERSION.SDK_INT >= 30)
         builder.setAllowedAuthenticators(
             android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
                 | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
       else builder.setDeviceCredentialAllowed(true);
-      prompt = new android.os.CancellationSignal();
-      builder
-          .build()
-          .authenticate(
-              prompt,
-              getMainExecutor(),
-              new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
-                /** Continue the pending device-unlock flow after local authentication succeeds. */
-                @Override
-                public void onAuthenticationSucceeded(
-                    android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
-                  prompt = null;
-                  if (!isFinishing() && !isDestroyed()) openVault();
-                }
+      CancellationSignal attempt = new CancellationSignal();
+      Button source = unlockButton;
+      prompt = attempt;
+      builder.build().authenticate(attempt, getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+        /** Accept only the current dialog on the page that requested it. */
+        private boolean finishAttempt() {
+          if (prompt != attempt) return false;
+          prompt = null;
+          return !isFinishing() && !isDestroyed() && source.isAttachedToWindow();
+        }
 
-                /** Handle termination of the device authentication prompt. */
-                @Override
-                public void onAuthenticationError(int code, CharSequence message) {
-                  prompt = null;
-                }
-              });
-    } else {
-      Intent confirm =
-          getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent(title, null);
-      if (confirm != null) startActivityForResult(confirm, 31);
+        /** Read the vault only after the current system prompt succeeds. */
+        @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+          if (!finishAttempt()) return;
+          deviceAuthenticated();
+        }
+
+        /** Keep system errors visible and allow the device button to retry immediately. */
+        @Override public void onAuthenticationError(int code, CharSequence message) {
+          if (!finishAttempt()) return;
+          retryOnReturn = code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED;
+          ui.message(message == null || message.length() == 0
+              ? text("account.device_unlock_failed_sign_in_with_your") : message.toString());
+        }
+      });
+    } catch (RuntimeException unavailable) {
+      cancelPrompt();
+      ui.message(text("account.device_unlock_failed_sign_in_with_your"));
     }
   }
 
@@ -422,7 +495,17 @@ public final class AccountActivity extends LocalizedActivity {
   @Override
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
-    if (request == 31 && result == RESULT_OK) openVault();
+    if (request == 31) {
+      pendingUnlock = null;
+      if (result == RESULT_OK) deviceAuthenticated();
+    }
+  }
+
+  /** A successful credential result may precede the activity resume or window-focus callback. */
+  private void deviceAuthenticated() {
+    retryOnReturn = false;
+    pendingUnlock = this::openVault;
+    runPendingUnlock();
   }
 
   /** Restore the locally protected account session after device authentication. */

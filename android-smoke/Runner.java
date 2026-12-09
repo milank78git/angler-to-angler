@@ -670,6 +670,64 @@ public final class Runner extends Instrumentation {
     throw new AssertionError("OS credential screen required");
   }
 
+  /** Wait for a shell-driven UI operation to complete before checking its destination. */
+  private void shellInput(String command) throws Exception {
+    try (java.io.InputStream result = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+        getUiAutomation().executeShellCommand(command))) {
+      byte[] buffer = new byte[512];
+      while (result.read(buffer) != -1) { /* Drain the command output. */ }
+    }
+  }
+
+  /** Interrupt the live OS prompt, restore the task, then start a fresh attempt from the login UI. */
+  private void retryUnlockAfterHome() throws Exception {
+    android.content.Context ctx = getTargetContext();
+    shellInput("input keyevent KEYCODE_HOME");
+    long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+    while (true) {
+      String owner = activeWindowPackage();
+      if (!owner.isEmpty() && !ctx.getPackageName().equals(owner)
+          && !"com.android.systemui".equals(owner) && !"com.android.settings".equals(owner)) break;
+      if (android.os.SystemClock.elapsedRealtime() >= deadline)
+        throw new AssertionError("Home did not interrupt the credential screen");
+      Thread.sleep(100);
+    }
+    Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+    shellInput("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
+        + " -f 0x10200000 -n " + launch.getComponent().flattenToShortString());
+    // Android may restore its PIN dialog, or it may already have returned to the account page.
+    // In both cases manually retry on that page before entering the real PIN.
+    String language = ctx.getResources().getConfiguration().getLocales().get(0).getLanguage();
+    String button = targetAsset("strings-" + language + ".json").getString("account.unlock_with_device");
+    boolean dismissed = false;
+    deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+    while (android.os.SystemClock.elapsedRealtime() < deadline) {
+      android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+      if (root != null) {
+        String owner = String.valueOf(root.getPackageName());
+        if (!dismissed && ("com.android.systemui".equals(owner) || "com.android.settings".equals(owner))) {
+          dismissed = true;
+          shellInput("input keyevent KEYCODE_BACK");
+        } else if (ctx.getPackageName().equals(owner)) {
+          for (android.view.accessibility.AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(button)) {
+            if (node.isClickable() && node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)) {
+              waitForCredentialScreen();
+              return;
+            }
+          }
+        }
+      }
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Could not retry device authentication after returning from Home");
+  }
+
+  /** Identify which package currently owns the input window on the emulator. */
+  private String activeWindowPackage() {
+    android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+    return root == null ? "" : String.valueOf(root.getPackageName());
+  }
+
   /**
    * Exercise the actual Android PIN UI, Keystore decryption and offline journal after process
    * death.
@@ -686,20 +744,11 @@ public final class Runner extends Instrumentation {
               .setClassName(ctx.getPackageName(), "app.anglers.journal.AccountActivity")
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
       waitForCredentialScreen();
+      retryUnlockAfterHome();
       if (journal.getHits() != 0) throw new AssertionError("Journal opened before device authentication");
       Thread.sleep(500);
-      try (android.os.ParcelFileDescriptor command =
-              getUiAutomation().executeShellCommand("input text 482619");
-          java.io.InputStream result =
-              new android.os.ParcelFileDescriptor.AutoCloseInputStream(command)) {
-        while (result.read() != -1) {}
-      }
-      try (android.os.ParcelFileDescriptor command =
-              getUiAutomation().executeShellCommand("input keyevent KEYCODE_ENTER");
-          java.io.InputStream result =
-              new android.os.ParcelFileDescriptor.AutoCloseInputStream(command)) {
-        while (result.read() != -1) {}
-      }
+      shellInput("input text 482619");
+      shellInput("input keyevent KEYCODE_ENTER");
       Activity restored = waitForMonitorWithTimeout(journal, 15000);
       if (restored == null) throw new AssertionError("PIN did not unlock the offline journal");
       bindJournal(restored);
