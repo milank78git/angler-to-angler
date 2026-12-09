@@ -554,6 +554,7 @@
  "verification.photo.review": "Weryfikacja zdjęć",
  "verification.photo_documented": "Potwierdzone zdjęciem",
  "verification.photo_not_reviewed": "Zdjęcie niezweryfikowane",
+ "verification.submission_expired": "Zdjęcie połowu możesz przesłać do weryfikacji w ciągu 7 dni od jego zrobienia.",
  "verification.remove_record": "Usuń wpis",
  "verification.remove_review_record": "Usuń wpis weryfikacji",
  "verification.remove_review_record_label": "Usunąć wpis weryfikacji?",

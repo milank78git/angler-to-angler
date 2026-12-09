@@ -554,6 +554,7 @@
  "verification.photo.review": "Foto kontroll",
  "verification.photo_documented": "Fotoga dokumenteeritud",
  "verification.photo_not_reviewed": "Fotot pole kontrollitud",
+ "verification.submission_expired": "Saagifoto saab kontrollimiseks saata 7 päeva jooksul pärast pildistamist.",
  "verification.remove_record": "Eemalda kirje",
  "verification.remove_review_record": "Eemalda kontrollikirje",
  "verification.remove_review_record_label": "Kas eemaldada kontrollikirje?",

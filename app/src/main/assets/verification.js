@@ -19,30 +19,51 @@ const labels = {
 
 /** Offer an eligible catch for review with a preview of the evidence being sent. */
 export function addVerificationAction(article, record, trip, view, nav) {
-  const action = document.createElement('button');
-  action.className = 'secondary';
+  const captured = new Date(record.capture?.captured);
+  /** Explain why the journal cannot offer a new submission for this photo. */
+  function note(key) {
+    const label = document.createElement('p');
+    label.className = 'meta';
+    label.textContent = t(key);
+    return label;
+  }
   if (
     !record.capture ||
     !record.hasPhoto ||
-    today(trip.zone, new Date(record.capture.captured)) !== trip.day
+    !Number.isFinite(captured.getTime()) ||
+    captured.getTime() > Date.now() + 120000 ||
+    today(trip.zone, captured) !== trip.day
   ) {
-    const label = document.createElement('p');
-    label.className = 'meta';
-    label.textContent = t('verification.photo_not_reviewed');
-    article.append(label);
+    article.append(note('verification.photo_not_reviewed'));
     return;
+  }
+  /** The server includes the exact seven-day boundary. */
+  const expired = () => Date.now() - captured.getTime() > 7 * 86400000;
+  if (expired()) {
+    article.append(note('verification.submission_expired'));
+    return;
+  }
+  const action = document.createElement('button');
+  action.className = 'secondary';
+  /** Recheck after asynchronous steps in case the submission window closed on screen. */
+  function stillEligible() {
+    if (!expired()) return true;
+    action.replaceWith(note('verification.submission_expired'));
+    return false;
   }
   action.dataset.verifyCatch = record.id;
   action.textContent = labels.submit;
   action.onclick = async () => {
     action.disabled = true;
     try {
+      if (!stillEligible()) return;
       const previous = await rpc('evidence_list', { before_time: null, before_id: null, only_id: record.id });
       if (!view.active()) return;
       if (previous.items.length) {
         nav.open('evidence', { onlyId: record.id });
         return;
       }
+      if (!stillEligible()) return;
       const consent = await confirmAction({
         title: t('verification.send_photo_for_review'),
         message: t('verification.the_reviewer_will_see_the_catch_photo') + legalLanguageNote(),
@@ -59,9 +80,10 @@ export function addVerificationAction(article, record, trip, view, nav) {
         action.focus({ preventScroll: true });
         return;
       }
+      if (!stillEligible()) return;
       const capture = record.capture;
       const photo = await photoPayload(await Journal.photo(record.id), 1200, 184320);
-      if (!view.active()) return;
+      if (!view.active() || !stillEligible()) return;
       await rpc('evidence_submit', {
         catch_id: record.id,
         species: record.speciesName,

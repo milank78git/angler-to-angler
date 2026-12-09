@@ -5,7 +5,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | Function signature | Definition | Rename |
 | --- | --- | --- |
 | `angler_activity.archive_parking()` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L112) |  |
-| `angler_activity.change(uuid, integer, text, date, text, angler_activity.method, integer)` | [20261126140000](../supabase/migrations/20261126140000_catalogue_activity_targets.sql#L22) |  |
+| `angler_activity.change(uuid, integer, text, date, text, angler_activity.method, integer)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L27) |  |
 | `angler_activity.clear_species()` | [20261124122648](../supabase/migrations/20261124122648_volunteered_species_counts.sql#L3) |  |
 | `angler_activity.mine(bigint)` | [20261123171108](../supabase/migrations/20261123171108_water_activity.sql#L69) |  |
 | `angler_activity.parking_feedback(uuid, boolean, integer, text, bigint)` | [20261125045854](../supabase/migrations/20261125045854_community_parking.sql#L83) |  |
@@ -107,9 +107,11 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_private.check_nickname_scripts()` | [20261127134328](../supabase/migrations/20261127134328_distinguish_mixed_script_nicknames.sql#L1) |  |
 | `angler_private.correct_birth_date(uuid, date, date)` | [20261126150200](../supabase/migrations/20261126150200_birth_date_corrections.sql#L77) |  |
 | `angler_private.document_revision()` | [20261130013857](../supabase/migrations/20261130013857_account_privacy_copy_revision.sql#L3) |  |
+| `angler_private.fishing_day_allowed(date, text, timestamp with time zone)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L2) |  |
 | `angler_private.group_subject(uuid, text, boolean)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L103) |  |
 | `angler_private.limit_write()` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L10) |  |
 | `angler_private.nickname_key(text)` | [20261126045000](../supabase/migrations/20261126045000_nickname_identity.sql#L12) |  |
+| `angler_private.signal_watch(uuid)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L56) |  |
 | `angler_private.verified_subject()` | [20261126150200](../supabase/migrations/20261126150200_birth_date_corrections.sql#L3) |  |
 | `angler_private.withdraw_child_shares()` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L178) |  |
 | `angler_public_cards.mine(bigint)` | [20261123180057](../supabase/migrations/20261123180057_public_catch_cards.sql#L91) |  |
@@ -119,13 +121,15 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_public_cards.read_link(uuid)` | [20261123180057](../supabase/migrations/20261123180057_public_catch_cards.sql#L113) |  |
 | `angler_public_cards.withdraw(uuid)` | [20261123180057](../supabase/migrations/20261123180057_public_catch_cards.sql#L102) |  |
 | `angler_sync.attach_photos(uuid, jsonb)` | [20261127121000](../supabase/migrations/20261127121000_review_journal_and_community.sql#L57) |  |
+| `angler_sync.bump_document_revision()` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L110) |  |
 | `angler_sync.canonical_json(jsonb)` | [20261127100000](../supabase/migrations/20261127100000_private_photo_retention.sql#L151) |  |
 | `angler_sync.chunk_usage()` | [20261126060300](../supabase/migrations/20261126060300_journal_object_storage.sql#L24) |  |
 | `angler_sync.convert_trip(uuid, text, timestamp with time zone)` | [20261127100000](../supabase/migrations/20261127100000_private_photo_retention.sql#L160) |  |
 | `angler_sync.document_json(uuid, text[])` | [20261127100000](../supabase/migrations/20261127100000_private_photo_retention.sql#L144) |  |
 | `angler_sync.journal(text, jsonb)` | [20261127121000](../supabase/migrations/20261127121000_review_journal_and_community.sql#L13) |  |
 | `angler_sync.journal_v1(text, jsonb)` | [20261127032314](../supabase/migrations/20261127032314_journal_community_controls.sql#L180) | [20261127100000](../supabase/migrations/20261127100000_private_photo_retention.sql#L235) |
-| `angler_sync.list_documents(uuid, jsonb)` | [20261125175001](../supabase/migrations/20261125175001_journal_operations.sql#L1) |  |
+| `angler_sync.list_documents(uuid, jsonb)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L122) |  |
+| `angler_sync.list_snapshot(jsonb)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L134) |  |
 | `angler_sync.maintain()` | [20261126181000](../supabase/migrations/20261126181000_separate_journal_storage.sql#L2) |  |
 | `angler_sync.maintain_photos()` | [20261127121000](../supabase/migrations/20261127121000_review_journal_and_community.sql#L187) |  |
 | `angler_sync.maintain_storage()` | [20261126181000](../supabase/migrations/20261126181000_separate_journal_storage.sql#L29) |  |
@@ -153,7 +157,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `public.angler_activity_summary(text, date, text, text)` | [20261126140000](../supabase/migrations/20261126140000_catalogue_activity_targets.sql#L84) |  |
 | `public.angler_card(uuid)` | [20261123112814](../supabase/migrations/20261123112814_angler_profile_cards.sql#L204) |  |
 | `public.angler_commerce(text, jsonb)` | [20261125075304](../supabase/migrations/20261125075304_play_market_settlement.sql#L195) |  |
-| `public.angler_community_signal(uuid)` | [20261129070000](../supabase/migrations/20261129070000_free_community_tips.sql#L161) |  |
+| `public.angler_community_signal(uuid)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L80) |  |
 | `public.angler_directory(uuid)` | [20261123112814](../supabase/migrations/20261123112814_angler_profile_cards.sql#L206) |  |
 | `public.angler_discussion_helpful(text, uuid, boolean)` | [20261123153421](../supabase/migrations/20261123153421_water_discussions.sql#L149) |  |
 | `public.angler_discussion_post(text, uuid, uuid, text, date)` | [20261123153421](../supabase/migrations/20261123153421_water_discussions.sql#L145) |  |
@@ -168,7 +172,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `public.angler_evidence_submit(uuid, text, text, date, text, bigint, bigint, integer, integer, integer, text)` | [20261123112814](../supabase/migrations/20261123112814_angler_profile_cards.sql#L218) |  |
 | `public.angler_family_permission(uuid, uuid, text, boolean)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L132) |  |
 | `public.angler_family_permissions()` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L118) |  |
-| `public.angler_group_catch_post(uuid, uuid, date, text, integer, text)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L460) |  |
+| `public.angler_group_catch_post(uuid, uuid, date, text, integer, text)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L8) |  |
 | `public.angler_group_catch_remove(uuid, bigint)` | [20261126150100](../supabase/migrations/20261126150100_group_catch_moderation.sql#L49) |  |
 | `public.angler_group_catch_report(uuid, bigint)` | [20261126150100](../supabase/migrations/20261126150100_group_catch_moderation.sql#L37) |  |
 | `public.angler_group_catches(uuid, bigint)` | [20261126150100](../supabase/migrations/20261126150100_group_catch_moderation.sql#L14) |  |
@@ -186,7 +190,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `public.angler_group_tip_post(uuid, uuid, text)` | [20261123142819](../supabase/migrations/20261123142819_private_group_tips.sql#L76) |  |
 | `public.angler_group_tips(uuid, bigint)` | [20261123142819](../supabase/migrations/20261123142819_private_group_tips.sql#L79) |  |
 | `public.angler_groups()` | [20261123110524](../supabase/migrations/20261123110524_private_fishing_groups.sql#L123) |  |
-| `public.angler_journal_sync(text, jsonb)` | [20261127100000](../supabase/migrations/20261127100000_private_photo_retention.sql#L279) |  |
+| `public.angler_journal_sync(text, jsonb)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L166) |  |
 | `public.angler_latest_reply()` | [20261127032314](../supabase/migrations/20261127032314_journal_community_controls.sql#L329) |  |
 | `public.angler_market_activate()` | [20261123232227](../supabase/migrations/20261123232227_test_tip_market.sql#L172) |  |
 | `public.angler_market_buy(uuid, integer, integer)` | [20261125075304](../supabase/migrations/20261125075304_play_market_settlement.sql#L112) |  |
@@ -212,7 +216,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `public.angler_parking_save(text, uuid, integer, numeric, numeric, text)` | [20261125045854](../supabase/migrations/20261125045854_community_parking.sql#L117) |  |
 | `public.angler_parking_waters()` | [20261125045854](../supabase/migrations/20261125045854_community_parking.sql#L113) |  |
 | `public.angler_play_receipt(text, jsonb)` | [20261125075304](../supabase/migrations/20261125075304_play_market_settlement.sql#L247) |  |
-| `public.angler_post_signal(uuid)` | [20261126060100](../supabase/migrations/20261126060100_favourite_post_watches.sql#L4) |  |
+| `public.angler_post_signal(uuid)` | [20261209041802](../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql#L68) |  |
 | `public.angler_profile()` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L19) |  |
 | `public.angler_public_card_options(uuid, text)` | [20261123180057](../supabase/migrations/20261123180057_public_catch_cards.sql#L118) |  |
 | `public.angler_public_card_publish(uuid, uuid, jsonb, text, text)` | [20261123180057](../supabase/migrations/20261123180057_public_catch_cards.sql#L120) |  |

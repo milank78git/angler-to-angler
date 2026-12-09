@@ -994,6 +994,7 @@
  "verification.photo.review": "Athbhreithniú grianghraif",
  "verification.photo_documented": "Doiciméadaithe le grianghraf",
  "verification.photo_not_reviewed": "Grianghraf gan athbhreithniú",
+ "verification.submission_expired": "Is féidir leat grianghraf den ghabháil a chur isteach lena sheiceáil laistigh de 7 lá ón lá a tógadh é.",
  "verification.queue_full": "Tá 10 ngrianghraf agat cheana ag fanacht le hathbhreithniú. Fan le hathbhreithniú nó tarraing siar grianghraf atá ar feitheamh sula seolann tú ceann eile.",
  "verification.remove_record": "Bain an taifead",
  "verification.remove_review_record": "Bain an taifead athbhreithnithe",

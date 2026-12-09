@@ -553,6 +553,7 @@
  "verification.photo.review": "Fotogrāfijas pārbaude",
  "verification.photo_documented": "Dokumentēts ar fotogrāfiju",
  "verification.photo_not_reviewed": "Fotogrāfija nav pārbaudīta",
+ "verification.submission_expired": "Loma fotoattēlu var iesniegt pārbaudei 7 dienu laikā pēc tā uzņemšanas.",
  "verification.remove_record": "Noņemt ierakstu",
  "verification.remove_review_record": "Noņemt pārbaudes ierakstu",
  "verification.remove_review_record_label": "Noņemt pārbaudes ierakstu?",

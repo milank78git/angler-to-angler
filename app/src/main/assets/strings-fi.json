@@ -554,6 +554,7 @@
  "verification.photo.review": "Kuvan tarkastus",
  "verification.photo_documented": "Kuvalla dokumentoitu",
  "verification.photo_not_reviewed": "Kuvaa ei ole tarkastettu",
+ "verification.submission_expired": "Voit lähettää saaliskuvan tarkistettavaksi 7 päivän kuluessa sen ottamisesta.",
  "verification.remove_record": "Poista tietue",
  "verification.remove_review_record": "Poista tarkastustietue",
  "verification.remove_review_record_label": "Poistetaanko tarkastustietue?",
