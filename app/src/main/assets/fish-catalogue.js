@@ -17,7 +17,7 @@ import {
   link,
   toast,
 } from './ui.js';
-import { fold, validDay } from './domain.js';
+import { fold, today, validDay } from './domain.js';
 
 let cache, installedRules;
 
@@ -107,18 +107,16 @@ export function matchingSpecies(data, country, query) {
     .sort((a, b) => a.label.localeCompare(b.label, languageTag));
 }
 
-/** List only current, sourced size limits with their geographic scope. */
-function listedSizes(rules, country, waterClass) {
-  const result = new Map(),
-    day = new Date().toISOString().slice(0, 10);
+/** Use the selected water's local day, falling back to the device when browsing without a matching water. */
+function catalogueToday(site, country) {
+  return today(site && site.country === country ? site.zone : undefined);
+}
+
+/** List sourced size limits verified for the displayed fishing day and geographic scope. */
+function listedSizes(rules, country, waterClass, day) {
+  const result = new Map();
   for (const r of rules.entries) {
-    if (
-      r.country !== country ||
-      (r.validFrom && day < r.validFrom) ||
-      (r.validUntil && day > r.validUntil) ||
-      day > rules.sources[r.source].reviewBy
-    )
-      continue;
+    if (r.country !== country || forFishingDate(r, rules.sources[r.source], day) === 'unverified') continue;
     if (country === 'CZ' && waterClass && r.scope !== 'czall' && r.scope !== waterClass) continue;
     const size = sizeTerms(r).join(' · ');
     if (!size) continue;
@@ -142,7 +140,7 @@ export function sizeTerms(rule) {
 
 /** GPS only suggests a country after a tap. No coordinates leave the phone or enter the catalogue. */
 /** @param {import('../../../../types/screens.js').ScreenContext} context */
-export async function fishCatalogue({ view, nav }) {
+export async function fishCatalogue({ view, nav, waterDirectory }) {
   const data = await fishDirectory();
   if (!view.active()) return;
   const route = view.route;
@@ -171,7 +169,10 @@ export async function fishCatalogue({ view, nav }) {
       matched.length +
       (route.country ? ' · ' + t('fish_catalogue.documented_occurrences_choose_all_of_europe_for') : '');
     if (!route.country) by('fish-count').textContent += ' · ' + t('fish_rules.choose_country');
-    const sizes = listedSizes(data.rules, route.country, route.waterClass);
+    const day = validDay(route.day)
+      ? route.day
+      : catalogueToday(waterDirectory.byId.get(route.siteId), route.country);
+    const sizes = listedSizes(data.rules, route.country, route.waterClass, day);
     const shown = matched.slice(0, route.limit || 50);
     by('fish-results').replaceChildren(
       ...shown.map((fish) => {
@@ -397,7 +398,7 @@ export async function fishDetail({ view, nav, waterDirectory }) {
       latin,
       code === 'CZ' || fish.river || !fish.marine,
     );
-    const today = fishingDay || new Date().toISOString().slice(0, 10);
+    const day = fishingDay || catalogueToday(site, code);
     /** Render the scope and source alongside one fisheries rule. */
     function article(r, sizeOnly = false) {
       const source = data.rules.sources[r.source];
@@ -412,14 +413,14 @@ export async function fishDetail({ view, nav, waterDirectory }) {
       ];
       const terms = (sizeOnly ? size : conditions).filter(Boolean);
       // A fixed-season regulation must never be presented as current in a later season.
-      const inForce = (!r.validFrom || today >= r.validFrom) && (!r.validUntil || today <= r.validUntil);
+      const inForce = (!r.validFrom || day >= r.validFrom) && (!r.validUntil || day <= r.validUntil);
       const dated = fishingDay && forFishingDate(r, source, fishingDay);
       const status =
         dated === 'unverified'
           ? t('dated_rules.unverified_date')
           : !inForce
             ? t('fish_catalogue.outside_the_period_of_validity_check_the')
-            : today > source.reviewBy
+            : day > source.reviewBy
               ? t('fish_catalogue.review_overdue_check_the_current_source')
               : terms.join(' · ');
       return (

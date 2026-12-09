@@ -1,4 +1,4 @@
-import { Journal } from './journal.js';
+import { Journal, newJournalId } from './journal.js';
 import { journalHistory, observeRevision, saveWithReceipt, sameParts as same } from './journal-history.js';
 import {
   documentKeys,
@@ -34,6 +34,9 @@ let timer,
   conflicts = [],
   deviceOnly = [];
 const lastSyncKey = prefix + 'lastSuccess';
+const editKey = prefix + 'lastEdit';
+// Only a complete reconciliation in this WebView can establish a shortcut for a subsequent automatic check.
+let checkpoint;
 /** Treat an explicit offline signal as a reason to defer network work. */
 function online() {
   return navigator.onLine !== false;
@@ -45,6 +48,7 @@ function notify(value) {
 }
 /** Clear this account's cloud preferences and alarms while retaining its local journal. */
 async function forgetCopy(keepEpoch = undefined) {
+  checkpoint = undefined;
   localStorage.setItem(choiceKey, '0');
   for (let index = localStorage.length - 1; index >= 0; index--) {
     const key = localStorage.key(index);
@@ -72,10 +76,10 @@ function schedule() {
     return;
   }
   notify('waiting');
-  timer = setTimeout(() => run(), 700);
+  timer = setTimeout(() => run(undefined, true, true), 700);
 }
 /** Reconcile local fingerprints and cloud revisions before committing restoration or upload results. */
-async function run(resolution, retryRevision = true) {
+async function run(resolution, retryRevision = true, allowUnchanged = false) {
   if (busy || !enabled()) return;
   clearTimeout(timer);
   if (!online()) {
@@ -86,7 +90,7 @@ async function run(resolution, retryRevision = true) {
   notify('working');
   let reread;
   try {
-    reread = await syncLock(() => synchronize(resolution, retryRevision));
+    reread = await syncLock(() => synchronize(resolution, retryRevision, allowUnchanged));
   } finally {
     busy = false;
     notify(status);
@@ -97,7 +101,7 @@ async function run(resolution, retryRevision = true) {
   }
 }
 /** Reconcile each document against its cloud revision and pending local receipts. */
-async function synchronize(resolution, retryRevision) {
+async function synchronize(resolution, retryRevision, allowUnchanged) {
   if (!enabled()) return;
   const detected = [],
     retained = [];
@@ -106,8 +110,13 @@ async function synchronize(resolution, retryRevision) {
     awaitingConversion = false,
     reread = false;
   try {
+    const edit = localStorage.getItem(editKey);
+    const epoch = localStorage.getItem(prefix + 'epoch');
+    const previous =
+      allowUnchanged && checkpoint?.edit === edit && checkpoint?.epoch === epoch ? checkpoint : null;
+    checkpoint = undefined;
     const history = historyForEpoch();
-    await history.migrate();
+    if (!previous) await history.migrate();
     if (localStorage.getItem(prefix + 'registered') !== '1') {
       await call('enable', {});
       localStorage.setItem(prefix + 'registered', '1');
@@ -116,10 +125,28 @@ async function synchronize(resolution, retryRevision) {
     let mediaSupported = false,
       mediaRevision;
     let after = '',
-      floor;
+      floor,
+      listRevision;
     while (true) {
-      const page = await call('list', { after, format: 2 });
-      if (!after) mediaRevision = page.photoRevision;
+      const page = await call('list', {
+        after,
+        format: 2,
+        ifRevision: after ? null : (previous?.revision ?? null),
+      });
+      if (!enabled()) return;
+      if (previous && !after && page.unchanged && page.listRevision === previous.revision) {
+        if (page.photoFormat === 2) await refreshPhotoLeases(call, subject, prefix, page.photoRevision);
+        if (!again && enabled()) {
+          checkpoint = previous;
+          notify(deviceOnly.length ? 'device_only' : 'done');
+        }
+        return;
+      }
+      if (!after) {
+        mediaRevision = page.photoRevision;
+        listRevision = page.listRevision;
+      } else if (page.listRevision !== listRevision)
+        throw Object.assign(Error('Journal changed'), { status: 409 });
       mediaSupported = page.photoFormat === 2;
       const { rows } = page;
       if (floor !== undefined && floor !== (page.floor || 0))
@@ -127,6 +154,7 @@ async function synchronize(resolution, retryRevision) {
       floor = page.floor || 0;
       if (!rows.length) break;
       for (const row of rows) remote.set(row.key, row);
+      if (page.more === false) break;
       after = rows.at(-1).key;
     }
     const tracked = await history.keys();
@@ -264,6 +292,8 @@ async function synchronize(resolution, retryRevision) {
     else if (!again) {
       if (uploaded || changed || (!retained.length && !localStorage.getItem(lastSyncKey)))
         localStorage.setItem(lastSyncKey, String(Date.now()));
+      // A save advances the server revision. Never acknowledge edits from a later snapshot.
+      if (listRevision && !uploaded) checkpoint = { revision: listRevision, edit, epoch };
       notify(retained.length ? 'device_only' : 'done');
     }
   } catch (error) {
@@ -436,6 +466,7 @@ export function bindJournalSync(panel, waters, onStatus) {
           notify('working');
           try {
             await syncLock(async () => {
+              checkpoint = undefined;
               const { epoch, enabled: hasCopy } = await call('settings', {});
               if (hasCopy === false) await forgetCopy();
               else if ((epoch || null) !== localStorage.getItem(prefix + 'epoch'))
@@ -545,7 +576,11 @@ window.addEventListener('offline', () => {
     notify('offline');
   }
 });
-window.addEventListener('journal-edited', schedule);
+window.addEventListener('journal-edited', () => {
+  if (!enabled()) return;
+  localStorage.setItem(editKey, newJournalId());
+  schedule();
+});
 
 /** Resume reconciliation after the angler resolves a pending choice. */
 function resume() {
@@ -602,5 +637,5 @@ start();
 setInterval(() => {
   if (!online() || document.hidden || busy) return;
   if (status === 'check_failed') start();
-  else if (enabled() && status !== 'conflict') run();
+  else if (enabled() && status !== 'conflict') run(undefined, true, true);
 }, 60000);

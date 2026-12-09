@@ -896,6 +896,7 @@
   "verification.photo.review": "Kontrola snímků",
   "verification.photo_documented": "Doloženo fotkou",
   "verification.photo_not_reviewed": "Bez kontroly snímku",
+  "verification.submission_expired": "Fotku úlovku můžeš poslat k ověření do 7 dnů od vyfocení.",
   "verification.remove_record": "Odstranit záznam",
   "verification.remove_review_record": "Odstranit záznam kontroly",
   "verification.remove_review_record_label": "Odstranit záznam kontroly?",

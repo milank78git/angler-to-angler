@@ -556,6 +556,7 @@
  "verification.photo.review": "Revisione delle foto",
  "verification.photo_documented": "Documentata con foto",
  "verification.photo_not_reviewed": "Foto non verificata",
+ "verification.submission_expired": "Puoi inviare la foto di una cattura per la verifica entro 7 giorni dallo scatto.",
  "verification.remove_record": "Rimuovi il record",
  "verification.remove_review_record": "Rimuovi il record di revisione",
  "verification.remove_review_record_label": "Rimuovere il record di revisione?",

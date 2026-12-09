@@ -555,6 +555,7 @@
  "verification.photo.review": "Revisão de fotos",
  "verification.photo_documented": "Documentada com foto",
  "verification.photo_not_reviewed": "Foto não revista",
+ "verification.submission_expired": "Podes enviar a fotografia da captura para verificação até 7 dias depois de a tirares.",
  "verification.remove_record": "Remover registo",
  "verification.remove_review_record": "Remover o registo de revisão",
  "verification.remove_review_record_label": "Remover o registo de revisão?",

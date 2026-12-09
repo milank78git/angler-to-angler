@@ -563,6 +563,7 @@
  "verification.photo.review": "Проверка на снимки",
  "verification.photo_documented": "Документиран със снимка",
  "verification.photo_not_reviewed": "Снимката не е проверена",
+ "verification.submission_expired": "Снимка на улов може да се изпрати за проверка до 7 дни след заснемането ѝ.",
  "verification.remove_record": "Премахни записа",
  "verification.remove_review_record": "Премахни записа от проверката",
  "verification.remove_review_record_label": "Да се премахне ли записът от проверката?",

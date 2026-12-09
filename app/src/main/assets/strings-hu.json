@@ -555,6 +555,7 @@
  "verification.photo.review": "Fotóellenőrzés",
  "verification.photo_documented": "Fotóval dokumentálva",
  "verification.photo_not_reviewed": "A fotó nincs ellenőrizve",
+ "verification.submission_expired": "A fogásról készült fotót a készítésétől számított 7 napon belül küldheted be ellenőrzésre.",
  "verification.remove_record": "Bejegyzés eltávolítása",
  "verification.remove_review_record": "Ellenőrzési bejegyzés eltávolítása",
  "verification.remove_review_record_label": "Eltávolítod az ellenőrzési bejegyzést?",

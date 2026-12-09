@@ -554,6 +554,7 @@
  "verification.photo.review": "Verificarea fotografiilor",
  "verification.photo_documented": "Documentată cu fotografie",
  "verification.photo_not_reviewed": "Fotografie neverificată",
+ "verification.submission_expired": "Poți trimite fotografia capturii pentru verificare în termen de 7 zile de la realizarea ei.",
  "verification.remove_record": "Elimină înregistrarea",
  "verification.remove_review_record": "Elimină înregistrarea verificării",
  "verification.remove_review_record_label": "Elimini înregistrarea verificării?",

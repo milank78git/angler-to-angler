@@ -578,6 +578,7 @@
  "verification.photo.review": "Fotoprüfung",
  "verification.photo_documented": "Per Foto belegt",
  "verification.photo_not_reviewed": "Foto nicht geprüft",
+ "verification.submission_expired": "Du kannst ein Fangfoto innerhalb von 7 Tagen nach der Aufnahme zur Prüfung einreichen.",
  "verification.remove_record": "Eintrag entfernen",
  "verification.remove_review_record": "Prüfeintrag entfernen",
  "verification.remove_review_record_label": "Prüfeintrag entfernen?",

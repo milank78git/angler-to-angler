@@ -554,6 +554,7 @@
  "verification.photo.review": "Vérification des photos",
  "verification.photo_documented": "Documentée par photo",
  "verification.photo_not_reviewed": "Photo non vérifiée",
+ "verification.submission_expired": "Tu peux envoyer une photo de ta prise pour vérification dans les 7 jours suivant la prise de vue.",
  "verification.remove_record": "Supprimer l’enregistrement",
  "verification.remove_review_record": "Supprimer l’enregistrement de vérification",
  "verification.remove_review_record_label": "Supprimer l’enregistrement de vérification ?",

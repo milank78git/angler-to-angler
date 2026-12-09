@@ -554,6 +554,7 @@
  "verification.photo.review": "Fotobeoordeling",
  "verification.photo_documented": "Met foto gedocumenteerd",
  "verification.photo_not_reviewed": "Foto niet beoordeeld",
+ "verification.submission_expired": "Je kunt een vangstfoto binnen 7 dagen na het maken ter beoordeling insturen.",
  "verification.remove_record": "Record verwijderen",
  "verification.remove_review_record": "Beoordelingsrecord verwijderen",
  "verification.remove_review_record_label": "Beoordelingsrecord verwijderen?",

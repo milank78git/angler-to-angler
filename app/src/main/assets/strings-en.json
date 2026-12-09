@@ -896,6 +896,7 @@
   "verification.photo.review": "Photo review",
   "verification.photo_documented": "Photo documented",
   "verification.photo_not_reviewed": "Photo not reviewed",
+  "verification.submission_expired": "You can submit a catch photo for review within 7 days of taking it.",
   "verification.remove_record": "Remove record",
   "verification.remove_review_record": "Remove review record",
   "verification.remove_review_record_label": "Remove review record?",

@@ -555,6 +555,7 @@
  "verification.photo.review": "Billedbedømmelse",
  "verification.photo_documented": "Dokumenteret med billede",
  "verification.photo_not_reviewed": "Billede ikke bedømt",
+ "verification.submission_expired": "Et fangstfoto kan sendes til bedømmelse i op til 7 dage efter, at det blev taget.",
  "verification.remove_record": "Fjern post",
  "verification.remove_review_record": "Fjern bedømmelsespost",
  "verification.remove_review_record_label": "Vil du fjerne bedømmelsesposten?",
