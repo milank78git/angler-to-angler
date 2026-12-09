@@ -670,6 +670,82 @@ public final class Runner extends Instrumentation {
     throw new AssertionError("OS credential screen required");
   }
 
+  /** Wait for a shell-driven UI operation to complete before checking its destination. */
+  private void shellInput(String command) throws Exception {
+    try (java.io.InputStream result = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+        getUiAutomation().executeShellCommand(command))) {
+      byte[] buffer = new byte[512];
+      while (result.read(buffer) != -1) { /* Drain the command output. */ }
+    }
+  }
+
+  /** Leave the protected task and wait for Home to own the input window. */
+  private void goHome() throws Exception {
+    shellInput("input keyevent KEYCODE_HOME");
+    long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+    while (android.os.SystemClock.elapsedRealtime() < deadline) {
+      String owner = activeWindowPackage();
+      if (!owner.isEmpty() && !getTargetContext().getPackageName().equals(owner)
+          && !"com.android.systemui".equals(owner) && !"com.android.settings".equals(owner)) return;
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Home did not take focus");
+  }
+
+  /** Return as a user tapping the app icon would, preserving the existing task. */
+  private void returnFromLauncher() throws Exception {
+    android.content.Context ctx = getTargetContext();
+    Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+    shellInput("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
+        + " -f 0x10200000 -n " + launch.getComponent().flattenToShortString());
+  }
+
+  /** Interrupt the live OS prompt, restore the task, then start a fresh attempt from the login UI. */
+  private void retryUnlockAfterHome() throws Exception {
+    android.content.Context ctx = getTargetContext();
+    goHome();
+    returnFromLauncher();
+    // Android may restore its PIN dialog, or it may already have returned to the account page.
+    // In both cases manually retry on that page before entering the real PIN.
+    String language = ctx.getResources().getConfiguration().getLocales().get(0).getLanguage();
+    String button = targetAsset("strings-" + language + ".json").getString("account.unlock_with_device");
+    boolean dismissed = false;
+    long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+    while (android.os.SystemClock.elapsedRealtime() < deadline) {
+      android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+      if (root != null) {
+        String owner = String.valueOf(root.getPackageName());
+        if (!dismissed && ("com.android.systemui".equals(owner) || "com.android.settings".equals(owner))) {
+          dismissed = true;
+          shellInput("input keyevent KEYCODE_BACK");
+        } else if (ctx.getPackageName().equals(owner)) {
+          for (android.view.accessibility.AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(button)) {
+            if (node.isClickable() && node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)) {
+              waitForCredentialScreen();
+              return;
+            }
+          }
+        }
+      }
+      Thread.sleep(100);
+    }
+    throw new AssertionError("Could not retry device authentication after returning from Home");
+  }
+
+  /** Identify which package currently owns the input window on the emulator. */
+  private String activeWindowPackage() {
+    android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+    return root == null ? "" : String.valueOf(root.getPackageName());
+  }
+
+  /** Supply the test device credential only after Android owns the input window. */
+  private void enterFixturePin() throws Exception {
+    waitForCredentialScreen();
+    Thread.sleep(500);
+    shellInput("input text 482619");
+    shellInput("input keyevent KEYCODE_ENTER");
+  }
+
   /**
    * Exercise the actual Android PIN UI, Keystore decryption and offline journal after process
    * death.
@@ -687,24 +763,29 @@ public final class Runner extends Instrumentation {
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
       waitForCredentialScreen();
       if (journal.getHits() != 0) throw new AssertionError("Journal opened before device authentication");
-      Thread.sleep(500);
-      try (android.os.ParcelFileDescriptor command =
-              getUiAutomation().executeShellCommand("input text 482619");
-          java.io.InputStream result =
-              new android.os.ParcelFileDescriptor.AutoCloseInputStream(command)) {
-        while (result.read() != -1) {}
-      }
-      try (android.os.ParcelFileDescriptor command =
-              getUiAutomation().executeShellCommand("input keyevent KEYCODE_ENTER");
-          java.io.InputStream result =
-              new android.os.ParcelFileDescriptor.AutoCloseInputStream(command)) {
-        while (result.read() != -1) {}
-      }
+      enterFixturePin();
       Activity restored = waitForMonitorWithTimeout(journal, 15000);
       if (restored == null) throw new AssertionError("PIN did not unlock the offline journal");
       bindJournal(restored);
       js("document.querySelector('#tabtrips').click()");
       waitFor("document.querySelectorAll('[data-trip]').length===1");
+
+      clickReady("[data-trip]");
+      clickReady("#edit-trip");
+      setControl("#notes", "Unsaved note before switching apps", "input");
+      goHome();
+      // Exercise the real one-minute lock policy, including its foreground elapsed-time check.
+      Thread.sleep(TimeUnit.MINUTES.toMillis(1) + 2000);
+      returnFromLauncher();
+      waitForCredentialScreen();
+      runOnMainSync(() -> {
+        if (web.getVisibility() == View.VISIBLE)
+          throw new AssertionError("The journal was visible before reauthentication");
+      });
+      retryUnlockAfterHome();
+      enterFixturePin();
+      waitForJournalWindow();
+      waitFor("document.querySelector('#notes')?.value==='Unsaved note before switching apps'");
     } finally {
       removeMonitor(journal);
     }

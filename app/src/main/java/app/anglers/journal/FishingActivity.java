@@ -52,7 +52,7 @@ public final class FishingActivity extends LocalizedActivity {
   private long cameraStarted, cameraReturned;
   private volatile String captureInfo = "";
   private String subject, openingAgeBand;
-  private boolean renewing, awaitingUnlock;
+  private boolean renewing, awaitingUnlock, pendingUnlock;
   private android.view.View journalLock;
   private android.widget.FrameLayout journalFrame;
   private long nextLeaseCheck;
@@ -702,8 +702,9 @@ public final class FishingActivity extends LocalizedActivity {
         locked.button(locked.form, AppLanguage.text(this, "account.unlock_journal"),
             AccountLayout.Action.PRIMARY, this::requestUnlock);
         journalFrame.addView(journalLock, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        requestUnlock();
+        pendingUnlock = true;
       }
+      if (pendingUnlock && hasWindowFocus()) requestUnlock();
       return;
     }
     if (!subject.equals(AccountStore.active(this))
@@ -733,9 +734,23 @@ public final class FishingActivity extends LocalizedActivity {
     sessionTimer.postDelayed(sessionCheck, Math.min(remaining, java.util.concurrent.TimeUnit.MINUTES.toMillis(15)));
   }
 
+  /** A returning task can be resumed before Android accepts another foreground activity. */
+  @Override public void onWindowFocusChanged(boolean focused) {
+    super.onWindowFocusChanged(focused);
+    if (focused && foreground && journalLock != null) {
+      awaitingUnlock = false;
+      if (pendingUnlock) requestUnlock();
+    }
+  }
+
   /** Reopen account verification while retaining the hidden journal and its unsaved form. */
   private void requestUnlock() {
-    if (awaitingUnlock) return;
+    if (awaitingUnlock || isFinishing()) return;
+    if (!foreground || !hasWindowFocus()) {
+      pendingUnlock = true;
+      return;
+    }
+    pendingUnlock = false;
     awaitingUnlock = true;
     startActivityForResult(new Intent(this, AccountActivity.class).putExtra("resumeJournal", subject), UNLOCK);
   }
