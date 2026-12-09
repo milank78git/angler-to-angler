@@ -1,5 +1,6 @@
 import { replaceMarkup } from './markup.js';
 import { maxLevel, mercator, geographic, topographicLayer } from './atlas-basemap.js';
+import { languageTag } from './i18n.js';
 import { by, button, esc, link, t } from './ui.js';
 
 /** Create the SVG marker with its projected position and accessible label. */
@@ -71,22 +72,42 @@ function waterGeometry(water, shapes) {
   return polygons.length || lines.length ? { extent, path: polygons.concat(lines).join('') } : {};
 }
 
+/** Show a local ground distance at the latitude and zoom currently on screen. */
+function drawScale(bar, camera, worldPixels) {
+  const latitude = geographic([camera.x, camera.y])[1];
+  const metresPerPixel = (40075016.6856 * Math.cos((latitude * Math.PI) / 180)) / worldPixels;
+  const max = 88 * metresPerPixel;
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const distance = magnitude * [5, 2, 1].find((n) => magnitude * n <= max);
+  const pixels = distance / metresPerPixel;
+  bar.setAttribute('width', String(pixels + 2));
+  bar.querySelector('path').setAttribute('d', `M1 17v4h${pixels}v-4`);
+  bar.querySelector('text').textContent = new Intl.NumberFormat(languageTag, {
+    style: 'unit',
+    unit: distance >= 1000 ? 'kilometer' : 'meter',
+    unitDisplay: 'short',
+  }).format(distance >= 1000 ? distance / 1000 : distance);
+}
+
 /** Keep camera and selection in the route so Back returns to the same area. */
-export function atlasMap(host, route, openWater, picker = null) {
+export function atlasMap(host, route, openWater, { picker = null, detail = null } = {}) {
   replaceMarkup(
     host,
     '<div class="actions">' +
       button('zoom-in', t('atlas.zoom_in'), 'secondary') +
       button('zoom-out', t('atlas.zoom_out'), 'secondary') +
-      button('map-fit', t('atlas.fit'), 'secondary') +
+      button('map-fit', t(detail ? 'water_activity.entire_water' : 'atlas.fit'), 'secondary') +
       '</div><label class="card-option"><input id="map-online" type="checkbox">' +
       esc(t('atlas.topographic')) +
       '</label>' +
       '<svg id="world-map" role="group" tabindex="0" aria-label="' +
-      esc(t('atlas.map')) +
+      esc(detail?.name || t('atlas.map')) +
       '">' +
       '<image id="map-land" href="world-land.svg" aria-hidden="true"/><g id="map-tiles" aria-hidden="true"></g>' +
       '<g id="map-shapes" aria-hidden="true"></g><g id="map-markers"></g></svg>' +
+      (detail
+        ? '<svg id="map-scale" height="24"><text x="50%" y="14" text-anchor="middle"></text><path/></svg>'
+        : '') +
       '<p id="map-attribution" class="meta">' +
       link('https://github.com/sletuffe/OpenTopoMap', '© OpenTopoMap-R') +
       ' · ' +
@@ -111,9 +132,15 @@ export function atlasMap(host, route, openWater, picker = null) {
     shapesLayer = by('map-shapes');
   online.checked = localStorage.getItem('atlas.topographic') !== 'off';
   attribution.hidden = !online.checked;
-  const tiles = topographicLayer(by('map-tiles'), (failed) => {
+  const detailPins = detail?.pins.map((pin) => ({ ...pin, projected: mercator(pin.point) })) || [];
+  const scaleBar = host.querySelector('#map-scale');
+  /** Reveal the offline locator if an isolated water loses its surrounding terrain. */
+  function showTileStatus(failed) {
     error.hidden = !failed;
-  });
+    if (detail?.context) detail.context.hidden = online.checked && !failed;
+  }
+  showTileStatus(false);
+  const tiles = topographicLayer(by('map-tiles'), showTileStatus);
   let rows = [],
     missing = 0,
     camera = route.camera,
@@ -172,6 +199,14 @@ export function atlasMap(host, route, openWater, picker = null) {
       top = Math.min(top, y, extent?.[1] ?? y);
       bottom = Math.max(bottom, y, extent?.[3] ?? y);
     }
+    for (const {
+      projected: [x, y],
+    } of detailPins) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
     const scale = Math.min(width() / Math.max(1e-8, right - left), height() / Math.max(1e-8, bottom - top));
     camera = route.camera = rows.length
       ? {
@@ -201,7 +236,7 @@ export function atlasMap(host, route, openWater, picker = null) {
     if (online.checked) tiles.update(camera, w, h);
     // Published outlines remain available without the online topography.
     const visible = new Set(
-      camera.level < 10
+      !detail && camera.level < 10
         ? []
         : rows.filter(
             (row) =>
@@ -226,7 +261,7 @@ export function atlasMap(host, route, openWater, picker = null) {
       visibleShapes.set(row, element);
     }
     shapesLayer.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + s / 65536 + ')');
-    groups = clusterWaters(rows, project, w, h);
+    groups = detail ? [] : clusterWaters(rows, project, w, h);
     const pins = document.createDocumentFragment();
     for (const [index, group] of groups.entries()) {
       const count = group.waters.length;
@@ -243,6 +278,15 @@ export function atlasMap(host, route, openWater, picker = null) {
       }
       pins.append(pin);
     }
+    for (const { projected, symbol, kind, title } of detailPins) {
+      const [px, py] = project(projected);
+      const pin = mapPin(px, py, symbol ? 10 : 6, symbol);
+      pin.classList.add(kind);
+      pin.setAttribute('role', 'img');
+      pin.setAttribute('aria-label', title);
+      pins.append(pin);
+    }
+    if (scaleBar) drawScale(scaleBar, camera, s);
     if (picker?.point) {
       const [px, py] = project(mercator(picker.point));
       const pin = mapPin(px, py, 12, 'P');
@@ -280,11 +324,12 @@ export function atlasMap(host, route, openWater, picker = null) {
   online.onchange = () => {
     localStorage.setItem('atlas.topographic', online.checked ? 'on' : 'off');
     window.dispatchEvent(new Event('journal-edited'));
+    window.dispatchEvent(new Event('atlas-topography-changed'));
     attribution.hidden = !online.checked;
     tiles.clear();
     draw();
   };
-  if (picker) by('map-count').hidden = true;
+  if (picker || detail) by('map-count').hidden = true;
   /** Discard cached tile results and redraw the current map viewport. */
   const retry = () => {
     tiles.clear();

@@ -94,7 +94,7 @@ export async function parkingEditor({ view, nav, waterDirectory }) {
       coordinates();
     },
   };
-  const map = atlasMap(by('parking-map'), {}, null, picker);
+  const map = atlasMap(by('parking-map'), {}, null, { picker });
   map.update([water], shapes, water.key);
   view.dispose = () => map.dispose();
   coordinates();

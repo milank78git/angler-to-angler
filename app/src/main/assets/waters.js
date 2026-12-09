@@ -33,7 +33,7 @@ import {
   toast,
 } from './ui.js';
 /** Projects coordinates at local latitude using equal horizontal and vertical distance scales. */
-export function waterMap(w, rivers, boundariesOnly = false, interactive = false) {
+export function waterMap(w, rivers, boundariesOnly = false) {
   const lines = rivers[w.id],
     pts = w.bounds.concat([w.danger], w.access ? [w.access.pt] : []);
   const cos = Math.cos((pts[0][1] * Math.PI) / 180);
@@ -57,20 +57,13 @@ export function waterMap(w, rivers, boundariesOnly = false, interactive = false)
     return `<g transform="translate(${x} ${y})"><circle r="9" fill="${color}" stroke="white" stroke-width="1.7"/>
       <text y="3.8" text-anchor="middle" fill="white" font-size="11" font-weight="bold">${label}</text></g>`;
   }
-  const open = interactive
-    ? '<button type="button" id="pilot-map-open" class="map-open" aria-label="' +
-      esc(t('atlas_map.open')) +
-      '">'
-    : '';
-  return `<figure>${open}<svg aria-label="${esc(t('waters.overview_of_river_and_boundary_points'))}" role="img" viewBox="0 0 340 170">
+  return `<figure><svg aria-label="${esc(t('waters.overview_of_river_and_boundary_points'))}" role="img" viewBox="0 0 340 170">
     <defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none"
       stroke="#cbd8cd" stroke-width=".8"/></pattern></defs>
     <rect width="340" height="170" fill="url(#grid)"/>${paths.join('')}
     ${marker(w.bounds[0], '1', '#294f43')}${marker(w.bounds[1], '2', '#294f43')}${boundariesOnly ? '' : marker(w.danger, '!', '#9c4736')}
     ${w.access && !boundariesOnly ? marker(w.access.pt, 'A', '#33668c') : ''}<text x="315" y="21" font-size="12" fill="#476554">↑ N</text>
-    </svg>${
-      interactive ? `<span>${t('atlas_map.open')}</span></button>` : ''
-    }<figcaption>${link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors · ODbL')}</figcaption></figure>`;
+    </svg><figcaption>${link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors · ODbL')}</figcaption></figure>`;
 }
 /** Read the active owner's bookmark for this water and atlas pack. */
 function isFavorite(pack, w) {
@@ -537,7 +530,9 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
   if (!site) return nav.back();
   const w = localRuleWater(pack, site);
   const bundled = site.photo || pack.waterPhotos?.[site.key];
-  const feature = !w || !bundled ? waterFeature(site, waterDirectory) : null;
+  const feature = w
+    ? waterFeature({ ...site, points: w.bounds }, waterDirectory, rivers[w.id])
+    : waterFeature(site, waterDirectory);
   const heading =
     '<header class="water-heading"><h1>' +
     esc(site.name) +
@@ -617,29 +612,24 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
     else waterReports(by('water-reports'), site.key, view);
     return;
   }
-  /** Render the symbol and escaped text for a point of interest on this water. */
-  const landmark = (mark, text) =>
-    `<li><span class="point p${mark === '!' ? 'danger' : mark}">${mark}</span>${esc(text)}</li>`;
   replaceMarkup(
     screen,
     back(t('atlas.title')) +
       heading +
       `<p class="area-line">${icon('map-pin')}${esc(w.number)} · ${esc(loc(pack.label))} · ${esc(w.area)}</p>
-    ${waterActions()}
-    <div class="columns"><section class="surface">${sectionTitle('map', t('waters.water_map'))}
-      ${waterMap(w, rivers, false, true)}<ul class="legend">${landmark('1', loc(w.ends[0]))}${landmark('2', loc(w.ends[1]))}
-      ${landmark('!', loc(w.restriction))}${w.access ? landmark('A', loc(w.access)) : ''}</ul></section>
+    <div class="columns"><section class="surface" id="atlas-map"></section>
     <section class="surface">${sectionTitle('navigation', t('waters.getting_to_the_water'))}${
       w.access
         ? `<p>${esc(loc(w.access))}</p><div class="actions">
             ${button('navigate', t('waters.open_directions'), 'secondary', 'navigation')}</div><div class="rulesrc">
             ${link(w.access.source, t('waters.access_point_source'))}</div>`
         : `<p class="muted">${t('waters.this_pack_has_no_verified_access_point')}</p>`
-    }</section></div>`,
+    }</section></div>${waterActions()}`,
   );
   bindBack(nav);
   bindWaterActions(nav, site);
   attachWaterPhoto(by('water-photo'), site, bundled, feature, view);
+  attachAtlasMap(by('atlas-map'), site, waterDirectory, view, feature, w);
   const waterKey = site.key;
   insertMarkup(
     screen,
@@ -678,12 +668,6 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
         w.name,
     );
   };
-  const destination = w.access?.pt || w.bounds[0];
-  bind('pilot-map-open', () =>
-    window.Device
-      ? Device.navigate(destination[1], destination[0])
-      : toast(t('waters.directions_are_available_on_android')),
-  );
   if (w.access)
     bind('navigate', () =>
       window.Device

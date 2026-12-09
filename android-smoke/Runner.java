@@ -1010,7 +1010,7 @@ public final class Runner extends Instrumentation {
       setControl("#search", "Atlas fixture water", "input");
       clickReady("[data-water='IE:IFI:1']");
       waitFor("document.querySelector('h1').textContent==='Atlas fixture water'");
-      waitFor("!!document.querySelector('#atlas-map-open svg')");
+      waitFor("!!document.querySelector('#water-detail-map #map-markers [role=img]')");
       android.content.Intent map = ShareChecks.outgoing(this,"#atlas-map-open");
       if (!android.content.Intent.ACTION_VIEW.equals(map.getAction()) || !"geo".equals(map.getData().getScheme()))
         throw new AssertionError("Water map did not open an Android map target");
