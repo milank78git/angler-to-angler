@@ -19,6 +19,8 @@ Object.assign(globalThis, {
   Image: window.Image,
   FormData: window.FormData,
   localStorage: window.localStorage,
+  ResizeObserver: class { observe() {} disconnect() {} },
+  cancelAnimationFrame: () => {},
   Device: { localeTag: () => locale },
   indexedDB: new IDBFactory(),
   IDBKeyRange,

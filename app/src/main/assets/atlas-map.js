@@ -1,6 +1,7 @@
 import { replaceMarkup } from './markup.js';
 import { countryBorders } from './country-lookup.js';
-import { by, esc, t, toast } from './ui.js';
+import { atlasMap } from './world-map.js';
+import { by, button, esc, link, loc, sectionTitle, t, toast } from './ui.js';
 
 /** Accept only a longitude and latitude pair inside geographic bounds. */
 const valid = (p) =>
@@ -53,15 +54,9 @@ async function countryOutline(country) {
   return (borders[country] || []).filter((p) => p.length && p[0].length);
 }
 
-/** Draw the published extent or points offline, plus a regional locator for isolated points. */
-function sketch(feature, country, neighbours) {
-  const { points, lines, polygons, target } = feature;
-  const xy = projection(
-    [target, ...points, ...lines.flat(), ...polygons.flat(2), ...neighbours.map((n) => n.point)],
-    320,
-    142,
-    20,
-  );
+/** Give a lone reference point local and national context when the terrain is unavailable. */
+function sketch(target, country, neighbours) {
+  const xy = projection([target, ...neighbours.map((n) => n.point)], 320, 142, 20);
   /** Close each projected boundary separately so polygon holes are retained. */
   const rings = (polygon, project) => polygon.map((ring) => path(ring, project) + 'Z').join('');
   const [x, y] = xy(target);
@@ -96,15 +91,7 @@ function sketch(feature, country, neighbours) {
       <circle cx="${cx}" cy="${cy}" r="3" fill="#903d20"/></g>`;
   }
   return `<svg viewBox="0 0 320 142" aria-hidden="true"><rect width="320" height="142" fill="#e8f0e6"/>
-    ${polygons.map((poly) => '<path fill="#8ac6cf" stroke="#337285" fill-rule="evenodd" d="' + rings(poly, xy) + '"/>').join('')}
     ${surroundings}
-    ${lines.map((line) => '<path fill="none" stroke="#337285" stroke-width="3" d="' + path(line, xy) + '"/>').join('')}
-    ${points
-      .map((p) => {
-        const [a, b] = xy(p);
-        return `<circle cx="${a}" cy="${b}" r="3" fill="#33668c"/>`;
-      })
-      .join('')}
     <circle cx="${x}" cy="${y}" r="6" fill="#a34a25" stroke="white" stroke-width="2"/>
     <text x="293" y="17" fill="#294237" font-size="13">↑ N</text>${inset}</svg>`;
 }
@@ -124,58 +111,133 @@ function nearbyLabels(water, directory, target) {
 }
 
 /** Resolve the geometry available for this record from the current atlas edition. */
-export async function waterFeature(water, directory) {
+export async function waterFeature(water, directory, fallbackCourse = null) {
   const outlines = water.mapped ? await directory.geography().catch(() => ({})) : {};
-  return mapFeature(water, outlines[water.key]);
+  const feature = mapFeature(water, outlines[water.key]);
+  if (fallbackCourse?.length && !feature?.polygons.length && !feature?.lines.length) {
+    const river = mapFeature({ ...water, lines: fallbackCourse });
+    if (river) return { ...river, osmCourse: true };
+  }
+  return feature;
 }
 
-/** Attach the offline sketch only if the requesting water screen is still mounted. */
-export async function attachAtlasMap(host, water, directory, view, featurePromise) {
+/** Pair pilot landmarks with their legend, and distinguish imported reference points from access sites. */
+function detailPins(feature, pilot) {
+  if (pilot) {
+    return [
+      ...pilot.bounds.map((point, i) => ({
+        point,
+        symbol: String(i + 1),
+        kind: 'boundary',
+        title: loc(pilot.ends[i]),
+      })),
+      { point: pilot.danger, symbol: '!', kind: 'restriction', title: loc(pilot.restriction) },
+      ...(pilot.access
+        ? [{ point: pilot.access.pt, symbol: 'A', kind: 'access', title: loc(pilot.access) }]
+        : []),
+    ];
+  }
+  const { target, points, access } = feature;
+  const reference = t('atlas_map.reference');
+  return [
+    ...points
+      .filter(([lon, lat]) => lon !== target[0] || lat !== target[1])
+      .map((point) => ({
+        point,
+        symbol: '',
+        kind: 'boundary',
+        title: reference,
+      })),
+    {
+      point: target,
+      symbol: access ? 'A' : '',
+      kind: 'access',
+      title: access ? t('atlas_map.access') : reference,
+    },
+  ];
+}
+
+/** Mount the shared interactive map only for waters with published coordinates. */
+export async function attachAtlasMap(host, water, directory, view, featurePromise, pilot = null) {
   const feature = await featurePromise;
-  const country =
-    !feature || (!feature.lines.length && !feature.polygons.length)
-      ? await countryOutline(water.country)
-      : [];
   if (!view.active()) return;
-  const action = feature ? t('atlas_map.open') : t('atlas_map.search');
-  let preview = '';
-  if (feature) {
-    const isolated = !feature.lines.length && !feature.polygons.length && feature.points.length < 2;
-    preview = sketch(feature, country, isolated ? nearbyLabels(water, directory, feature.target) : []);
-  } else if (country.length) {
+  const isolated = feature && !feature.lines.length && !feature.polygons.length && feature.points.length < 2;
+  const country = !feature || isolated ? await countryOutline(water.country) : [];
+  if (!view.active()) return;
+  let context = '';
+  if (isolated) {
+    const neighbours = nearbyLabels(water, directory, feature.target);
+    if (country.length || neighbours.length) context = sketch(feature.target, country, neighbours);
+  } else if (!feature && country.length) {
     const xy = projection(country.flat(2), 320, 142, 9);
     const land = country.map((poly) => poly.map((ring) => path(ring, xy) + 'Z').join('')).join('');
-    preview =
+    context =
       '<svg viewBox="0 0 320 142" aria-hidden="true"><path fill="#c3d2c6" fill-rule="evenodd" d="' +
       land +
       '"/></svg>';
   }
+  const pins = feature ? detailPins(feature, pilot) : [];
+  const legend = pilot
+    ? '<ul class="legend">' +
+      pins
+        .map(
+          ({ symbol, kind, title }) =>
+            '<li><span class="point ' + kind + '">' + esc(symbol) + '</span>' + esc(title) + '</li>',
+        )
+        .join('') +
+      '</ul>'
+    : '';
+  const position = feature
+    ? esc(t(feature.access ? 'atlas_map.access' : 'atlas_map.reference')) +
+      ' · ' +
+      feature.target
+        .slice()
+        .reverse()
+        .map((v) => v.toFixed(5))
+        .join(', ')
+    : esc(t('atlas_map.no_position'));
   replaceMarkup(
     host,
-    '<h2>' +
-      t('waters.water_map') +
-      '</h2>' +
-      '<button type="button" id="atlas-map-open" class="map-open">' +
-      preview +
-      '<span>' +
-      esc(action) +
-      '</span></button><p class="meta">' +
-      (feature
-        ? esc(feature.access ? t('atlas_map.access') : t('atlas_map.reference')) +
-          ' · ' +
-          esc(
-            feature.target
-              .slice()
-              .reverse()
-              .map((v) => v.toFixed(5))
-              .join(', '),
-          )
-        : t('atlas_map.no_position')) +
-      '</p>',
+    sectionTitle('map', t('waters.water_map')) +
+      (feature ? '<div id="water-detail-map"></div>' : '') +
+      (context
+        ? '<figure class="water-map-context"' + (feature ? ' hidden' : '') + '>' + context + '</figure>'
+        : '') +
+      legend +
+      '<p class="meta">' +
+      position +
+      '</p>' +
+      button(
+        'atlas-map-open',
+        t(feature ? 'atlas_map.open' : 'atlas_map.search'),
+        'secondary',
+        'navigation',
+      ) +
+      (feature?.osmCourse
+        ? '<p class="meta">' +
+          link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors · ODbL') +
+          '</p>'
+        : ''),
   );
   by('atlas-map-open').onclick = () => {
     if (!window.Device) return toast(t('waters.directions_are_available_on_android'));
     if (feature) Device.navigate(feature.target[1], feature.target[0]);
     else Device.findWater([water.name, water.area, water.country].filter(Boolean).join(', '));
   };
+  if (!feature) return;
+  const mapHost = by('water-detail-map');
+  if (feature.polygons.length && !feature.lines.length) mapHost.classList.add('water-area');
+  const map = atlasMap(mapHost, view.route, null, {
+    detail: { name: water.name, pins, context: host.querySelector('.water-map-context') },
+  });
+  const dispose = view.dispose;
+  view.dispose = () => {
+    map.dispose();
+    dispose();
+  };
+  map.update(
+    [{ key: water.key, points: [feature.target], lines: feature.lines }],
+    { [water.key]: feature.polygons },
+    water.key,
+  );
 }

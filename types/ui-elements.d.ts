@@ -89,7 +89,6 @@ type ButtonId =
   | 'parking-confirm'
   | 'parking-geo'
   | 'parking-refresh'
-  | 'pilot-map-open'
   | 'private-details'
   | 'private-inbox'
   | 'profile'

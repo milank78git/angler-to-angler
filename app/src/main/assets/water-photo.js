@@ -59,6 +59,7 @@ export async function attachWaterPhoto(host, site, bundled, feature, view) {
   let objectUrl, area, own, currentImage;
   const dispose = view.dispose;
   view.dispose = () => {
+    window.removeEventListener('atlas-topography-changed', refreshImagery);
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     dispose();
   };
@@ -84,11 +85,13 @@ export async function attachWaterPhoto(host, site, bundled, feature, view) {
   function display(blob) {
     own = blob;
     currentImage?.remove();
+    currentImage = null;
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = own ? URL.createObjectURL(own) : null;
     remove.hidden = !own;
     label.textContent = own ? t('water_photo.replace') : t('water_photo.add');
-    const src = objectUrl || bundled?.asset || area?.src;
+    const src =
+      objectUrl || bundled?.asset || (localStorage.getItem('atlas.topographic') !== 'off' && area?.src);
     figure.hidden = !src;
     status.textContent = src ? '' : t('water_photo.missing');
     if (!src) return;
@@ -127,10 +130,15 @@ export async function attachWaterPhoto(host, site, bundled, feature, view) {
   // A bundled or personal photo needs no network, including when the atlas is in offline mode.
   const [stored, mapped] = await Promise.all([
     Journal.waterPhoto(site.key).catch(() => null),
-    !bundled && localStorage.getItem('atlas.topographic') !== 'off' ? feature : null,
+    bundled ? null : feature,
   ]);
   if (!view.active()) return;
   area = areaImagery(site.country, mapped?.target);
+  /** Apply the online map choice immediately to the remote photo on this water detail. */
+  function refreshImagery() {
+    if (!own) display(null);
+  }
+  if (area) window.addEventListener('atlas-topography-changed', refreshImagery);
   display(stored);
   input.disabled = false;
   /** Persist the chosen water image and refresh its preview after the write. */

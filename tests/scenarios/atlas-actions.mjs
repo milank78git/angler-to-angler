@@ -55,7 +55,12 @@ export async function run({ check, words, json }) {
         const feature = await waterFeature(water, directory);
         if (source === 'boundary') assert.ok(feature.polygons.length);
         if (source === 'missing') assert.equal(feature, null);
-        await attachAtlasMap(host, water, directory, { active: () => active }, Promise.resolve(feature));
+        const view = { route: {}, active: () => active, dispose() {} };
+        await attachAtlasMap(host, water, directory, view, Promise.resolve(feature));
+        if (feature && active) {
+          assert.ok(by('map-markers').querySelector('[role="img"]'));
+          view.dispose();
+        }
         if (!active) {
           assert.equal(host.textContent, 'Previous screen');
           return;
