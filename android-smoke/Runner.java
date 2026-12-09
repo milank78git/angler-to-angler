@@ -679,28 +679,38 @@ public final class Runner extends Instrumentation {
     }
   }
 
-  /** Interrupt the live OS prompt, restore the task, then start a fresh attempt from the login UI. */
-  private void retryUnlockAfterHome() throws Exception {
-    android.content.Context ctx = getTargetContext();
+  /** Leave the protected task and wait for Home to own the input window. */
+  private void goHome() throws Exception {
     shellInput("input keyevent KEYCODE_HOME");
     long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
-    while (true) {
+    while (android.os.SystemClock.elapsedRealtime() < deadline) {
       String owner = activeWindowPackage();
-      if (!owner.isEmpty() && !ctx.getPackageName().equals(owner)
-          && !"com.android.systemui".equals(owner) && !"com.android.settings".equals(owner)) break;
-      if (android.os.SystemClock.elapsedRealtime() >= deadline)
-        throw new AssertionError("Home did not interrupt the credential screen");
+      if (!owner.isEmpty() && !getTargetContext().getPackageName().equals(owner)
+          && !"com.android.systemui".equals(owner) && !"com.android.settings".equals(owner)) return;
       Thread.sleep(100);
     }
+    throw new AssertionError("Home did not take focus");
+  }
+
+  /** Return as a user tapping the app icon would, preserving the existing task. */
+  private void returnFromLauncher() throws Exception {
+    android.content.Context ctx = getTargetContext();
     Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
     shellInput("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
         + " -f 0x10200000 -n " + launch.getComponent().flattenToShortString());
+  }
+
+  /** Interrupt the live OS prompt, restore the task, then start a fresh attempt from the login UI. */
+  private void retryUnlockAfterHome() throws Exception {
+    android.content.Context ctx = getTargetContext();
+    goHome();
+    returnFromLauncher();
     // Android may restore its PIN dialog, or it may already have returned to the account page.
     // In both cases manually retry on that page before entering the real PIN.
     String language = ctx.getResources().getConfiguration().getLocales().get(0).getLanguage();
     String button = targetAsset("strings-" + language + ".json").getString("account.unlock_with_device");
     boolean dismissed = false;
-    deadline = android.os.SystemClock.elapsedRealtime() + 15000;
+    long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
     while (android.os.SystemClock.elapsedRealtime() < deadline) {
       android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
       if (root != null) {
@@ -728,6 +738,14 @@ public final class Runner extends Instrumentation {
     return root == null ? "" : String.valueOf(root.getPackageName());
   }
 
+  /** Supply the test device credential only after Android owns the input window. */
+  private void enterFixturePin() throws Exception {
+    waitForCredentialScreen();
+    Thread.sleep(500);
+    shellInput("input text 482619");
+    shellInput("input keyevent KEYCODE_ENTER");
+  }
+
   /**
    * Exercise the actual Android PIN UI, Keystore decryption and offline journal after process
    * death.
@@ -744,16 +762,30 @@ public final class Runner extends Instrumentation {
               .setClassName(ctx.getPackageName(), "app.anglers.journal.AccountActivity")
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
       waitForCredentialScreen();
-      retryUnlockAfterHome();
       if (journal.getHits() != 0) throw new AssertionError("Journal opened before device authentication");
-      Thread.sleep(500);
-      shellInput("input text 482619");
-      shellInput("input keyevent KEYCODE_ENTER");
+      enterFixturePin();
       Activity restored = waitForMonitorWithTimeout(journal, 15000);
       if (restored == null) throw new AssertionError("PIN did not unlock the offline journal");
       bindJournal(restored);
       js("document.querySelector('#tabtrips').click()");
       waitFor("document.querySelectorAll('[data-trip]').length===1");
+
+      clickReady("[data-trip]");
+      clickReady("#edit-trip");
+      setControl("#notes", "Unsaved note before switching apps", "input");
+      goHome();
+      // Exercise the real one-minute lock policy, including its foreground elapsed-time check.
+      Thread.sleep(TimeUnit.MINUTES.toMillis(1) + 2000);
+      returnFromLauncher();
+      waitForCredentialScreen();
+      runOnMainSync(() -> {
+        if (web.getVisibility() == View.VISIBLE)
+          throw new AssertionError("The journal was visible before reauthentication");
+      });
+      retryUnlockAfterHome();
+      enterFixturePin();
+      waitForJournalWindow();
+      waitFor("document.querySelector('#notes')?.value==='Unsaved note before switching apps'");
     } finally {
       removeMonitor(journal);
     }
