@@ -139,9 +139,10 @@ public final class AccountActivity extends LocalizedActivity {
   @Override
   protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
-    // A launcher tap only brings the current screen forward, including a pending mail callback.
-    if (Intent.ACTION_MAIN.equals(intent.getAction()) && intent.getData() == null) return;
-    cancelPrompt();
+    // A launcher tap or a plain internal launch only brings the current screen forward.
+    if (intent.getData() == null && (Intent.ACTION_MAIN.equals(intent.getAction())
+        || (intent.getAction() == null && intent.getExtras() == null))) return;
+    if (intent.getData() != null) cancelPrompt();
     String resume = getIntent().getStringExtra("resumeJournal");
     if (resume != null && intent.getData() != null) intent.putExtra("resumeJournal", resume);
     String invite = getIntent().getStringExtra("invite");
