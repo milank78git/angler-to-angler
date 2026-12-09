@@ -556,6 +556,7 @@
  "verification.photo.review": "Reviżjoni tar-ritratt",
  "verification.photo_documented": "Iddokumentat b'ritratt",
  "verification.photo_not_reviewed": "Ritratt mhux rivedut",
+ "verification.submission_expired": "Tista’ tibgħat ritratt tal-qabda għall-verifika fi żmien 7 ijiem minn meta ħadtu.",
  "verification.remove_record": "Neħħi r-rekord",
  "verification.remove_review_record": "Neħħi r-rekord tar-reviżjoni",
  "verification.remove_review_record_label": "Tneħħi r-rekord tar-reviżjoni?",

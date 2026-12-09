@@ -554,6 +554,7 @@
  "verification.photo.review": "Fotogranskning",
  "verification.photo_documented": "Fotodokumenterad",
  "verification.photo_not_reviewed": "Fotot har inte granskats",
+ "verification.submission_expired": "Du kan skicka in ett fångstfoto för granskning inom 7 dagar från det att bilden togs.",
  "verification.remove_record": "Ta bort post",
  "verification.remove_review_record": "Ta bort granskningspost",
  "verification.remove_review_record_label": "Ta bort granskningsposten?",

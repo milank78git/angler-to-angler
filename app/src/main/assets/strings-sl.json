@@ -563,6 +563,7 @@
  "verification.photo.review": "Preverjanje fotografij",
  "verification.photo_documented": "Dokumentirano s fotografijo",
  "verification.photo_not_reviewed": "Fotografija ni preverjena",
+ "verification.submission_expired": "Fotografijo ulova lahko pošlješ v preverjanje v 7 dneh od nastanka.",
  "verification.remove_record": "Odstrani zapis",
  "verification.remove_review_record": "Odstrani zapis o preverjanju",
  "verification.remove_review_record_label": "Želiš odstraniti zapis o preverjanju?",

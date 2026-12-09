@@ -554,6 +554,7 @@
  "verification.photo.review": "Nuotraukos patikrinimas",
  "verification.photo_documented": "Dokumentuota nuotrauka",
  "verification.photo_not_reviewed": "Nuotrauka nepatikrinta",
+ "verification.submission_expired": "Laimikio nuotrauką galima pateikti patikrai per 7 dienas nuo fotografavimo.",
  "verification.remove_record": "Pašalinti įrašą",
  "verification.remove_review_record": "Pašalinti patikrinimo įrašą",
  "verification.remove_review_record_label": "Pašalinti patikrinimo įrašą?",

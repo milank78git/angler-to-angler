@@ -555,6 +555,7 @@
  "verification.photo.review": "Έλεγχος φωτογραφίας",
  "verification.photo_documented": "Τεκμηριωμένο με φωτογραφία",
  "verification.photo_not_reviewed": "Η φωτογραφία δεν έχει ελεγχθεί",
+ "verification.submission_expired": "Μπορείς να στείλεις τη φωτογραφία του αλιεύματος για έλεγχο εντός 7 ημερών από τη λήψη της.",
  "verification.remove_record": "Αφαίρεση εγγραφής",
  "verification.remove_review_record": "Αφαίρεση εγγραφής ελέγχου",
  "verification.remove_review_record_label": "Αφαίρεση της εγγραφής ελέγχου;",

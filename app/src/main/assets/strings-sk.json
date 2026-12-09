@@ -554,6 +554,7 @@
  "verification.photo.review": "Kontrola fotiek",
  "verification.photo_documented": "Doložené fotkou",
  "verification.photo_not_reviewed": "Fotka neskontrolovaná",
+ "verification.submission_expired": "Fotku úlovku môžeš poslať na overenie do 7 dní od odfotenia.",
  "verification.remove_record": "Odstrániť záznam",
  "verification.remove_review_record": "Odstrániť záznam kontroly",
  "verification.remove_review_record_label": "Odstrániť záznam kontroly?",

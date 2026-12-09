@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { setImmediate as yieldTurn } from 'node:timers/promises';
+import { today } from '../../app/src/main/assets/domain.js';
 import { Journal } from '../../app/src/main/assets/journal.js';
 import { discussionComposer } from '../../app/src/main/assets/discussion.js';
 import { publicCardEditor } from '../../app/src/main/assets/public-cards.js';
@@ -109,16 +110,18 @@ export async function run({ check, words, locale, json }) {
         const row = document.createElement('article'),
           opened = [],
           reads = [];
+        const instant = Date.now();
+        const reviewTrip = { ...trip, day: today(trip.zone, new Date(instant)) };
         const capture =
           eligible === 'none'
             ? null
-            : { captured: eligible === 'other-day' ? '2028-03-01T12:00:00Z' : '2028-02-29T12:00:00Z' };
+            : { captured: eligible === 'other-day' ? instant - 86400000 : instant };
         const record = { ...entry, hasPhoto: eligible !== 'own', capture };
         window.Device.profileRequest = (id, op, raw) => {
           reads.push([op, JSON.parse(raw)]);
           window.profileReply(id, 200, { items: eligible === 'already-submitted' ? [{ id: entry.id }] : [] });
         };
-        addVerificationAction(row, record, trip, viewFor({}), { open: (...args) => opened.push(args) });
+        addVerificationAction(row, record, reviewTrip, viewFor({}), { open: (...args) => opened.push(args) });
         if (eligible === 'consent') {
           const pending = row.querySelector('button').onclick();
           await until(() => by('confirmation').open);
