@@ -211,7 +211,12 @@ public final class AccountActivity extends LocalizedActivity {
       unlockButton = action(
           text("account.unlock_with_device"),
           AccountLayout.Action.PRIMARY,
-          this::unlock);
+          () -> {
+            // A tap may arrive as the previous system dialog gives focus back to this window.
+            cancelPrompt();
+            pendingUnlock = this::unlock;
+            runPendingUnlock();
+          });
     EditText address = addressField(text("account.enter_the_email_address_for_your_account"));
     EditText password = passwordField(false);
     Button send =
@@ -440,9 +445,6 @@ public final class AccountActivity extends LocalizedActivity {
 
   /** Use the OS authentication UI and a Keystore-protected key on the same device. */
   private void unlock() {
-    if (!resumed || !hasWindowFocus() || requests.busy() || isFinishing()) return;
-    // An explicit tap can replace an interrupted prompt whose terminal callback never arrived.
-    cancelPrompt();
     if (!DeviceVault.enrolled(this)) {
       ui.message(text("account.device_unlock_failed_sign_in_with_your"));
       return;

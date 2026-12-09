@@ -745,7 +745,11 @@ public final class FishingActivity extends LocalizedActivity {
 
   /** Reopen account verification while retaining the hidden journal and its unsaved form. */
   private void requestUnlock() {
-    if (awaitingUnlock || !foreground || !hasWindowFocus() || isFinishing()) return;
+    if (awaitingUnlock || isFinishing()) return;
+    if (!foreground || !hasWindowFocus()) {
+      pendingUnlock = true;
+      return;
+    }
     pendingUnlock = false;
     awaitingUnlock = true;
     startActivityForResult(new Intent(this, AccountActivity.class).putExtra("resumeJournal", subject), UNLOCK);
