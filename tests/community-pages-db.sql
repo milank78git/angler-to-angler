@@ -1,4 +1,5 @@
 \ir ../supabase/migrations/20261210111200_community_pages_and_evidence.sql
+\ir ../supabase/migrations/20261210122500_retire_commerce_access.sql
 savepoint community_page_fixture;
 set local "request.jwt.claims"='{}';
 insert into auth.users(id,email_confirmed_at) values
@@ -41,6 +42,22 @@ do $$begin
     '{"count":1,"average":4,"accuracy":5,"technique":4,"match":3}'::jsonb then
     raise exception 'Profile did not include the free tip rating'; end if;
 end $$;
+do $$
+declare endpoint regprocedure;
+begin
+  foreach endpoint in array array[
+    'public.angler_market_list(text,bigint)', 'angler_market.list_items(text,bigint)',
+    'public.angler_market_detail(uuid)', 'angler_market.detail(uuid)',
+    'public.angler_market_discover(text,bigint)', 'angler_market.discover(text,bigint)',
+    'public.angler_market_withdraw(uuid)', 'angler_market.withdraw(uuid)'
+  ]::regprocedure[] loop
+    if has_function_privilege('authenticated', endpoint, 'execute') or has_function_privilege('anon', endpoint, 'execute') then
+      raise exception 'Retired commerce function remains available to clients: %', endpoint; end if;
+  end loop;
+end $$;
+set local role authenticated;
+select public.angler_tips('withdraw','{"offer_id":"c1000000-0000-4000-8000-000000000981"}');
+reset role;
 set local "request.jwt.claim.sub"='';
 insert into angler_discussions.waters(key,zone) values('PL:TEST:pages','Europe/Warsaw');
 insert into angler_activity.parking_points(id,water,lat,lon,name)

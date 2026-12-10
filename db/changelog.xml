@@ -192,4 +192,7 @@
   <changeSet id="20261210111200" author="angler" dbms="postgresql">
     <sqlFile path="../supabase/migrations/20261210111200_community_pages_and_evidence.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
   </changeSet>
+  <changeSet id="20261210122500" author="angler" dbms="postgresql">
+    <sqlFile path="../supabase/migrations/20261210122500_retire_commerce_access.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
+  </changeSet>
 </databaseChangeLog>
