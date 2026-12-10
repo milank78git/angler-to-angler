@@ -11,7 +11,7 @@ import sys
 release = runpy.run_path(str(Path(__file__).with_name("water-release.py")))
 
 
-validate_hours = runpy.run_path(str(Path(__file__).with_name("water_hours.py")))["validate_hours"]
+conditions = runpy.run_path(str(Path(__file__).with_name("water_hours.py")))
 
 
 def geometry(value, depth):
@@ -27,8 +27,8 @@ def geometry(value, depth):
 
 def validate_edition(edition, czech=False):
     expected = {"asOf", "waters"}
-    if czech and "fishingHours" in edition:
-        expected.add("fishingHours")
+    if czech:
+        expected.update(edition.keys() & {"fishingHours", "speciesRules"})
     if set(edition) != expected or not isinstance(edition["waters"], list) or not edition["waters"]:
         raise ValueError("Invalid provider edition")
     required = {"id", "number", "provider", "slug", "name"} if czech else {"code", "name"}
@@ -49,8 +49,12 @@ def validate_edition(edition, czech=False):
             else:
                 raise ValueError("Unexpected fishery field: " + field)
 
-    if czech and "fishingHours" in edition:
-        validate_hours(edition["fishingHours"], {w["id"] for w in edition["waters"] if w["provider"] == "CRS"})
+    if czech:
+        crs = {w["id"] for w in edition["waters"] if w["provider"] == "CRS"}
+        if "fishingHours" in edition:
+            conditions["validate_hours"](edition["fishingHours"], crs)
+        if "speciesRules" in edition:
+            conditions["validate_species"](edition["speciesRules"], crs)
 
 
 def validate(folder, expected_rules=None):

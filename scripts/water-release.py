@@ -69,7 +69,8 @@ def build(output, cache, stamp, refresh):
             shapes = read(staged / "czech-water-shapes.json")
             validate_size(new["waters"], atlas["cz"]["waters"])
             if (new["waters"] != atlas["cz"]["waters"] or shapes != atlas["shapes"]
-                    or new.get("fishingHours") != atlas["cz"].get("fishingHours")):
+                    or new.get("fishingHours") != atlas["cz"].get("fishingHours")
+                    or new.get("speciesRules") != atlas["cz"].get("speciesRules")):
                 atlas["cz"], atlas["shapes"] = new, shapes
         except (ValueError, OSError, subprocess.SubprocessError) as err:
             failures.append("CZ: " + str(err))

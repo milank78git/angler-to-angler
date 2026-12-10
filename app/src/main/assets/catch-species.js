@@ -69,12 +69,13 @@ export function catchRulesHtml(pack, directory, site, day, latin) {
   const pilot = localRuleWater(pack, site);
   const pilotId = pilot && localSpeciesId(pack, latin);
   let html = '<p class="meta">' + esc(site.name) + ' · ' + esc(displayDay(day)) + '</p>';
-  if (pilotId) {
+  const daily = site?.speciesRules?.[day]?.[latin];
+  if (pilotId || daily) {
     html +=
       '<h3>' +
       esc(t('catch_picker.main_section')) +
       '</h3>' +
-      localSeasonHtml(pack, pilot, 'main', pilotId, day);
+      localSeasonHtml(pack, pilot, 'main', pilotId, day, daily);
   }
   const waterClass = catchWaterClass(site);
   if (directory && waterClass) return html + nationalRulesHtml(directory, site, waterClass, latin, day);
@@ -88,8 +89,9 @@ function catchRestrictions(pack, rules, site, day, latin) {
     waterClosed = false;
   const local = localRuleWater(pack, site);
   const pilotId = local && localSpeciesId(pack, latin);
-  if (pilotId) {
-    const rule = localSeasonRule(pack, local, 'main', pilotId, day);
+  const daily = site?.speciesRules?.[day]?.[latin];
+  if (pilotId || daily) {
+    const rule = localSeasonRule(pack, local, 'main', pilotId, day, daily);
     closed = rule.status === 'closed';
     sizes.push(rule);
   }

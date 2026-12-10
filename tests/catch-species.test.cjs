@@ -433,6 +433,14 @@ test('catch autocomplete commits explicit identities through the visible species
     length('10');
     assert.equal(by('catch-size-warning').hidden, true);
 
+    current.refreshWaters({
+      byId: new Map([[site.id, { ...site, speciesRules: {
+        [outing.day]: { 'Barbus barbus': { closed: true, minCm: 57 } },
+      } }]]),
+      ruleEdition: { pack: { ...pack, waters: [] }, rules: { ...directory.rules, entries: [] } },
+    });
+    assert.ok(visible(by('catch-season-warning')));
+    assert.match(by('catch-size-warning').textContent, /57 cm/);
     current.refreshWaters(waterDirectory);
     type('Barbus barbus');
     assert.equal(by('catch-season-warning').hidden, true);

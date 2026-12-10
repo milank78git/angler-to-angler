@@ -494,13 +494,14 @@ test('one water lookup selects explicit identities throughout journal, rules and
     assert.equal(by('watch').textContent, '');
 
     choose(local.key, 'rule-water');
-    assert.equal(by('species').value, '');
+    await until(() => by('lookup-species'));
+    assert.equal(by('lookup-species').value, '');
     assert.equal(by('status').textContent, '');
     assert.equal(by('watch').textContent, '');
     assert.equal(by('rule-sources').hidden, true);
 
-    const species = by('species');
-    species.value = 'barbel';
+    const species = by('lookup-species');
+    species.value = pack.species.barbel.latin;
     species.dispatchEvent(new Event('change'));
     assert.ok(by('status').textContent);
     assert.equal(by('rule-sources').hidden, false);
@@ -519,8 +520,56 @@ test('one water lookup selects explicit identities throughout journal, rules and
       hints: {},
     });
     assert.equal(by('rule-water').value, local.key);
-    assert.equal(by('species').value, 'barbel');
+    assert.equal(by('lookup-species').value, pack.species.barbel.latin);
     assert.ok(by('status').textContent);
+  });
+
+  await t.test('a water opens the full Czech catalogue and gives priority to the exact local date and section', async () => {
+    const { createWaterDirectory } = await import('../app/src/main/assets/water-directory.js');
+    const day = '2026-12-10', carp = 'Cyprinus carpio', salmon = 'Salmo salar';
+    const rows = [pack.waters[0].id, pack.waters[1].id, 'CRS:7'].map(id => ({
+      id: 'CZ:' + id, provider: 'CRS', number: id, slug: id, name: id, trout: false,
+    }));
+    const waterDirectory = createWaterDirectory(pack, {
+      waters: rows,
+      speciesRules: { asOf: day, tables: [
+        { [carp]: { closed: false, minCm: 47, maxCm: 68 }, [salmon]: { closed: true } },
+        { [carp]: { closed: true } },
+      ], byWater: { [rows[0].id]: { [day]: 0 }, [rows[2].id]: { [day]: 1 } } },
+    });
+    const countryList = json('europe-fish.json').species.filter(f => f.countries.includes('CZ')).map(f => f.latin);
+    const change = (id, value) => {
+      by(id).value = value;
+      by(id).dispatchEvent(new Event('change'));
+    };
+    for (const [site, expected] of [[pack.waters[0].id, 'outside'], [rows[2].id, 'closed']]) {
+      await rulesScreen({ view: view({ page: 'waterRules', id: site, day }), nav: noNavigation, pack, waterDirectory, hints: {} });
+      const offered = Array.from(by('lookup-species').options, o => o.value);
+      assert.ok(countryList.every(name => offered.includes(name)));
+      assert.equal(new Set(offered).size, offered.length);
+      change('lookup-species', carp);
+      assert.ok(by('status').querySelector('.result.' + expected));
+      assert.ok(by('rule-sources').querySelector('a'));
+      if (site === pack.waters[0].id) {
+        assert.match(by('status').textContent, /47 cm.*68 cm/);
+        change('lookup-species', salmon);
+        assert.ok(by('status').querySelector('.result.closed'));
+        change('lookup-species', carp);
+        change('section', 'restricted');
+        assert.ok(by('status').querySelector('.result.prohibited'));
+        assert.doesNotMatch(by('status').textContent, /47 cm/);
+        change('section', 'other');
+        assert.ok(by('status').querySelector('.result.unknown'));
+        change('section', 'main');
+      }
+      change('rule-date', '2026-12-11');
+      assert.match(by('lookup-size').textContent, /40 cm/);
+      assert.doesNotMatch(by('status').textContent, /47 cm|68 cm/);
+      assert.equal(by('watch-toggle'), null);
+    }
+    await rulesScreen({ view: view({ page: 'waterRules', id: pack.waters[1].id, latin: carp, day }), nav: noNavigation, pack, waterDirectory, hints: {} });
+    assert.equal(by('lookup-species').value, carp);
+    assert.match(by('lookup-size').textContent, /40 cm/);
   });
 
   await t.test(

@@ -1,8 +1,7 @@
-import { replaceMarkup } from './markup.js';
-import { fishDirectory, fishOption, matchingSpecies, seasonalDay, sizeTerms } from './fish-catalogue.js';
+import { seasonalDay, sizeTerms } from './fish-catalogue.js';
 import { forFishingDate, scopedFishRules } from './fish-rules.js';
-import { today, validDay } from './domain.js';
-import { bind, button, by, displayDay, esc, field, link, selectField, t } from './ui.js';
+import { validDay } from './domain.js';
+import { displayDay, esc, link, t } from './ui.js';
 
 /** Render one dated national reference in both the lookup screen and a private catch draft. */
 export function nationalRulesHtml(data, site, type, latin, day, lookup = false) {
@@ -71,85 +70,4 @@ export function nationalRulesHtml(data, site, type, latin, day, lookup = false) 
         '<p>' + esc(t(lookup ? 'dated_rules.choose_species' : 'catch_picker.unidentified_rules')) + '</p>';
   }
   return result + '<p>' + esc(t('dated_rules.local')) + ' ' + link(site.source, site.name) + '</p>';
-}
-
-/** Show national rules for a dated Czech water selection alongside the manager's original entry. */
-export async function waterFishRules(view, nav, site) {
-  const data = await fishDirectory();
-  if (!view.active()) return;
-  const route = view.route;
-  const species = matchingSpecies(data, site.country, '');
-  const requested = route.lookupLatin ?? route.latin ?? '';
-  const selected = data.names.get(requested);
-  if (selected && !species.includes(selected)) species.push(selected);
-
-  const classes = [
-    ['nontrout', t('waters.non_trout_water')],
-    ['cztrout', t('waters.trout_water')],
-  ];
-  const publishedClass = typeof site.trout === 'boolean' ? (site.trout ? 'cztrout' : 'nontrout') : '';
-  const waterClass = publishedClass || route.lookupClass || '';
-  const date = route.day ?? today(site.zone);
-  replaceMarkup(
-    by('rule-fields'),
-    (publishedClass
-      ? '<p>' +
-        esc(t('fish_rules.water_class')) +
-        ' · ' +
-        esc(t(site.trout ? 'waters.trout_water' : 'waters.non_trout_water')) +
-        '</p>'
-      : selectField(
-          'lookup-class',
-          t('fish_rules.water_class'),
-          [['', t('dated_rules.choose_class')], ...classes],
-          waterClass,
-        )) +
-      selectField(
-        'lookup-species',
-        t('common.fish_species'),
-        [['', t('dated_rules.choose_species')], ...species.map((fish) => [fish.latin, fishOption(fish)])],
-        requested,
-      ) +
-      field(
-        'rule-date',
-        t('seasons.fishing_date'),
-        '<input id="rule-date" type="date" value="' + esc(date) + '">',
-      ) +
-      button('water-fish-rules', t('fish_catalogue.title'), 'secondary'),
-  );
-
-  /** Update the rule result from the current water class, species and date controls. */
-  function refresh() {
-    replaceMarkup(
-      by('status'),
-      nationalRulesHtml(
-        data,
-        site,
-        publishedClass || by('lookup-class').value,
-        by('lookup-species').value,
-        by('rule-date').value,
-        true,
-      ),
-    );
-  }
-
-  for (const id of ['lookup-species', 'rule-date', ...(publishedClass ? [] : ['lookup-class'])]) {
-    by(id).onchange = () => {
-      route.lookupLatin = by('lookup-species').value;
-      route.day = by('rule-date').value;
-      route.lookupClass = publishedClass || by('lookup-class').value;
-      refresh();
-    };
-  }
-  bind('water-fish-rules', () => {
-    const latin = by('lookup-species').value;
-    const context = {
-      country: site.country,
-      siteId: site.id,
-      waterClass: publishedClass || by('lookup-class').value,
-      day: by('rule-date').value,
-    };
-    nav.open(latin ? 'fishDetail' : 'fishCatalogue', { ...context, latin });
-  });
-  refresh();
 }

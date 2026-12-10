@@ -1134,10 +1134,10 @@ public final class Runner extends Instrumentation {
       waitFor("document.querySelector('#rule-water').value==='CZ:401009'"
           + " && !!document.querySelector('label[for=rule-water-search] + .field-hint')"
           + " && document.activeElement.id==='rule-water-search'"
-          + " && document.querySelector('#species')?.value===''"
+          + " && document.querySelector('#lookup-species')?.value===''"
           + " && document.querySelector('#status').textContent===''"
           + " && !document.querySelector('#watch-toggle')");
-      setControl("#species", "pike", "change");
+      setControl("#lookup-species", "Esox lucius", "change");
       waitFor("!!document.querySelector('#status .result')");
       capture("seasons");
       js("document.querySelector('#theme').click();document.querySelector('#tabwaters').click()");
@@ -1165,9 +1165,9 @@ public final class Runner extends Instrumentation {
       js("document.querySelector('#open-rules').click()");
       waitFor("document.querySelector('#rule-water').disabled");
       setControl("#rule-date", "2026-06-15", "change");
-      waitFor("document.querySelector('#species')?.value===''"
+      waitFor("document.querySelector('#lookup-species')?.value===''"
           + " && document.querySelector('#status').textContent===''");
-      setControl("#species", "pike", "change");
+      setControl("#lookup-species", "Esox lucius", "change");
       waitFor("!!document.querySelector('.result.closed')");
       sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
       waitFor("!!document.querySelector('#new-trip')");

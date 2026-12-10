@@ -13,6 +13,7 @@ on:
       - 'data/europe/source-fingerprints.json'
       - 'app/src/main/assets/europe-rules.json'
       - 'app/src/main/assets/catalog.json'
+      - 'app/src/main/assets/fish-names-cs.json'
       - 'scripts/validate-atlas.py'
       - 'data/europe/water-providers.json'
       - 'data/waters/europe-provider-terms.json'
