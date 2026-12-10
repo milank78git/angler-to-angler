@@ -120,6 +120,9 @@ jobs:
           cat "$cache/failed-sources.txt"
           test ! -s "$cache/failed-sources.txt"
           test "$RULE_SOURCE_ISSUES" = 0
+          gzip -dc "$cache/atlas.json.gz" | jq -r '
+            "Validated \(.cz.waters | length) Czech waters, \(.europe.PZW.waters | length) PZW waters, and \(.anglingRules["europe-rules.json"] | fromjson | .entries | length) rule entries."
+          ' | tee -a "$GITHUB_STEP_SUMMARY"
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [import, refresh-rules]
@@ -199,6 +202,7 @@ jobs:
           status=0
           failures="$RUNNER_TEMP/water-cache/failed-sources.txt"
           if test -s "$failures"; then
+            cat "$failures"
             echo "::error::One or more water providers could not be refreshed. See the import job."
             status=1
           fi
