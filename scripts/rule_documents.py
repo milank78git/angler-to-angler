@@ -51,6 +51,42 @@ def danish_text(body):
     return " ".join(text.split())
 
 
+def section(text, pattern):
+    matches = re.findall(pattern, text)
+    if len(matches) != 1:
+        raise SourceChanged("Missing or ambiguous legal section")
+    return matches[0].strip()
+
+
+def lithuanian_provisions(text):
+    text = " ".join(text.split())
+    sizes = section(text, r"(111\. Pagautas .*?) Papildyta punktu:")
+    rivers = section(text, r"taisyklių 2 priedas [^_]*?(Eil\. Nr\. .*?) _{3,}")
+    special = section(text, r"taisyklių 7 priedas [^_]*?(Šiame priede .*?) _{3,}")
+    return [sizes, rivers, special]
+
+
+def lithuanian_mirror(scope, visible_text):
+    # This open-data edition republishes the Seimas text. Both routes must yield
+    # identical provisions, river/lake lists and the same effective date.
+    base = scope["fallback"]
+    raw, _, encoding = download(base)
+    page = raw.decode(encoding)
+    start = section(page, r'Seimo kanceliarijos suvestinė redakcija nuo (\d{4}-\d{2}-\d{2}) ·')
+    raw, _, encoding = download(scope["editionIndex"])
+    current = section(visible_text(raw.decode(encoding)), r"(\d{4}-\d{2}-\d{2}) Galiojantis\b")
+    if current != start:
+        raise SourceChanged("Lithuanian registers disagree about the current edition")
+    parts = []
+    for path in ("p/11-1/", "priedas/2/", "priedas/7/"):
+        raw, _, encoding = download(base + path)
+        words = Article("law", visible_only=True).extract(raw.decode(encoding))
+        if path == "p/11-1/":
+            words = words.replace("11¹.", "111.", 1).partition(" Papildyta punktu:")[0]
+        parts.append(words)
+    return "\n".join([start, *parts])
+
+
 def lithuanian_text(document):
     # Select locally from the register's edition dates. The public API can fail
     # on compound nullable date predicates even when this document is available.
@@ -68,7 +104,7 @@ def lithuanian_text(document):
     edition = json.loads(raw)
     if any(edition[k] != selected[k] for k in selected) or not edition["tekstas_lt"].strip():
         raise SourceChanged("Lithuanian edition changed during download")
-    return " ".join(edition["tekstas_lt"].split())
+    return "\n".join([edition["galioja_nuo"][:10], *lithuanian_provisions(edition["tekstas_lt"])])
 
 
 def cellar_text(scope):
@@ -126,7 +162,10 @@ def romanian_text(url, scope, visible_text):
 def reviewed_fingerprint(url, scope, visible_text):
     kind = scope.get("format")
     if kind == "lithuanian-register":
-        text = lithuanian_text(scope["document"])
+        try:
+            text = lithuanian_text(scope["document"])
+        except (OSError, HTTPException):
+            text = lithuanian_mirror(scope, visible_text)
     elif kind == "cellar":
         text = cellar_text(scope)
     elif kind == "romanian-order":

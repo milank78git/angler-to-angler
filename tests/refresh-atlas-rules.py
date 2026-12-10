@@ -89,6 +89,27 @@ class DailyRulesTest(unittest.TestCase):
         with self.assertRaises(sources.SourceChanged):
             read([(b"Article missing", "text/html", "utf-8"), mirror])
 
+    def test_lithuanian_register_drift_cannot_be_hidden_by_the_mirror(self):
+        import rule_documents as docs
+        scope = {"format": "lithuanian-register", "document": "id", "fallback": "open-data/", "editionIndex": "index"}
+        with patch.object(docs, "lithuanian_text", side_effect=sources.SourceChanged("ambiguous edition")), \
+                patch.object(docs, "lithuanian_mirror") as mirror, self.assertRaises(sources.SourceChanged):
+            docs.reviewed_fingerprint("register", scope, str)
+        mirror.assert_not_called()
+        def page(text):
+            return text.encode(), "text/html", "utf-8"
+        title = page("Seimo kanceliarijos suvestinė redakcija nuo 2026-05-14 ·")
+        status = page("2026-05-14 Galiojantis")
+        sections = [page(f'<div class="law">{words}</div>') for words in
+                    ("11¹. Size limits Papildyta punktu: editorial note", "Annex 2", "Annex 7")]
+        with patch.object(docs, "lithuanian_text", side_effect=TimeoutError()), \
+                patch.object(docs, "download", side_effect=[title, status, *sections]):
+            digest = docs.reviewed_fingerprint("register", scope, str)
+        self.assertEqual(digest, sha256("2026-05-14\n111. Size limits\nAnnex 2\nAnnex 7".encode()).hexdigest())
+        with patch.object(docs, "download", side_effect=[title, page("2026-12-01 Galiojantis")]), \
+                self.assertRaisesRegex(sources.SourceChanged, "disagree"):
+            docs.lithuanian_mirror(scope, str)
+
     def test_danish_print_date_ignored_and_repeal_detected(self):
         import rule_documents as docs
         title = "BEK nr 1198 af 07/06/2021 (Gældende)"

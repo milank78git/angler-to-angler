@@ -55,10 +55,6 @@
       "mirror": "https://www.retsinformation.dk/api/pdf/223310",
       "format": "danish-register"
     },
-    "https://aad.lrv.lt/en/memos-on-environmental-requirements/fishing/fishing-periods-permitted-quantities-and-sizes-of-fish-etc/": {
-      "format": "lithuanian-register",
-      "document": "TAR.FEC90E6937D4"
-    },
     "https://eur-lex.europa.eu/eli/reg/2026/249/oj/eng": {
       "format": "cellar",
       "celex": "32026R0249",
@@ -86,6 +82,12 @@
     },
     "https://codex.vlaanderen.be/Portals/Codex/documenten/1022773.html": {
       "format": "flemish-codex"
+    },
+    "https://e-seimasx.lrs.lt/portal/legalAct/lt/TAD/TAIS.441228/asr": {
+      "format": "lithuanian-register",
+      "document": "TAR.FEC90E6937D4",
+      "fallback": "https://atviri-teises-aktai.lt/ta/113301MISAK000D1-14/",
+      "editionIndex": "https://www.infolex.lt/ta/163124"
     }
   }
 }

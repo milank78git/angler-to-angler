@@ -66,7 +66,7 @@
     },
     "LT": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=LTU",
-      "authority": "https://aad.lrv.lt/en/memos-on-environmental-requirements/fishing/fishing-periods-permitted-quantities-and-sizes-of-fish-etc/"
+      "authority": "https://e-seimasx.lrs.lt/portal/legalAct/lt/TAD/TAIS.441228/asr"
     },
     "LU": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=LUX",
@@ -185,8 +185,8 @@
       "reviewBy": "2027-02-01"
     },
     "lt": {
-      "title": "Aplinkos apsaugos departamentas · inland fisheries",
-      "url": "https://aad.lrv.lt/en/memos-on-environmental-requirements/fishing/fishing-periods-permitted-quantities-and-sizes-of-fish-etc/",
+      "title": "Seimas · D1-14",
+      "url": "https://e-seimasx.lrs.lt/portal/legalAct/lt/TAD/TAIS.441228/asr",
       "checked": "2026-11-24",
       "reviewBy": "2027-02-01"
     },
@@ -947,8 +947,7 @@
       "species": [
         "Esox lucius"
       ],
-      "minCm": 65,
-      "maxCm": 90
+      "minCm": 65
     },
     {
       "country": "LT",

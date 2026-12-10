@@ -840,7 +840,7 @@
  "europe-rules.scopes.frbase": "France · base nationale, consulte l’arrêté préfectoral prévu à l’article R436-19",
  "europe-rules.scopes.hu": "Hongrie · taille minimale nationale, vérifie le règlement du lieu de pêche concerné",
  "europe-rules.scopes.ie": "Irlande · conservation du brochet selon le Bye-Law 809",
- "europe-rules.scopes.lt7": "Lituanie · uniquement les eaux énumérées à l’annexe 7",
+ "europe-rules.scopes.lt7": "Lituanie · uniquement les eaux énumérées à l’annexe 7. Pour les carnassiers, utilise uniquement des leurres artificiels et une seule canne. Garde au plus un brochet par sortie. Si tu as un sondeur avec toi, relâche immédiatement tout brochet.",
  "europe-rules.scopes.ltbase": "Lituanie · eaux intérieures hors annexes 2 et 7, vérifie la limite cumulée par sortie",
  "europe-rules.scopes.lulocal": "Luxembourg · eaux frontalières avec l’Allemagne couvertes par le guide de l’Administration de la gestion de l’eau",
  "europe-rules.scopes.med26": "2026 · pêche de loisir de l’anguille dans les sous-zones 1–27 de la CGPM en Méditerranée et dans les eaux saumâtres et douces associées",
