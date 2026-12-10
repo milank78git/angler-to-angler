@@ -6,6 +6,7 @@ function waterButtons(selector) {
 }
 import { parkingPoints, waterParking, waterRating } from './water-community.js';
 import { atlasMap } from './world-map.js';
+import { attachFishingHours } from './water-hours.js';
 import { attachWaterPhoto } from './water-photo.js';
 import { attachAtlasMap, waterFeature } from './atlas-map.js';
 import { languageTag } from './i18n.js';
@@ -506,7 +507,8 @@ function waterActions() {
 }
 
 /** Connect the detail controls to the selected water's stable identity. */
-function bindWaterActions(nav, water) {
+function bindWaterActions(nav, water, view) {
+  attachFishingHours(by('water-hours'), water, view);
   bind('new-trip', () => nav.open('newTrip', { water: water.id }));
   bind('open-rules', () => nav.open('waterRules', { id: water.id }));
   if (window.Device?.groupSharingOnly?.()) {
@@ -538,7 +540,7 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
     esc(site.name) +
     '</h1>' +
     (w ? favoriteButton(pack, w) : '') +
-    '</header><section id="water-photo"></section>';
+    '</header><p class="area-line" id="water-hours" hidden></p><section id="water-photo"></section>';
   if (!w) {
     const us = site.provider === 'FWP';
     const publisher =
@@ -605,7 +607,7 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
         '</h2><div id="water-reports"></div></section>',
     );
     bindBack(nav);
-    bindWaterActions(nav, site);
+    bindWaterActions(nav, site, view);
     attachWaterPhoto(by('water-photo'), site, bundled, feature, view);
     attachAtlasMap(by('atlas-map'), site, waterDirectory, view, feature);
     if (window.Device?.groupSharingOnly?.()) by('water-reports').parentElement.hidden = true;
@@ -627,7 +629,7 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
     }</section></div>${waterActions()}`,
   );
   bindBack(nav);
-  bindWaterActions(nav, site);
+  bindWaterActions(nav, site, view);
   attachWaterPhoto(by('water-photo'), site, bundled, feature, view);
   attachAtlasMap(by('atlas-map'), site, waterDirectory, view, feature, w);
   const waterKey = site.key;
