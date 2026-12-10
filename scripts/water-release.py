@@ -68,7 +68,8 @@ def build(output, cache, stamp, refresh):
             new = read(staged / "czech-waters.json")
             shapes = read(staged / "czech-water-shapes.json")
             validate_size(new["waters"], atlas["cz"]["waters"])
-            if new["waters"] != atlas["cz"]["waters"] or shapes != atlas["shapes"]:
+            if (new["waters"] != atlas["cz"]["waters"] or shapes != atlas["shapes"]
+                    or new.get("fishingHours") != atlas["cz"].get("fishingHours")):
                 atlas["cz"], atlas["shapes"] = new, shapes
         except (ValueError, OSError, subprocess.SubprocessError) as err:
             failures.append("CZ: " + str(err))
@@ -104,7 +105,8 @@ def build(output, cache, stamp, refresh):
 def edition_date(atlas):
     waters = [atlas["cz"], *atlas["europe"].values()]
     rules = json.loads(atlas["anglingRules"]["europe-rules.json"])
-    return max([edition["asOf"] for edition in waters] + [rules.get("updated", "")])
+    hours = atlas["cz"].get("fishingHours", {})
+    return max([edition["asOf"] for edition in waters] + [hours.get("asOf", ""), rules.get("updated", "")])
 
 
 def write_edition(atlas, output, cache):

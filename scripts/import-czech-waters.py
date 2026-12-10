@@ -15,6 +15,7 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 from osgeo import ogr, osr
+from water_hours import collect_hours, fetch_conditions
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "app/src/main/assets"
@@ -74,7 +75,7 @@ def ris_pages(cache, spatial=False):
     return rows
 
 
-def download(cache):
+def download(cache, as_of):
     crs = ris_pages(cache)
     mapped = {r["sid"] for r in ris_pages(cache, True) if r.get(FIELDS["boundaries"])}
     def detail(row):
@@ -103,6 +104,10 @@ def download(cache):
         cached(cache / "moravia" / f"{record_id}.json", f"{api}/{record_id}", headers)
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(mrs_detail, ids))
+
+    identities = {r["sid"]: PILOT.get(r["sid"], "CZ:CRS:" + r["sid"]) for r in crs}
+    hours = collect_hours(identities, as_of, lambda sid, day: fetch_conditions(RIS_API, sid, day))
+    (cache / f"hours-{as_of}.json").write_text(compact(hours), encoding="utf-8")
 
 
 def read_pages(paths, total_key, unique_key=None):
@@ -223,6 +228,15 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+def write_directory(path, stamp, waters, hours):
+    """Keep bundled and downloaded editions in the same format, with one water per line."""
+    records = hours["byWater"]
+    path.write_text('{"asOf":' + compact(stamp) + ',"waters":[\n' + ",\n".join(map(compact, waters))
+                    + '\n],"fishingHours":{"asOf":' + compact(hours["asOf"]) + ',"byWater":{\n'
+                    + ",\n".join(compact(k) + ":" + compact(records[k]) for k in sorted(records))
+                    + "\n}}}\n", encoding="utf-8")
+
+
 def seed(waters):
     literal = lambda v: "'" + v.replace("'", "''") + "'"
     items = []
@@ -249,14 +263,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.download:
-        download(args.cache)
+        download(args.cache, args.as_of)
     stamp = args.as_of.isoformat()
     waters, shapes = build(args.cache, stamp)
     if args.sql:
         with args.sql.open("x", encoding="utf8") as migration:
             migration.write(seed(waters))
-    (args.output / "czech-waters.json").write_text('{"asOf":' + compact(stamp) + ',"waters":[\n' +
-        ",\n".join(map(compact, waters)) + "\n]}\n")
+    hours_file = args.cache / f"hours-{stamp}.json"
+    hours = read(hours_file) if hours_file.exists() else {"asOf": stamp, "byWater": {}}
+    write_directory(args.output / "czech-waters.json", stamp, waters, hours)
     (args.output / "czech-water-shapes.json").write_text("{\n" + ",\n".join(
         compact(key) + ":" + compact(shapes[key]) for key in sorted(shapes)) + "\n}\n")
     print(f"{len(waters)} directory entries, {len(shapes)} with outlines")

@@ -242,6 +242,10 @@ class DailyRulesTest(unittest.TestCase):
     def test_publisher_rejects_substituted_rule_output_and_packs_verified_bytes(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
+            # A pre-hours atlas lets this historical rules fixture supply the newest edition date.
+            previous = release["bundled"]()
+            previous["cz"].pop("fishingHours", None)
+            (folder / "atlas.json.gz").write_bytes(gzip.compress(release["encode"](previous)))
             release["build"](folder, folder, day.isoformat(), False)
             rule_data = dict(bundled)
             rules = json.loads(rule_data["europe-rules.json"])
