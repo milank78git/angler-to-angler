@@ -26,7 +26,7 @@
     },
     "DK": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=DNK",
-      "authority": "https://mst.dk/media/whlpzdbm/fredning_og_mindstemaal_i_ferskvand-2025.pdf"
+      "authority": "https://www.retsinformation.dk/eli/lta/2021/1198"
     },
     "EE": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=EST",
@@ -155,9 +155,9 @@
       "reviewBy": "2027-02-01"
     },
     "dk": {
-      "title": "Miljøstyrelsen · ferskvand",
-      "url": "https://mst.dk/media/whlpzdbm/fredning_og_mindstemaal_i_ferskvand-2025.pdf",
-      "checked": "2026-11-24",
+      "title": "Retsinformation · BEK nr 1198",
+      "url": "https://www.retsinformation.dk/eli/lta/2021/1198",
+      "checked": "2026-12-10",
       "reviewBy": "2027-02-01"
     },
     "be": {
