@@ -784,7 +784,8 @@ textarea {
   border-color: #a04427;
   color: #6d2b19;
 }
-.result.unknown {
+.result.unknown,
+.catch-rule-warning {
   background: #fff1c7;
   border-color: #805d17;
   color: #614510;
@@ -795,7 +796,8 @@ textarea {
   background: #4a2c25;
   border-color: #f2a387;
 }
-:root[data-theme='dark'] .unknown {
+:root[data-theme='dark'] .unknown,
+:root[data-theme='dark'] .catch-rule-warning {
   color: #ffe7a4;
   background: #3f3520;
   border-color: #d6af5a;

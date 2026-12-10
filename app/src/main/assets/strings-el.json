@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Για παλαιότερες φωτογραφίες, συμπλήρωσε την τοποθεσία χειροκίνητα ή άφησέ την κενή.",
  "catch_form.latitude": "Γεωγραφικό πλάτος",
  "catch_form.longitude": "Γεωγραφικό μήκος",
+ "catch_form.outside_retention_size": "Με μήκος {length} cm, το ψάρι είναι εκτός των ορίων για να το κρατήσεις.",
  "catch_form.length_invalid": "Συμπλήρωσε θετικό μήκος σε εκατοστά ή άφησε το πεδίο κενό.",
  "catch_form.length_too_large": "Έλεγξε το είδος και τα εκατοστά. Το όριο καταχώρισης είναι {max} cm.",
  "catch_form.length_unusual": "Ασυνήθιστα μεγάλο για αυτό το είδος. Έλεγξε το μήκος σε εκατοστά· το δημοσιευμένο μέγιστο είναι {max} cm.",

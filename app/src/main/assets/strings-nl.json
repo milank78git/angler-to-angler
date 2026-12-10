@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Voer bij oudere foto's de locatie handmatig in of laat die leeg.",
  "catch_form.latitude": "Breedtegraad",
  "catch_form.longitude": "Lengtegraad",
+ "catch_form.outside_retention_size": "Met {length} cm valt deze vis buiten de toegestane maat om mee te nemen.",
  "catch_form.length_invalid": "Voer een positieve lengte in centimeters in of laat het veld leeg.",
  "catch_form.length_too_large": "Controleer de soort en het aantal centimeters. De invoerlimiet is {max} cm.",
  "catch_form.length_unusual": "Ongebruikelijk groot voor deze soort. Controleer de lengte in centimeters; het gepubliceerde maximum is {max} cm.",

@@ -76,6 +76,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "За по-стари снимки въведи мястото ръчно или го остави празно.",
  "catch_form.latitude": "Ширина",
  "catch_form.longitude": "Дължина",
+ "catch_form.outside_retention_size": "Дължината от {length} см е извън допустимите граници за задържане на рибата.",
  "catch_form.length_invalid": "Въведи положителна дължина в сантиметри или остави полето празно.",
  "catch_form.length_too_large": "Провери вида и сантиметрите. Ограничението за въвеждане е {max} см.",
  "catch_form.length_unusual": "Необичайно голяма дължина за този вид. Провери стойността в сантиметри; публикуваният максимум е {max} см.",

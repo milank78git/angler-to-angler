@@ -27,11 +27,23 @@ function datedRule(water, species, day) {
   return water.datedRules[species].find((rule) => rule.from <= day && day <= rule.until) || null;
 }
 
-/** Show a size and date window only for a verified result on the selected section. */
-export function localSeasonHtml(pack, w, section, speciesId, day) {
+/** Resolve dated local observations and the reviewed fallback for both the detail and catch form. */
+export function localSeasonRule(pack, w, section, speciesId, day) {
   const official = section === 'main' ? datedRule(w, speciesId, day) : undefined;
   let status = Domain.season(pack, speciesId, section, day);
   if (official !== undefined) status = official ? (official.closed ? 'closed' : 'outside') : 'unknown';
+  const verified = status === 'closed' || status === 'outside';
+  return {
+    status,
+    official,
+    minCm: verified ? (official ? official.minCm : w.size[speciesId]) : undefined,
+    maxCm: verified ? official?.maxCm : undefined,
+  };
+}
+
+/** Show a size and date window only for a verified result on the selected section. */
+export function localSeasonHtml(pack, w, section, speciesId, day) {
+  const { status, official, minCm, maxCm } = localSeasonRule(pack, w, section, speciesId, day);
   const labels = {
     closed: t('seasons.closed_season'),
     outside: t('seasons.outside_the_listed_closed_season'),
@@ -59,11 +71,8 @@ export function localSeasonHtml(pack, w, section, speciesId, day) {
           }).format(new Date('2000-' + d + 'T12:00Z')),
         )
         .join(' – ');
-  const minCm = official ? official.minCm : w.size[speciesId];
   const minimum = minCm ? ' · ' + t('seasons.minimum_size') + ' ' + minCm + ' cm' : '';
-  const maximum = official?.maxCm
-    ? ' · ' + t('fish_catalogue.maximum_retained_size') + ' ' + official.maxCm + ' cm'
-    : '';
+  const maximum = maxCm ? ' · ' + t('fish_catalogue.maximum_retained_size') + ' ' + maxCm + ' cm' : '';
   return `<div class="panel result ${status}">${heading}<p>${windowLabel}${minimum}${maximum}</p></div>`;
 }
 

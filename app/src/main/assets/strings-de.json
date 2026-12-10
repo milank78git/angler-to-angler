@@ -90,6 +90,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Gib bei älteren Fotos den Ort manuell ein oder lass ihn leer.",
  "catch_form.latitude": "Breitengrad",
  "catch_form.longitude": "Längengrad",
+ "catch_form.outside_retention_size": "Mit {length} cm liegt der Fisch außerhalb des zulässigen Entnahmemaßes.",
  "catch_form.length_invalid": "Gib eine positive Länge in Zentimetern ein oder lass das Feld leer.",
  "catch_form.length_too_large": "Prüfe Art und Zentimeterangabe. Die Eingabegrenze liegt bei {max} cm.",
  "catch_form.length_unusual": "Ungewöhnlich groß für diese Art. Prüfe die Länge in Zentimetern; das veröffentlichte Maximum beträgt {max} cm.",

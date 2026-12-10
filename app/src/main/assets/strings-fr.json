@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Pour les photos anciennes, saisis la position manuellement ou laisse-la vide.",
  "catch_form.latitude": "Latitude",
  "catch_form.longitude": "Longitude",
+ "catch_form.outside_retention_size": "Avec ses {length} cm, ce poisson est hors de la taille autorisée pour être gardé.",
  "catch_form.length_invalid": "Saisis une longueur positive en centimètres ou laisse le champ vide.",
  "catch_form.length_too_large": "Vérifie l’espèce et les centimètres. La limite de saisie est de {max} cm.",
  "catch_form.length_unusual": "Longueur inhabituelle pour cette espèce. Vérifie la valeur en centimètres ; le maximum publié est de {max} cm.",

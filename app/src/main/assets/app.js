@@ -232,6 +232,7 @@ async function start() {
             release.sources,
             currentRules.countries,
             release.shapes,
+            currentRules,
           );
         } catch (error) {
           console.warn('Cannot open atlas edition', error);
@@ -244,7 +245,7 @@ async function start() {
         const [cz, europe, sources] = await Promise.all(
           ['czech-waters.json', 'europe-waters.json', 'water-sources.json'].map(json),
         );
-        directory = createWaterDirectory(pack, cz, europe, sources, rules.countries);
+        directory = createWaterDirectory(pack, cz, europe, sources, rules.countries, undefined, rules);
       }
       if (request !== generation) return false;
       catalog.pack = currentPack;

@@ -76,6 +76,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Za starije fotografije unesi mjesto ručno ili ga ostavi praznim.",
  "catch_form.latitude": "Zemljopisna širina",
  "catch_form.longitude": "Zemljopisna dužina",
+ "catch_form.outside_retention_size": "Duljina od {length} cm izvan je dopuštene mjere za zadržavanje ribe.",
  "catch_form.length_invalid": "Unesi pozitivnu duljinu u centimetrima ili ostavi polje prazno.",
  "catch_form.length_too_large": "Provjeri vrstu i centimetre. Granica unosa je {max} cm.",
  "catch_form.length_unusual": "Neobično velika duljina za ovu vrstu. Provjeri vrijednost u centimetrima; objavljeni maksimum je {max} cm.",

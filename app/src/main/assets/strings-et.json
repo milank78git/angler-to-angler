@@ -66,6 +66,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Vanemate fotode puhul sisesta asukoht käsitsi või jäta see tühjaks.",
  "catch_form.latitude": "Laiuskraad",
  "catch_form.longitude": "Pikkuskraad",
+ "catch_form.outside_retention_size": "{length} cm pikkune kala ei vasta saagiks jätmise mõõdunõudele.",
  "catch_form.length_invalid": "Sisesta positiivne pikkus sentimeetrites või jäta väli tühjaks.",
  "catch_form.length_too_large": "Kontrolli liiki ja sentimeetreid. Sisestuse ülempiir on {max} cm.",
  "catch_form.length_unusual": "Selle liigi kohta ebatavaliselt suur. Kontrolli pikkust sentimeetrites; avaldatud maksimum on {max} cm.",

@@ -8,6 +8,7 @@ export function createWaterDirectory(
   sources = { providers: {}, directories: {} },
   countries = {},
   shapes,
+  rules = null,
 ) {
   const records = new Map(snapshot.waters.map((w) => [w.id, w]));
   const waters = [];
@@ -67,6 +68,7 @@ export function createWaterDirectory(
     sources,
     countries,
     geography,
+    ruleEdition: { pack, rules },
     asOf: snapshot.asOf,
     byId: new Map(waters.map((w) => [w.id, w])),
     byKey: new Map(waters.map((w) => [w.key, w])),

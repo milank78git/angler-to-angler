@@ -1,6 +1,7 @@
 import { replaceMarkup } from './markup.js';
 import { countryName, fishOption, matchingSpecies } from './fish-catalogue.js';
-import { localSeasonHtml } from './seasons.js';
+import { localSeasonHtml, localSeasonRule } from './seasons.js';
+import { scopedFishRules, forFishingDate } from './fish-rules.js';
 import { nationalRulesHtml } from './water-fish-rules.js';
 import { localRuleWater } from './water-directory.js';
 import { fold } from './domain.js';
@@ -42,7 +43,7 @@ export function catchSpeciesFields() {
     esc(t('common.fish_species')) +
     '"></div><p id="catch-matches" role="status"></p>' +
     button('catch-more', t('fish_catalogue.more_species'), 'secondary') +
-    '</div></div><div id="catch-scope"></div>'
+    '</div></div><p id="catch-season-warning" class="field-warning catch-rule-warning" role="status" hidden></p><div id="catch-scope"></div>'
   );
 }
 
@@ -52,10 +53,21 @@ export function catchLatin(record, pack, directory) {
   return pack.species[id]?.latin || (directory?.names.has(id) ? id : undefined);
 }
 
+/** Resolve the selected scientific name in the local rules edition currently on the phone. */
+function localSpeciesId(pack, latin) {
+  return Object.keys(pack.species).find((key) => pack.species[key].latin === latin);
+}
+
+/** Match the national reference only where the water's published classification is supported. */
+function catchWaterClass(site) {
+  if (site?.country !== 'CZ' || typeof site.trout !== 'boolean') return null;
+  return site.trout ? 'cztrout' : 'nontrout';
+}
+
 /** Apply the same published rules when inspecting either a draft or a saved catch. */
 export function catchRulesHtml(pack, directory, site, day, latin) {
   const pilot = localRuleWater(pack, site);
-  const pilotId = pilot && Object.keys(pack.species).find((key) => pack.species[key].latin === latin);
+  const pilotId = pilot && localSpeciesId(pack, latin);
   let html = '<p class="meta">' + esc(site.name) + ' · ' + esc(displayDay(day)) + '</p>';
   if (pilotId) {
     html +=
@@ -64,10 +76,37 @@ export function catchRulesHtml(pack, directory, site, day, latin) {
       '</h3>' +
       localSeasonHtml(pack, pilot, 'main', pilotId, day);
   }
-  if (site.country === 'CZ' && directory && typeof site.trout === 'boolean') {
-    return html + nationalRulesHtml(directory, site, site.trout ? 'cztrout' : 'nontrout', latin, day);
-  }
+  const waterClass = catchWaterClass(site);
+  if (directory && waterClass) return html + nationalRulesHtml(directory, site, waterClass, latin, day);
   return html + '<p>' + esc(t('dated_rules.local')) + ' ' + link(site.source, site.name) + '</p>';
+}
+
+/** Collect only restrictions verified for this water, species and fishing day. */
+function catchRestrictions(pack, rules, site, day, latin) {
+  const sizes = [];
+  let closed = false,
+    waterClosed = false;
+  const local = localRuleWater(pack, site);
+  const pilotId = local && localSpeciesId(pack, latin);
+  if (pilotId) {
+    const rule = localSeasonRule(pack, local, 'main', pilotId, day);
+    closed = rule.status === 'closed';
+    sizes.push(rule);
+  }
+  const waterClass = catchWaterClass(site);
+  if (rules && waterClass) {
+    const { species, water } = scopedFishRules(rules, site.country, waterClass, latin);
+    /** Check the source's coverage on the trip day for either a species or a whole-water rule. */
+    const status = (rule) => forFishingDate(rule, rules.sources[rule.source], day);
+    waterClosed = water.some((rule) => status(rule) === 'closed');
+    for (const rule of species) {
+      const current = status(rule);
+      if (current === 'unverified') continue;
+      if (current === 'closed') closed = true;
+      sizes.push(rule);
+    }
+  }
+  return { sizes, closed, waterClosed };
 }
 
 /** Use the trip's country independently of the language and the last country browsed in the catalogue. */
@@ -86,7 +125,9 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
   const savedId = original && (catchLatin(original, pack, directory) || original.speciesId || manual);
   const panel = by('catch-rules'),
     body = by('catch-rule-body');
-  let site,
+  let rulePack = pack,
+    ruleDirectory = directory,
+    site,
     limit = pageSize,
     confirmedKey = savedId || '',
     confirmedName = original?.speciesName || '',
@@ -145,14 +186,24 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
 
   /** Keep rules tied to a confirmed identity, never to a partially typed query. */
   function showSelection() {
-    onSelection?.(select.value === manual ? null : select.value || null);
+    const latin = select.value === manual ? null : select.value || null;
+    const restrictions =
+      site && select.value ? catchRestrictions(rulePack, ruleDirectory?.rules, site, trip.day, latin) : null;
+    const seasonWarning = by('catch-season-warning');
+    const message = [
+      restrictions?.waterClosed && t('seasons.fishing_is_prohibited_in_this_section'),
+      restrictions?.closed && t('seasons.closed_season'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    seasonWarning.textContent = message;
+    seasonWarning.hidden = !message;
+    if (message) search.setAttribute('aria-describedby', seasonWarning.id);
+    else search.removeAttribute('aria-describedby');
+    onSelection?.(latin, restrictions?.sizes);
     panel.hidden = !site || !select.value;
     if (panel.hidden) replaceMarkup(body, '');
-    else if (panel.open)
-      replaceMarkup(
-        body,
-        catchRulesHtml(pack, directory, site, trip.day, select.value === manual ? null : select.value),
-      );
+    else if (panel.open) replaceMarkup(body, catchRulesHtml(rulePack, ruleDirectory, site, trip.day, latin));
   }
 
   /** Filter only after typing; preserve the input node and caret while rebuilding bounded suggestions. */
@@ -318,8 +369,10 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
       document.removeEventListener('pointerdown', outside);
     },
     /** Refresh the draft's rule reference when the selected atlas record changes. */
-    setWater(water) {
+    setWater(water, edition = null) {
       site = water;
+      rulePack = edition?.pack ?? pack;
+      ruleDirectory = edition?.rules ? { rules: edition.rules } : directory;
       showSelection();
     },
     /** Project the selection back to the journal's legacy, scientific or manual species representation. */

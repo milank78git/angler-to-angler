@@ -366,6 +366,87 @@ test('catch autocomplete commits explicit identities through the visible species
     assert.equal(dismissCatchSpecies(), false);
   });
 
+  await t.test('a closed barbel and a short measurement are advisory throughout entry, save and edit', async () => {
+    const { createWaterDirectory } = await import('../app/src/main/assets/water-directory.js');
+    const waterDirectory = createWaterDirectory(pack, json('czech-waters.json'));
+    const outing = { ...trip, id: 'advisory-trip', day: '2026-12-10', waterId: '401001' };
+    await Journal.saveTrip(outing);
+    const written = [];
+    async function open(catchId) {
+      current?.dispose?.();
+      current = { active: () => true, route: { id: outing.id, catchId } };
+      await catchForm({ view: current, nav: { journalAfterWrite: (id) => written.push(id) }, pack, waterDirectory });
+    }
+    const length = (value) => {
+      by('catch-length').value = value;
+      by('catch-length').dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    await open();
+    type('Barbus barbus');
+    choose('Barbus barbus');
+    assert.equal(by('catch-rules').open, false);
+    assert.ok(visible(by('catch-season-warning')));
+    assert.equal(by('catch-season-warning').textContent, label('seasons.closed_season'));
+    assert.equal(by('catch-size-warning').hidden, true);
+    for (const value of ['39,9', '40', '', '10']) {
+      by('catch-length').focus();
+      length(value);
+      assert.equal(document.activeElement, by('catch-length'));
+      assert.ok(visible(by('catch-season-warning')));
+      assert.equal(visible(by('catch-size-warning')), ['39,9', '10'].includes(value));
+    }
+    assert.match(by('catch-size-warning').textContent, /10 cm.*40 cm/);
+    assert.equal(by('catch-length').hasAttribute('aria-invalid'), false);
+    assert.equal(by('form').checkValidity(), true);
+    await by('form').onsubmit(new Event('submit', { cancelable: true }));
+    assert.deepEqual(written, [outing.id]);
+    const [saved] = await Journal.catches(outing.id);
+    assert.equal(saved.speciesId, 'barbel');
+    assert.equal(saved.lengthMm, 100);
+    await open(saved.id);
+    assert.ok(visible(by('catch-season-warning')) && visible(by('catch-size-warning')));
+
+    // Updating or withdrawing a dated water rule must also update a draft already on screen.
+    const site = waterDirectory.byId.get(outing.waterId);
+    const datedWater = { ...pack.waters[0], risSince: outing.day, datedRules: {
+      barbel: [{ from: outing.day, until: outing.day, closed: false, minCm: 45, maxCm: 80 }],
+    } };
+    const updated = { ...pack, waters: [datedWater] };
+    const refresh = (editionPack, entries) => current.refreshWaters({
+      byId: new Map([[site.id, site]]),
+      ruleEdition: { pack: editionPack, rules: { ...directory.rules, entries } },
+    });
+    refresh(updated, []);
+    assert.equal(by('catch-season-warning').hidden, true);
+    assert.match(by('catch-size-warning').textContent, /45 cm/);
+    length('80');
+    assert.equal(by('catch-size-warning').hidden, true);
+    length('80,1');
+    assert.match(by('catch-size-warning').textContent, /80,1 cm.*80 cm/);
+    const strict = { country: 'CZ', scope: 'czall', species: ['Barbus barbus'], source: 'cz11', overCm: 50 };
+    refresh({ ...pack, waters: [] }, [strict]);
+    length('50');
+    assert.match(by('catch-size-warning').textContent, /50 cm/);
+    length('50,1');
+    assert.equal(by('catch-size-warning').hidden, true);
+    refresh({ ...pack, waters: [] }, [{ ...strict, validUntil: '2026-12-09' }]);
+    length('10');
+    assert.equal(by('catch-size-warning').hidden, true);
+
+    current.refreshWaters(waterDirectory);
+    type('Barbus barbus');
+    assert.equal(by('catch-season-warning').hidden, true);
+    assert.equal(by('catch-size-warning').hidden, true);
+    choose('manual');
+    assert.equal(by('catch-season-warning').hidden, true);
+    assert.equal(by('catch-size-warning').hidden, true);
+    type('Barbus barbus');
+    choose('Barbus barbus');
+    current.refreshWaters({ byId: new Map() });
+    assert.equal(by('catch-season-warning').hidden, true);
+    assert.equal(by('catch-size-warning').hidden, true);
+  });
+
   await t.test('the real form rejects uncommitted names and creates and edits the exact chosen journal record', async () => {
     current?.dispose?.();
     await Journal.saveTrip(trip);

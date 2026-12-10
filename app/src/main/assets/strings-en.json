@@ -182,6 +182,7 @@
   "catch_form.for_older_photos_enter_the_location_manually": "For older photos, enter the location manually or leave it empty.",
   "catch_form.latitude": "Latitude",
   "catch_form.longitude": "Longitude",
+  "catch_form.outside_retention_size": "At {length} cm, this fish is outside the size limit for keeping it.",
   "catch_form.length_invalid": "Enter a positive length in centimetres, or leave the field empty.",
   "catch_form.length_too_large": "Check the species and centimetres. The entry limit is {max} cm.",
   "catch_form.length_unusual": "Unusually large for this species. Check the length in centimetres; the published maximum is {max} cm.",

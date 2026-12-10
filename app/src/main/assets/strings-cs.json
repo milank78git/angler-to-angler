@@ -182,6 +182,7 @@
   "catch_form.for_older_photos_enter_the_location_manually": "U starší fotky zadej místo ručně nebo ho nech prázdné.",
   "catch_form.latitude": "Šířka",
   "catch_form.longitude": "Délka",
+  "catch_form.outside_retention_size": "Ryba o délce {length} cm nesplňuje lovnou míru pro ponechání.",
   "catch_form.length_invalid": "Zadej kladnou délku v centimetrech, nebo nech pole prázdné.",
   "catch_form.length_too_large": "Zkontroluj druh ryby a délku v centimetrech. Limit pro zadání je {max} cm.",
   "catch_form.length_unusual": "Neobvykle velká délka pro tento druh. Zkontroluj údaj v centimetrech; uváděné maximum je {max} cm.",

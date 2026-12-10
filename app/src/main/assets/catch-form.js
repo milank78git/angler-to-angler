@@ -118,7 +118,7 @@ export async function catchForm({ view, nav, pack, waterDirectory }) {
   }
   const lengthInput = bindCatchLength();
   const species = bindCatchSpecies(pack, trip, directory, original, lengthInput.setSpecies);
-  view.refreshWaters = (edition) => species.setWater(tripWater(edition, trip));
+  view.refreshWaters = (edition) => species.setWater(tripWater(edition, trip), edition.ruleEdition);
   view.refreshWaters(waterDirectory);
   const positionInput = bindCatchPosition(view, original?.position);
   const photoInput = bindPhotoPreview(existingPhoto);
@@ -213,6 +213,7 @@ function catchFields(original) {
   <form id="form" class="entry-form"><section class="surface">${catchSpeciesFields()}
     ${textInput('catch-length', t('catch_form.measured_length_cm'), '', 'inputmode="decimal" placeholder="' + exampleNumber.format(64.5) + '"')}
     <p id="catch-length-feedback" role="status" aria-live="polite" hidden></p>
+    <p id="catch-size-warning" class="field-warning catch-rule-warning" role="status" hidden></p>
     <details id="catch-rules" class="fold" hidden><summary>${t('catch_picker.rules')}</summary><div class="fold-body" id="catch-rule-body"></div></details>
     <div class="photo-field"><input type="file" id="camera-photo" accept="image/*" capture="environment">
       <label for="camera-photo">${icon('camera')}${t('catch_form.photograph_catch_at_the_water')}</label>

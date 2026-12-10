@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Pentru fotografiile mai vechi, introdu locația manual sau las-o goală.",
  "catch_form.latitude": "Latitudine",
  "catch_form.longitude": "Longitudine",
+ "catch_form.outside_retention_size": "La {length} cm, peștele nu se încadrează în limitele de lungime pentru reținere.",
  "catch_form.length_invalid": "Introdu o lungime pozitivă în centimetri sau lasă câmpul gol.",
  "catch_form.length_too_large": "Verifică specia și centimetrii. Limita de introducere este {max} cm.",
  "catch_form.length_unusual": "Lungime neobișnuit de mare pentru această specie. Verifică valoarea în centimetri; maximul publicat este {max} cm.",
