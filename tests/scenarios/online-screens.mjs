@@ -3,7 +3,8 @@ import { anglerDetails } from '../../app/src/main/assets/angler-details.js';
 import { weeklyGroups, weeklyBoard } from '../../app/src/main/assets/weekly-catch.js';
 import { profileScreen, editProfile, directoryScreen } from '../../app/src/main/assets/profiles.js';
 import { evidenceScreen, reviewScreen } from '../../app/src/main/assets/verification.js';
-import { marketDetail, marketShelf, marketEditor } from '../../app/src/main/assets/market.js';
+import { marketDetail, marketShelf, marketEditor } from '../../legacy/commerce/market.js';
+import { marketDetail as tipDetail, marketShelf as tipShelf, tipEditor } from '../../app/src/main/assets/tips.js';
 import { myPublicCards } from '../../app/src/main/assets/public-cards.js';
 import { activityContribution, waterActivity, myActivity } from '../../app/src/main/assets/water-activity.js';
 
@@ -24,6 +25,14 @@ const market = {
   422: 'market.check_the_offer_details',
   429: 'limits.hourly',
   503: 'market.connection_failed_please_retry',
+};
+const freeTips = {
+  ...profile,
+  400: 'tips.invalid',
+  402: 'profile-api.service.unavailable.check.your.connection.and.retry',
+  404: 'tips.unavailable',
+  409: 'water_activity.the_contribution_changed_refresh_the_screen',
+  422: 'tips.invalid',
 };
 const weekly = {
   401: 'weekly_catch.sign_in_again_to_use_the_competition',
@@ -55,6 +64,9 @@ const screens = [
   [directoryScreen, 'directory', profile, 'retry-profile'],
   [evidenceScreen, 'evidence_list', profile, 'retry-profile'],
   [reviewScreen, 'evidence_review', profile, 'retry-profile'],
+  [tipDetail, 'tips', freeTips, 'market-reload'],
+  [tipShelf, 'tips', freeTips, 'market-reload'],
+  [tipEditor, 'tips', freeTips, 'market-reload'],
   [marketDetail, 'market_detail', market, 'market-reload'],
   [marketShelf, 'market_list', market, 'market-reload'],
   [marketEditor, 'market_detail', market, 'market-reload'],
@@ -77,7 +89,7 @@ export async function run({ check, words, json }) {
   for (const [screen, op, messages, retry] of screens)
     for (const [status, key] of Object.entries(messages)) {
       for (const retired of [false, true])
-        await check(`${screen.name}/${status}/${retired ? 'left' : 'visible'}`, async () => {
+        await check(`${op}/${screen.name}/${status}/${retired ? 'left' : 'visible'}`, async () => {
           let mounted = true,
             calls = 0,
             retryCount = 0;

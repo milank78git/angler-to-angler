@@ -136,7 +136,8 @@ final class FieldAlerts {
       if (!key.equals(p.getString("communityKey",""))) return;
       JSONObject seen=new JSONObject(p.getString("communitySeen","{}"));
       for (String kind : COMMUNITY_KINDS) {
-        long latest=signal.getLong(kind);
+        long latest=signal.optLong(kind,-1);
+        if (latest<0) continue;
         if (!seen.has(kind) || (latest>seen.getLong(kind) &&
             post(c,kind,AppLanguage.text(c,"alerts."+kind),""))) seen.put(kind,latest);
       }

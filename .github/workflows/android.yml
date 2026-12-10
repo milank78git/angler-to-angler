@@ -34,7 +34,7 @@ jobs:
           sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d angler_fixture \
             -c "alter database angler_fixture set track_functions = 'all'"
           # Exercise archived financial code before installing the migration that closes its entry points.
-          sed '/^\\ir free-tips-db.sql$/d; /^\\ir privacy-copy-db.sql$/d; /^\\ir catch-controls-db.sql$/d; /^\\ir function-access-db.sql$/d; s/^rollback;$/commit;/' "$fixture/tests/profile-db.sql" > "$fixture/tests/committed.sql"
+          sed '/^\\ir free-tips-db.sql$/d; /^\\ir privacy-copy-db.sql$/d; /^\\ir catch-controls-db.sql$/d; /^\\ir community-pages-db.sql$/d; /^\\ir function-access-db.sql$/d; s/^rollback;$/commit;/' "$fixture/tests/profile-db.sql" > "$fixture/tests/committed.sql"
           install -m644 tests/{market,journal-maintenance,photo-retention,payout}-race.py "$fixture/tests/"
           sudo -u postgres env PGTZ=UTC psql -X -v ON_ERROR_STOP=1 -d angler_fixture -f "$fixture/tests/committed.sql"
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/market-race.py"
@@ -43,8 +43,8 @@ jobs:
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/payout-race.py"
           # Exercise device and push deliveries against the real ledger in an independent fixture.
           sudo -u postgres createdb -T angler_fixture angler_payment_test
-          install -d "$fixture/supabase/functions/play-purchase"
-          install -m644 supabase/functions/play-purchase/verify.mjs "$fixture/supabase/functions/play-purchase/"
+          install -d "$fixture/legacy/commerce/edge"
+          install -m644 legacy/commerce/edge/verify.mjs "$fixture/legacy/commerce/edge/"
           install -m644 tests/play-ledger-integration.mjs "$fixture/tests/"
           sudo -u postgres env PGDATABASE=angler_payment_test node "$fixture/tests/play-ledger-integration.mjs"
           # Rehearse statement import and payout recovery through the shipped operator CLI.
@@ -54,7 +54,7 @@ jobs:
           install -m644 scripts/play/settlement.py "$fixture/scripts/play/"
           install -m644 tests/play-operator-integration.py "$fixture/tests/"
           sudo -u postgres env PGDATABASE=angler_payment_test "$fixture/play-operator/bin/python" "$fixture/tests/play-operator-integration.py"
-          sudo -u postgres psql -X -1 -v ON_ERROR_STOP=1 -d angler_fixture -f "$fixture/tests/free-tips-db.sql" -f "$fixture/tests/privacy-copy-db.sql" -f "$fixture/tests/catch-controls-db.sql" -f "$fixture/tests/function-access-db.sql"
+          sudo -u postgres psql -X -1 -v ON_ERROR_STOP=1 -d angler_fixture -f "$fixture/tests/free-tips-db.sql" -f "$fixture/tests/privacy-copy-db.sql" -f "$fixture/tests/catch-controls-db.sql" -f "$fixture/tests/community-pages-db.sql" -f "$fixture/tests/function-access-db.sql"
           python3 scripts/index-db-functions.py --signatures | LC_ALL=C sort > "$fixture/expected"
           sudo -u postgres psql -XAt -v ON_ERROR_STOP=1 -d angler_fixture \
             -c "select n.nspname||'.'||p.proname||'('||pg_catalog.oidvectortypes(p.proargtypes)||')'
@@ -125,7 +125,6 @@ jobs:
           mkdir -p build/coverage
           node --test --experimental-test-coverage \
             --test-coverage-include='app/src/main/assets/*.js' --test-coverage-include='web/**/*.js' \
-            --test-coverage-include='supabase/functions/play-purchase/*.mjs' \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=lcov --test-reporter-destination=build/coverage/application.lcov tests/*.test.cjs
       - name: Annotate runtime functions and calls

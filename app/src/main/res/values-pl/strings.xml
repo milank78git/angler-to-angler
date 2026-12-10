@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Okresy ochronne</string>
+  <string name="location_error">Lokalizacja jest niedostępna. Możesz wpisać współrzędne ręcznie.</string>
+  <string name="open_error">Brak zgodnej aplikacji.</string>
+  <string name="notify_error">Powiadomienia są wyłączone.</string>
+  <string name="pack_expired">Zapisane lokalne zasady straciły ważność. Sprawdź aktualne warunki.</string>
+  <string name="season_begins">Okres ochronny zaczyna się dzisiaj.</string>
+  <string name="season_ends">Podany okres ochronny dobiegł końca. Sprawdź pozostałe lokalne ograniczenia.</string>
+  <string name="app_version">Wersja %1$s (%2$d)</string>
+  <string name="pilot_version">Wersja próbna %1$s (%2$d)</string>
+  <string name="version_unavailable">Wersja niedostępna</string>
+  <string name="response_too_large">Odpowiedź jest zbyt duża, aby ją wyświetlić.</string>
+  <string name="app_name_preview">Angler to Angler · Wersja próbna</string>
+</resources>

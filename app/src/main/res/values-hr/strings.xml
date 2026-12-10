@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Razdoblja lovostaja</string>
+  <string name="location_error">Lokacija nije dostupna. Koordinate možete unijeti ručno.</string>
+  <string name="open_error">Nema kompatibilne aplikacije.</string>
+  <string name="notify_error">Obavijesti su isključene.</string>
+  <string name="pack_expired">Spremljena lokalna pravila više ne vrijede. Provjerite važeće uvjete.</string>
+  <string name="season_begins">Lovostaj počinje danas.</string>
+  <string name="season_ends">Navedeni lovostaj je završio. Provjerite ostala lokalna ograničenja.</string>
+  <string name="app_version">Verzija %1$s (%2$d)</string>
+  <string name="pilot_version">Probna verzija %1$s (%2$d)</string>
+  <string name="version_unavailable">Verzija nije dostupna</string>
+  <string name="response_too_large">Odgovor je prevelik za prikaz.</string>
+  <string name="app_name_preview">Angler to Angler · Probna verzija</string>
+</resources>

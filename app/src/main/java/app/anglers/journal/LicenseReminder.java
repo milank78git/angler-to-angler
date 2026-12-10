@@ -108,8 +108,9 @@ public final class LicenseReminder extends BroadcastReceiver {
     Intent open = new Intent(c,AccountActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         .putExtra("fieldAlert","license").putExtra("fieldOwner",cache.getString("owner",""));
     PendingIntent target = PendingIntent.getActivity(c,ID,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    String body = message(c);
     manager.notify(ID,new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.notification)
-        .setContentTitle(title).setContentText(message(c)).setContentIntent(target).setAutoCancel(true)
+        .setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(target).setAutoCancel(true)
         .setVisibility(Notification.VISIBILITY_PRIVATE).build());
     cache.edit().putBoolean("delivered",true).apply();
   }

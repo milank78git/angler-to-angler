@@ -178,27 +178,8 @@ public final class Runner extends Instrumentation {
     waitFor("!!document.querySelector('#atlas-location-use') && !document.querySelector('#atlas-location-offer').hidden");
     String initialCountry = js("document.querySelector('#water-country').value");
     if ("compact".equals(scenario)) {
-      android.accessibilityservice.AccessibilityServiceInfo info = getUiAutomation().getServiceInfo();
-      info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
-      getUiAutomation().setServiceInfo(info);
       clickReady("#atlas-location-use");
-      boolean denied = false;
-      long end = android.os.SystemClock.elapsedRealtime() + 10000;
-      while (!denied && android.os.SystemClock.elapsedRealtime() < end) {
-        android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
-        if (root != null && root.getPackageName() != null && root.getPackageName().toString().endsWith("permissioncontroller")) {
-          for (String pkg : new String[] {root.getPackageName().toString(), "com.android.permissioncontroller"}) {
-            for (android.view.accessibility.AccessibilityNodeInfo node :
-                root.findAccessibilityNodeInfosByViewId(pkg + ":id/permission_deny_button")) {
-              denied = node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
-              if (denied) break;
-            }
-            if (denied) break;
-          }
-        }
-        if (!denied) Thread.sleep(100);
-      }
-      if (!denied) throw new AssertionError("Missing location permission dialog");
+      denyLocation();
       waitFor("!document.querySelector('#atlas-locate-country').disabled && document.querySelector('#nearby-status').textContent.length>0");
     } else {
       clickReady("#atlas-location-skip");
@@ -206,6 +187,80 @@ public final class Runner extends Instrumentation {
     waitFor("document.querySelector('#water-country').value===" + initialCountry);
     clickReady("#tabwaters");
     waitFor("!document.querySelector('#atlas-location-offer') && !!document.querySelector('[data-water]')");
+  }
+
+  /** Malformed WebView requests must complete locally with a client error. */
+  private void checkInvalidRequestBodies() throws Exception {
+    js("window.invalidBodyReplies=[];const reply=window.profileReply;"
+        + "window.profileReply=(id,status,result)=>{if(id<0)window.invalidBodyReplies.push([id,status]);else reply(id,status,result)};"
+        + "['{','[]','{} extra','{unquoted:1}'].forEach((body,i)=>Device.profileRequest(-1-i,'groups',body));");
+    waitFor("window.invalidBodyReplies.length===4 && new Set(window.invalidBodyReplies.map(([id])=>id)).size===4"
+        + " && window.invalidBodyReplies.every(([,status])=>status===400)");
+  }
+
+  /** Deny the system location prompt by resource ID in either tested language. */
+  private void denyLocation() throws Exception {
+    android.accessibilityservice.AccessibilityServiceInfo info = getUiAutomation().getServiceInfo();
+    info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+    getUiAutomation().setServiceInfo(info);
+    boolean denied = false;
+    long end = android.os.SystemClock.elapsedRealtime() + 10000;
+    while (!denied && android.os.SystemClock.elapsedRealtime() < end) {
+      android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+      if (root != null && root.getPackageName() != null && root.getPackageName().toString().endsWith("permissioncontroller")) {
+        for (String pkg : new String[] {root.getPackageName().toString(), "com.android.permissioncontroller"}) {
+          for (android.view.accessibility.AccessibilityNodeInfo node :
+              root.findAccessibilityNodeInfosByViewId(pkg + ":id/permission_deny_button")) {
+            denied = node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+            if (denied) break;
+          }
+          if (denied) break;
+        }
+      }
+      if (!denied) Thread.sleep(100);
+    }
+    if (!denied) throw new AssertionError("Missing location permission dialog");
+  }
+
+  /** Exercise the WebView chooser, Android result, GPS race, preview and original capture bytes. */
+  private void checkCameraOverlap() throws Exception {
+    final int[] captures = {0};
+    ActivityMonitor camera = new ActivityMonitor() {
+      @Override public ActivityResult onStartActivity(Intent intent) {
+        if (!android.provider.MediaStore.ACTION_IMAGE_CAPTURE.equals(intent.getAction())) return null;
+        captures[0]++;
+        android.net.Uri uri = intent.getParcelableExtra(android.provider.MediaStore.EXTRA_OUTPUT);
+        android.graphics.Bitmap image = android.graphics.Bitmap.createBitmap(32, 16, android.graphics.Bitmap.Config.ARGB_8888);
+        image.eraseColor(android.graphics.Color.BLUE);
+        try (java.io.OutputStream out = getTargetContext().getContentResolver().openOutputStream(uri)) {
+          if (!image.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, out))
+            throw new AssertionError("Could not encode the fixture image");
+        } catch (java.io.IOException error) {
+          throw new AssertionError(error);
+        } finally {
+          image.recycle();
+        }
+        return new ActivityResult(Activity.RESULT_OK, null);
+      }
+    };
+    addMonitor(camera);
+    try {
+      js("window.captureGpsReplies=[];const previous=window.positionResult;"
+          + "window.positionResult=(id,value)=>{if(id===7171||id===7172)window.captureGpsReplies.push([id,value]);"
+          + "else previous(id,value)};"
+          + "window.addEventListener('camera-locating',()=>{Device.location(7171); Device.atlasLocation(7172);"
+          + "document.querySelector('#camera-photo').click(); document.querySelector('#photo').click();"
+          + "document.querySelector('#form').requestSubmit();},{once:true})");
+      tapReady("label[for=camera-photo]");
+      waitFor("window.captureGpsReplies.length===2 && window.captureGpsReplies.every(([,value])=>value===null)"
+          + " && document.querySelector('#capture-state').textContent===" + org.json.JSONObject.quote(label("atlas.locating")));
+      denyLocation();
+      waitFor("document.querySelector('#camera-photo').files.length===1 && document.querySelector('#photo-preview').naturalWidth===32"
+          + " && document.querySelector('#capture-state').textContent===" + org.json.JSONObject.quote(label("catch_form.this_photo_will_be_saved_in_your")));
+      if (captures[0] != 1) throw new AssertionError("Overlapping choosers launched another camera");
+    } finally {
+      removeMonitor(camera);
+    }
   }
 
   /** Search and choose in one visible field without dismissing the Android keyboard. */
@@ -952,6 +1007,7 @@ public final class Runner extends Instrumentation {
       bindJournal(accounts.register());
       checkAtlasLocationOffer();
       bindJournal(accounts.groups());
+      checkInvalidRequestBodies();
       if ("compact".equals(scenario)) {
         waitFor("document.documentElement.dataset.theme === 'dark'");
         js("document.querySelector('#theme').click()");
@@ -1152,12 +1208,16 @@ public final class Runner extends Instrumentation {
           waitFor(
               "document.querySelector('#lat').value==='2' &&"
                   + " document.querySelector('#lon').value==='181'");
-          js(
-              "const"
-                  + " canvas=document.createElement('canvas');canvas.width=32;canvas.height=16;canvas.toBlob(blob=>{const"
-                  + " files=new DataTransfer();files.items.add(new"
-                  + " File([blob],'catch.png',{type:'image/png'}));document.querySelector('#photo').files=files.files;});");
-          waitFor("document.querySelector('#photo').files.length===1");
+          if ("wide".equals(scenario)) {
+            checkCameraOverlap();
+          } else {
+            js(
+                "const"
+                    + " canvas=document.createElement('canvas');canvas.width=32;canvas.height=16;canvas.toBlob(blob=>{const"
+                    + " files=new DataTransfer();files.items.add(new"
+                    + " File([blob],'catch.png',{type:'image/png'}));document.querySelector('#photo').files=files.files;});");
+            waitFor("document.querySelector('#photo').files.length===1");
+          }
         }
         form(
             "document.querySelector('#bait').value='spinner';document.querySelector('#technique').value='jigging';document.querySelector('#position-fields').open=true;document.querySelector('#catch-length').value='32.5';document.querySelector('#lat').value='-40';document.querySelector('#lon').value='0'");

@@ -24,7 +24,9 @@ export function rpc(operation, args = {}) {
     }, 60000);
     pending.set(id, { resolve, reject, timer });
     try {
-      window.Device.profileRequest(id, operation, JSON.stringify(args));
+      // Current Android owns completion, including queue rejection and transport errors.
+      // Older bridges return no acknowledgement and still need the missing-reply deadline.
+      if (window.Device.profileRequest(id, operation, JSON.stringify(args)) === true) clearTimeout(timer);
     } catch (error) {
       clearTimeout(timer);
       pending.delete(id);

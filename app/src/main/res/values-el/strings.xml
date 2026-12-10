@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Περίοδοι απαγόρευσης αλιείας</string>
+  <string name="location_error">Η τοποθεσία δεν είναι διαθέσιμη. Μπορείτε να εισαγάγετε τις συντεταγμένες χειροκίνητα.</string>
+  <string name="open_error">Δεν υπάρχει συμβατή εφαρμογή.</string>
+  <string name="notify_error">Οι ειδοποιήσεις είναι απενεργοποιημένες.</string>
+  <string name="pack_expired">Οι αποθηκευμένοι τοπικοί κανόνες έχουν λήξει. Ελέγξτε τους ισχύοντες όρους.</string>
+  <string name="season_begins">Η περίοδος απαγόρευσης αρχίζει σήμερα.</string>
+  <string name="season_ends">Η αναφερόμενη περίοδος απαγόρευσης έληξε. Ελέγξτε τους υπόλοιπους τοπικούς περιορισμούς.</string>
+  <string name="app_version">Έκδοση %1$s (%2$d)</string>
+  <string name="pilot_version">Δοκιμαστική έκδοση %1$s (%2$d)</string>
+  <string name="version_unavailable">Η έκδοση δεν είναι διαθέσιμη</string>
+  <string name="response_too_large">Η απάντηση είναι πολύ μεγάλη για προβολή.</string>
+  <string name="app_name_preview">Angler to Angler · Δοκιμαστική έκδοση</string>
+</resources>

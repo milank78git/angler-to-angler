@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Tilalmi időszakok</string>
+  <string name="location_error">A helyadat nem érhető el. A koordináták kézzel is megadhatók.</string>
+  <string name="open_error">Nincs elérhető kompatibilis alkalmazás.</string>
+  <string name="notify_error">Az értesítések ki vannak kapcsolva.</string>
+  <string name="pack_expired">A mentett helyi szabályok érvényessége lejárt. Ellenőrizd az aktuális feltételeket.</string>
+  <string name="season_begins">A tilalmi időszak ma kezdődik.</string>
+  <string name="season_ends">A megadott tilalmi időszak véget ért. Ellenőrizd a többi helyi korlátozást.</string>
+  <string name="app_version">Verzió %1$s (%2$d)</string>
+  <string name="pilot_version">Előzetes verzió %1$s (%2$d)</string>
+  <string name="version_unavailable">A verzió nem érhető el</string>
+  <string name="response_too_large">A válasz túl nagy a megjelenítéshez.</string>
+  <string name="app_name_preview">Angler to Angler · Előzetes verzió</string>
+</resources>

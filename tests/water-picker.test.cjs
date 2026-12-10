@@ -68,7 +68,7 @@ test('one water lookup selects explicit identities throughout journal, rules and
   );
   const { tripForm } = await import('../app/src/main/assets/trips.js');
   const { rulesScreen } = await import('../app/src/main/assets/seasons.js');
-  const { marketShelf, marketEditor } = await import('../app/src/main/assets/market.js');
+  const { marketShelf, marketEditor } = await import('../legacy/commerce/market.js');
   const { Journal } = await import('../app/src/main/assets/journal.js');
   const pack = json('catalog.json');
   const river = {

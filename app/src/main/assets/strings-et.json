@@ -1193,8 +1193,12 @@
  "tips.title": "Kalastusnõuanded",
  "tips.publish": "Avalda nõuanne",
  "tips.mine": "Minu nõuanded",
+ "tips.invalid": "Kontrolli pealkirja, kalaliiki, kuupäeva ja püügitehnikat.",
+ "tips.unavailable": "See nõuanne pole enam saadaval.",
  "tips.rate_once": "Teise kalastaja nõuannet saad hinnata üks kord.",
  "settings.machine_translation": "masintõlge",
  "settings.machine_translation_notice": "Selles keeles kasutatakse masintõlget, mida ükski emakeelne kõneleja pole veel üle vaadanud. Mõni tekst võib olla ebatäpne. Õigustekstid ja nõusolek kuvatakse inglise keeles.",
- "account.legal_text_in_english": "Õigustekstid ja nõusolek kuvatakse inglise keeles, sest selle keele jaoks pole neid ülevaadatud tõlkes saadaval."
+ "account.legal_text_in_english": "Õigustekstid ja nõusolek kuvatakse inglise keeles, sest selle keele jaoks pole neid ülevaadatud tõlkes saadaval.",
+ "parking.more_points": "Näita rohkem parkimiskohti",
+ "verification.water_name_limit": "Veekogu nimi peab olema 1–400 tähemärki pikk."
 }

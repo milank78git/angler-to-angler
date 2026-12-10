@@ -1193,8 +1193,12 @@
  "tips.title": "Conseils de pêche",
  "tips.publish": "Publier un conseil",
  "tips.mine": "Mes conseils",
+ "tips.invalid": "Vérifiez le titre, l’espèce de poisson, la date et la technique.",
+ "tips.unavailable": "Ce conseil n’est plus disponible.",
  "tips.rate_once": "Tu peux noter une seule fois le conseil d’un autre pêcheur.",
  "settings.machine_translation": "traduction automatique",
  "settings.machine_translation_notice": "Cette langue utilise une traduction automatique qu’aucun locuteur natif n’a encore relue. Certains textes peuvent être inexacts. Les textes juridiques et le consentement sont affichés en anglais.",
- "account.legal_text_in_english": "Les textes juridiques et le consentement sont affichés en anglais, car ils ne sont pas disponibles dans une traduction relue pour cette langue."
+ "account.legal_text_in_english": "Les textes juridiques et le consentement sont affichés en anglais, car ils ne sont pas disponibles dans une traduction relue pour cette langue.",
+ "parking.more_points": "Afficher plus de lieux de stationnement",
+ "verification.water_name_limit": "Le nom du lieu de pêche doit comporter entre 1 et 400 caractères."
 }

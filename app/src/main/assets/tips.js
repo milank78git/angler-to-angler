@@ -1,6 +1,7 @@
-import { replaceMarkup } from './markup.js';
-import { marketEditor } from './market.js';
-import { purchaseRating, bindPurchaseRating } from './tip-ratings.js';
+import { insertMarkup, replaceMarkup } from './markup.js';
+import { techniqueForm } from './technique-form.js';
+import { newJournalId } from './journal.js';
+import { ratingForm, bindRatingForm } from './tip-ratings.js';
 import { fishDirectory } from './fish-catalogue.js';
 import { waterPicker, bindWaterPicker } from './water-picker.js';
 import { rpc, failure } from './profile-api.js';
@@ -50,14 +51,22 @@ function facts(item, waters, fish) {
   );
 }
 
-/** Present a retry on this route after a read failure. */
+/** Translate free tip validation and revision errors at the point where they can be resolved. */
+function tipError(error) {
+  if (error.status === 400 || error.status === 422) return t('tips.invalid');
+  if (error.status === 404) return t('tips.unavailable');
+  if (error.status === 409) return t('water_activity.the_contribution_changed_refresh_the_screen');
+  return failure(error);
+}
+
+/** Keep the retry on the current tip screen. */
 function retry(view, nav, error) {
   if (!view.active()) return;
   replaceMarkup(
     screen,
     heading(t('tips.title')) +
       '<p role="alert">' +
-      esc(failure(error)) +
+      esc(tipError(error)) +
       '</p>' +
       button('market-reload', t('common.retry'), 'secondary'),
   );
@@ -160,14 +169,24 @@ export async function marketDetail({ view, nav, waterDirectory }) {
       esc(item.technique) +
       '</p></article>' +
       (item.withdrawn ? '<p>' + t('market.withdrawn') + '</p>' : '') +
-      (!view.route.archived && !item.mine && !item.withdrawn ? purchaseRating(item, true) : '') +
+      (!view.route.archived && !item.mine && !item.withdrawn
+        ? ratingForm(
+            item,
+            t('market.this_tips_rating'),
+            Number.isSafeInteger(item.revision) && item.revision > 0,
+          )
+        : '') +
       (item.mine && !item.withdrawn
         ? button('market-edit', t('groups.edit_tip'), 'secondary') +
           button('market-withdraw', t('market.withdraw'), 'danger')
         : ''),
   );
   bindBack(nav);
-  bindPurchaseRating(view, nav, id, item.revision);
+  bindRatingForm(view, nav, {
+    once: t('tips.rate_once'),
+    conflict: t('water_activity.the_contribution_changed_refresh_the_screen'),
+    submit: (scores) => tips('rate', { offer_id: id, expected_revision: item.revision, ...scores }),
+  });
   if (by('market-edit')) by('market-edit').onclick = () => nav.open('marketEditor', { id });
   if (by('market-withdraw'))
     by('market-withdraw').onclick = async () => {
@@ -184,14 +203,66 @@ export async function marketDetail({ view, nav, waterDirectory }) {
         view,
         () => tips('withdraw', { offer_id: id }),
         () => nav.show(),
-        (err) => toast(failure(err)),
+        (err) => toast(tipError(err)),
       );
     };
 }
 
-/** Share the venue and species editor while selecting the free publication contract.
+/**
+ * Publish a free community tip using the version displayed to its author.
  * @param {import('../../../../types/screens.js').ScreenContext} context
  */
-export function tipEditor(context) {
-  return marketEditor(context, true);
+export async function tipEditor(context) {
+  const { view, nav } = context;
+  const route = view.route;
+  let old, directory;
+  try {
+    [directory, old] = await Promise.all([
+      fishDirectory(),
+      route.id ? tips('detail', { offer_id: route.id }) : null,
+    ]);
+  } catch (error) {
+    return retry(view, nav, error);
+  }
+  if (!view.active()) return;
+  if (route.id && (!old?.mine || old.withdrawn)) return retry(view, nav, { status: 404 });
+  route.requestId ??= newJournalId();
+  techniqueForm(context, old, directory, {
+    title: t(old ? 'groups.edit_tip' : 'tips.publish'),
+    techniqueLabel: t('market.fishing_technique'),
+    previewLabel: t('market.public_preview'),
+    invalid: t('tips.invalid'),
+    /** Confirm exactly the free content the reader will see before writing the current revision. */
+    async review(draft, preview, form) {
+      if (
+        !(await confirmAction({
+          title: t('tips.publish'),
+          message: [...preview, draft.technique].join(' · '),
+          accept: t('tips.publish'),
+        }))
+      )
+        return;
+      await submitChange(
+        view,
+        () =>
+          tips('publish', {
+            offer_id: old?.id ?? route.requestId,
+            expected_revision: old?.revision ?? 0,
+            draft,
+          }),
+        () => {
+          view.dirty = false;
+          toast(t('water_activity.contribution_saved'));
+          nav.back();
+        },
+        (error) => {
+          toast(tipError(error));
+          if (error.status === 409 && !by('market-refresh-editor')) {
+            insertMarkup(form, 'afterend', button('market-refresh-editor', t('common.refresh'), 'secondary'));
+            by('market-refresh-editor').onclick = () => nav.leave(() => nav.show());
+          }
+        },
+      );
+    },
+  });
 }

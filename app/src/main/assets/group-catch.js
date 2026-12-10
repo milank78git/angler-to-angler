@@ -1,4 +1,5 @@
 import { newJournalId, Journal } from './journal.js';
+import { languageTag } from './i18n.js';
 import { competitionPhoto } from './photo.js';
 import { rpc, permittedGroups, photoPayload, failure } from './profile-api.js';
 import {
@@ -29,7 +30,11 @@ export async function groupCatch(view, nav, trip, entry, species) {
       '<h1>' +
       t('common.share_catch') +
       '</h1><section class="surface"><p>' +
-      [esc(species), displayDay(trip.day), entry.lengthMm ? esc(entry.lengthMm) + ' mm' : '']
+      [
+        esc(species),
+        displayDay(trip.day),
+        entry.lengthMm ? esc((entry.lengthMm / 10).toLocaleString(languageTag)) + ' cm' : '',
+      ]
         .filter(Boolean)
         .join(' · ') +
       '</p>' +

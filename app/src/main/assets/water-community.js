@@ -166,19 +166,29 @@ export async function waterParking(host, water, nav) {
       '</h2><div class="parking-rows"></div>' +
       button('parking-add', t('parking.add'), 'primary', 'plus') +
       '<p role="status"></p>' +
-      button('parking-refresh', t('common.refresh'), 'secondary'),
+      button('parking-refresh', t('common.refresh'), 'secondary') +
+      button('parking-next', t('parking.more_points'), 'secondary'),
   );
   host.querySelector('#parking-add').onclick = () => edit(null);
   const rows = host.querySelector('.parking-rows'),
     status = host.querySelector('[role=status]'),
-    refresh = host.querySelector('#parking-refresh');
-  /** Rebuild this community panel from its latest server response. */
-  function render(remote, online) {
-    const points = new Map(bundled.map((p) => [p.id, { ...p, revision: 1 }]));
-    for (const p of remote) points.set(p.id, { ...points.get(p.id), ...p, point: [p.lon, p.lat] });
-    rows.replaceChildren();
-    if (!points.size) rows.textContent = t(online ? 'parking.missing' : 'parking.no_offline');
-    let index = 0;
+    refresh = host.querySelector('#parking-refresh'),
+    more = host.querySelector('#parking-next');
+  const bundledById = new Map(bundled.map((p) => [p.id, { ...p, revision: 1 }]));
+  const cards = new Map();
+  let cursor = null,
+    index = 0;
+  more.hidden = true;
+  /** Merge a page with offline pins while preserving controls and drafts on earlier pages. */
+  function render(remote, online, append = false) {
+    const points = append ? new Map() : new Map(bundledById);
+    for (const p of remote) points.set(p.id, { ...bundledById.get(p.id), ...p, point: [p.lon, p.lat] });
+    if (!append) {
+      cards.clear();
+      rows.replaceChildren();
+      index = 0;
+      if (!points.size) rows.textContent = t(online ? 'parking.missing' : 'parking.no_offline');
+    }
     for (const p of points.values()) {
       const card = document.createElement('article');
       card.className = 'parking-card';
@@ -208,7 +218,7 @@ export async function waterParking(host, water, nav) {
       const [drive, correct] = card.querySelectorAll('button');
       drive.onclick = () => window.Device?.driveToParking?.(p.point[1], p.point[0]);
       if (correct) correct.onclick = () => edit(p);
-      if (online) {
+      if (online && p.votes != null) {
         const report = document.createElement('button');
         report.textContent = t('moderation.report_parking');
         report.onclick = async () => {
@@ -242,28 +252,37 @@ export async function waterParking(host, water, nav) {
           if (details.open && !body.hasChildNodes()) parkingFeedback(body, p, update);
         };
       }
-      rows.append(card);
+      const previous = cards.get(p.id);
+      if (previous) previous.replaceWith(card);
+      else rows.append(card);
+      cards.set(p.id, card);
       index++;
     }
   }
   /** Refresh the current water's community information from the service. */
-  async function load() {
-    refresh.disabled = true;
+  async function load(append = false) {
+    refresh.disabled = more.disabled = true;
     status.textContent = t('parking.loading');
     try {
-      const result = await rpc('parking_list', { water_key: water.key });
+      const result = await rpc('parking_list', {
+        water_key: water.key,
+        ...(append ? { after_id: cursor } : {}),
+      });
       if (!host.isConnected) return;
       if (!Array.isArray(result?.points)) throw Error('Invalid parking list');
-      render(result.points, true);
+      cursor = result.next || null;
+      more.hidden = !cursor;
+      render(result.points, true, append);
       status.textContent = '';
     } catch {
       if (host.isConnected) status.textContent = t('parking.offline');
     } finally {
-      refresh.disabled = false;
+      refresh.disabled = more.disabled = false;
     }
   }
   render([], false);
-  refresh.onclick = load;
+  refresh.onclick = () => load();
+  more.onclick = () => load(true);
   await load();
 }
 

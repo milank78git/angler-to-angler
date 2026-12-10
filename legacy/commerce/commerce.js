@@ -1,6 +1,6 @@
-import { rpc, failure } from './profile-api.js';
-import { by, t, confirmAction, toast } from './ui.js';
-import { languageTag } from './i18n.js';
+import { rpc, failure } from '../../app/src/main/assets/profile-api.js';
+import { by, t, confirmAction, toast } from '../../app/src/main/assets/ui.js';
+import { languageTag } from '../../app/src/main/assets/i18n.js';
 
 /** Route a store operation through the authenticated commerce RPC. */
 const dispatch = (op, args = {}) => rpc('commerce', { op, args });

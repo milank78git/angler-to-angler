@@ -9,7 +9,7 @@ test('pending, concurrent, retried and consumed Android receipts', t => {
   const classes = mkdtempSync(join(tmpdir(), 'angler-play-'));
   t.after(() => rmSync(classes, { recursive: true, force: true }));
   execFileSync('java', ['-m', 'jdk.compiler/com.sun.tools.javac.Main', '-d', classes,
-    'app/src/play/java/app/anglers/journal/PlayReceipts.java', 'tests/PlayReceiptsTest.java']);
+    'legacy/commerce/android/PlayReceipts.java', 'tests/PlayReceiptsTest.java']);
   execFileSync('java', ['-cp', classes, 'app.anglers.journal.PlayReceiptsTest']);
 });
 
@@ -43,7 +43,7 @@ test('wallet keeps independent errors, updates the current balance and retires c
   t.after(() => { global.fetch = originalFetch; });
   const { loadDictionary } = await import('../app/src/main/assets/i18n.js');
   await loadDictionary();
-  const { walletPanel } = await import('../app/src/main/assets/commerce.js');
+  const { walletPanel } = await import('../legacy/commerce/commerce.js');
   walletPanel(view, { show() { assert.fail('Billing must not reopen the market'); } },
     { mode: 'test', balance: 10, earned: 0, pendingCredits: 0, requested: 0, paid: 0, published: 0 });
   const report = window.playMarketResult;
@@ -101,7 +101,7 @@ test('wallet keeps independent errors, updates the current balance and retires c
 });
 
 test('checkout quotes promotional, mixed and paid purchases before confirmation', async () => {
-  const { purchaseFunding } = await import('../app/src/main/assets/commerce.js');
+  const { purchaseFunding } = await import('../legacy/commerce/commerce.js');
   assert.equal(purchaseFunding({ balance: 10 }, 5, 1), null);
   assert.deepEqual(purchaseFunding({ balance: 10, welcomeBalance: 10 }, 5, null),
     { welcome: 5, paid: 0, available: true });

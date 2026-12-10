@@ -39,9 +39,14 @@ export async function run({ check, locale, words }) {
           notes: 1,
           canEdit,
         };
-        window.Device.profileRequest = (id, op) => {
+        let attempts = 0;
+        window.Device.profileRequest = (id, op, raw) => {
           assert.equal(op, 'parking_list');
-          window.profileReply(id, 200, { points: [row] });
+          const args = JSON.parse(raw);
+          if (!args.after_id) return window.profileReply(id, 200, { points: [row], next: row.id });
+          assert.equal(args.after_id, row.id);
+          if (attempts++ === 0) return window.profileReply(id, 503, null);
+          window.profileReply(id, 200, { points: [{ ...row, id: 'later' }], next: null });
         };
         const destinations = [],
           directions = [];
@@ -53,6 +58,14 @@ export async function run({ check, locale, words }) {
         const card = host.querySelector('.parking-card');
         assert.ok(card);
         assert.ok(card.textContent.includes(expected));
+        const more = host.querySelector('#parking-next');
+        await more.onclick();
+        assert.equal(more.hidden, false);
+        assert.equal(host.querySelectorAll('.parking-card').length, 1);
+        await more.onclick();
+        assert.equal(more.hidden, true);
+        assert.equal(host.querySelectorAll('.parking-card').length, 2);
+        assert.equal(host.querySelector('.parking-card'), card);
         card.querySelector('#drive-0').click();
         assert.deepEqual(directions, [[49, 14]]);
         const edit = card.querySelector('#edit-0');

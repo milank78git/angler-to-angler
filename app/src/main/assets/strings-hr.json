@@ -1193,8 +1193,12 @@
  "tips.title": "Ribolovni savjeti",
  "tips.publish": "Objavi savjet",
  "tips.mine": "Moji savjeti",
+ "tips.invalid": "Provjeri naslov, vrstu ribe, datum i tehniku.",
+ "tips.unavailable": "Ovaj savjet više nije dostupan.",
  "tips.rate_once": "Savjet drugog ribolovca možeš ocijeniti jednom.",
  "settings.machine_translation": "strojni prijevod",
  "settings.machine_translation_notice": "Ovaj jezik koristi strojni prijevod koji još nije pregledao izvorni govornik. Neki tekstovi mogu biti netočni. Pravni tekstovi i privola prikazuju se na engleskom.",
- "account.legal_text_in_english": "Pravni tekstovi i privola prikazuju se na engleskom jer za ovaj jezik nisu dostupni u pregledanom prijevodu."
+ "account.legal_text_in_english": "Pravni tekstovi i privola prikazuju se na engleskom jer za ovaj jezik nisu dostupni u pregledanom prijevodu.",
+ "parking.more_points": "Prikaži više parkirališta",
+ "verification.water_name_limit": "Naziv ribolovne vode mora imati od 1 do 400 znakova."
 }

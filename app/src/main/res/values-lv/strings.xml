@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Zvejas lieguma periodi</string>
+  <string name="location_error">Atrašanās vieta nav pieejama. Koordinātas var ievadīt manuāli.</string>
+  <string name="open_error">Nav pieejama saderīga lietotne.</string>
+  <string name="notify_error">Paziņojumi ir izslēgti.</string>
+  <string name="pack_expired">Saglabātie vietējie noteikumi ir novecojuši. Pārbaudiet pašreizējos nosacījumus.</string>
+  <string name="season_begins">Lieguma periods sākas šodien.</string>
+  <string name="season_ends">Norādītais lieguma periods ir beidzies. Pārbaudiet citus vietējos ierobežojumus.</string>
+  <string name="app_version">Versija %1$s (%2$d)</string>
+  <string name="pilot_version">Priekšskatījums %1$s (%2$d)</string>
+  <string name="version_unavailable">Versija nav pieejama</string>
+  <string name="response_too_large">Atbilde ir pārāk liela, lai to parādītu.</string>
+  <string name="app_name_preview">Angler to Angler · Priekšskatījums</string>
+</resources>

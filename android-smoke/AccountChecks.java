@@ -51,7 +51,8 @@ final class AccountChecks {
   private volatile String ownGroup;
   private volatile boolean rosterMember, invitationRevoked;
   private volatile boolean failNextGroupJoin;
-  private volatile int groupJoinRequests, groupJoins;
+  private volatile int groupJoinRequests, groupJoins, catchReports;
+  private volatile java.util.concurrent.CountDownLatch rosterResponse;
   private static final String ROSTER_ID = "71111111-6111-4111-8111-111111111111";
   private volatile JSONObject savedCard;
   private volatile int cardRevision;
@@ -472,8 +473,21 @@ final class AccountChecks {
                                   java.util.UUID.fromString(body.getString("group_id")).toString();
                               response = new JSONObject().put("id", ownGroup).toString();
                               break;
+                            case "/rest/v1/rpc/angler_group_catches":
+                              if (!body.getString("group_id").equals(ownGroup)) return 403;
+                              JSONObject shared = new JSONObject().put("position","19").put("author","River")
+                                  .put("day","2026-01-03").put("species","Perch").put("mm",325).put("canReport",true);
+                              response = new JSONObject().put("items",new org.json.JSONArray().put(shared)).put("next",JSONObject.NULL).toString();
+                              break;
+                            case "/rest/v1/rpc/angler_group_catch_report":
+                              if (!body.getString("group_id").equals(ownGroup) || !body.getString("post_position").equals("19")) return 400;
+                              catchReports++;
+                              response = "{}";
+                              break;
                             case "/rest/v1/rpc/angler_group_members":
                               if (!body.getString("group_id").equals(ownGroup)) return 403;
+                              java.util.concurrent.CountDownLatch pending = rosterResponse;
+                              if (pending != null && !pending.await(15, java.util.concurrent.TimeUnit.SECONDS)) return 503;
                               org.json.JSONArray roster = new org.json.JSONArray();
                               if (rosterMember) roster.put(new JSONObject().put("id", ROSTER_ID).put("name","Lake visitor"));
                               response = new JSONObject().put("items",roster).put("ownerName","River").put("next",JSONObject.NULL).toString();
@@ -990,6 +1004,19 @@ final class AccountChecks {
     dialogButton(android.R.id.button1);
     find(tr("groups.members") + "2");
     if (!invitationRevoked) throw new AssertionError("Invitation was not revoked");
+    // A real system Back while the first roster page is pending must keep the group activity open.
+    rosterResponse = new java.util.concurrent.CountDownLatch(1);
+    try {
+      click("River crew" + tr("groups.owner"));
+      click(tr("groups.member_list"));
+      find(tr("groups.connecting"));
+      pressBack();
+    } finally {
+      rosterResponse.countDown();
+      rosterResponse = null;
+    }
+    find("River crew" + tr("groups.owner"));
+
     click("River crew" + tr("groups.owner"));
     click(tr("groups.member_list"));
     find(tr("groups.member_list") + " · River crew");
@@ -1159,7 +1186,20 @@ final class AccountChecks {
     click(tr("groups.group_tips"));
     find(expected);
     app.captureAccount(gate, "group-tips");
-    click(tr("groups.back_to_groups"));
+    pressBack();
+    find("River crew" + tr("groups.owner"));
+    click("River crew" + tr("groups.owner"));
+    click(tr("age.catches"));
+    find("Perch · " + java.text.NumberFormat.getNumberInstance(gate.getResources().getConfiguration().getLocales().get(0)).format(32.5) + " cm");
+    click(tr("moderation.report"));
+    find("Perch");
+    dialogButton(android.R.id.button2);
+    if (catchReports != 0) throw new AssertionError("Cancelling reported the catch");
+    click(tr("moderation.report"));
+    dialogButton(android.R.id.button1);
+    find(tr("group_catch.reported"));
+    if (catchReports != 1) throw new AssertionError("Expected one confirmed report");
+    pressBack();
     find("River crew" + tr("groups.owner"));
   }
 

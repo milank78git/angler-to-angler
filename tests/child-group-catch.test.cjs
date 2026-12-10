@@ -33,6 +33,7 @@ test('the group catch form sends only previewed fields to an explicitly selected
   const fish = {id: 'local-catch', lengthMm: 320, hasPhoto: false};
   const render = () => groupCatch({active: () => true}, {back() {}}, trip, fish, 'Perch');
   await render();
+  assert.match(by('screen').textContent, /32 cm/);
   assert.equal(by('send-group-catch'), null);
   granted = true;
   await render();

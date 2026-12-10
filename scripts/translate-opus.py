@@ -6,6 +6,7 @@ and the release's SentencePiece files. Preserve human edits and reject changed n
 import argparse
 import json
 import re
+import tempfile
 from pathlib import Path
 import ctranslate2
 import sentencepiece
@@ -40,5 +41,12 @@ for pair in cfg.pairs:
             if not value or any(c in value for c in '<>') or sorted(re.findall(r'\d+',original)) != sorted(re.findall(r'\d+',value)): continue
             if sorted(re.findall(r"\{\w+\}", original)) != sorted(re.findall(r"\{\w+\}", value)): continue
             existing[key] = (' ' if original.startswith(' ') else '')+value+(' ' if original.endswith(' ') else '')
-    path.write_text(json.dumps(existing,ensure_ascii=False,sort_keys=True,indent=1)+'\n')
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False) as tmp:
+        temporary = Path(tmp.name)
+    try:
+        temporary.write_text(json.dumps(existing, ensure_ascii=False, sort_keys=True, indent=1) + '\n', encoding='utf-8')
+        temporary.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
     print(lang,len(existing),flush=True)

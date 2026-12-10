@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Obdobia ochrany rýb</string>
+  <string name="location_error">Poloha nie je dostupná. Súradnice môžete zadať ručne.</string>
+  <string name="open_error">Nie je dostupná žiadna kompatibilná aplikácia.</string>
+  <string name="notify_error">Upozornenia sú vypnuté.</string>
+  <string name="pack_expired">Platnosť uložených miestnych pravidiel uplynula. Overte si aktuálne podmienky.</string>
+  <string name="season_begins">Dnes sa začína obdobie ochrany.</string>
+  <string name="season_ends">Uvedené obdobie ochrany sa skončilo. Overte si ďalšie miestne obmedzenia.</string>
+  <string name="app_version">Verzia %1$s (%2$d)</string>
+  <string name="pilot_version">Skúšobná verzia %1$s (%2$d)</string>
+  <string name="version_unavailable">Verzia nie je dostupná</string>
+  <string name="response_too_large">Odpoveď je príliš veľká na zobrazenie.</string>
+  <string name="app_name_preview">Angler to Angler · Skúšobná verzia</string>
+</resources>

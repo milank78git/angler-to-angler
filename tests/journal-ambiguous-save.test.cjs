@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { IDBFactory, IDBKeyRange } = require('fake-indexeddb');
 const { JSDOM } = require('jsdom');
+const { setTimeout: waitForIO } = require('node:timers/promises');
 
 test('the journal reconciles older pending saves, pruning, re-added favorites and age erasure', async t => {
   const {window} = new JSDOM('<aside></aside>', {url:'https://journal.test'});
@@ -39,9 +40,10 @@ test('the journal reconciles older pending saves, pruning, re-added favorites an
   bindJournalSync(panel);
   const retry=()=>panel.querySelector('[data-action="sync.retry"]').click();
   async function settled(expected) {
-    for (let i=0;i<3000;i++) {
+    const deadline = performance.now() + 10000;
+    while (performance.now() < deadline) {
       if (panel.dataset.state === expected && panel.querySelector('button')) return;
-      await new Promise(resolve=>setImmediate(resolve));
+      await waitForIO(5);
     }
     assert.fail('Expected '+expected+', got '+panel.dataset.state);
   }

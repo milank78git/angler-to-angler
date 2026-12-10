@@ -1193,8 +1193,12 @@
  "tips.title": "Rybárske tipy",
  "tips.publish": "Zverejniť tip",
  "tips.mine": "Moje tipy",
+ "tips.invalid": "Skontroluj názov, druh ryby, dátum a opis techniky.",
+ "tips.unavailable": "Tento tip už nie je dostupný.",
  "tips.rate_once": "Tip iného rybára môžeš ohodnotiť raz.",
  "settings.machine_translation": "strojový preklad",
  "settings.machine_translation_notice": "Tento jazyk používa strojový preklad, ktorý zatiaľ neskontroloval rodený hovoriaci. Niektoré texty môžu byť nepresné. Právne texty a súhlas sa zobrazujú v angličtine.",
- "account.legal_text_in_english": "Právne texty a súhlas sa zobrazujú v angličtine, pretože pre tento jazyk nie sú k dispozícii v skontrolovanom preklade."
+ "account.legal_text_in_english": "Právne texty a súhlas sa zobrazujú v angličtine, pretože pre tento jazyk nie sú k dispozícii v skontrolovanom preklade.",
+ "parking.more_points": "Zobraziť ďalšie parkovacie miesta",
+ "verification.water_name_limit": "Názov revíru musí mať 1 až 400 znakov."
 }

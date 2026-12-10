@@ -37,6 +37,7 @@ const lastSyncKey = prefix + 'lastSuccess';
 const editKey = prefix + 'lastEdit';
 // Only a complete reconciliation in this WebView can establish a shortcut for a subsequent automatic check.
 let checkpoint;
+const pendingChoices = new Map();
 /** Treat an explicit offline signal as a reason to defer network work. */
 function online() {
   return navigator.onLine !== false;
@@ -49,6 +50,7 @@ function notify(value) {
 /** Clear this account's cloud preferences and alarms while retaining its local journal. */
 async function forgetCopy(keepEpoch = undefined) {
   checkpoint = undefined;
+  pendingChoices.clear();
   localStorage.setItem(choiceKey, '0');
   for (let index = localStorage.length - 1; index >= 0; index--) {
     const key = localStorage.key(index);
@@ -80,28 +82,33 @@ function schedule() {
 }
 /** Reconcile local fingerprints and cloud revisions before committing restoration or upload results. */
 async function run(resolution, retryRevision = true, allowUnchanged = false) {
-  if (busy || !enabled()) return;
+  if (!enabled()) return;
+  if (resolution) pendingChoices.set(resolution.key, resolution);
+  if (busy) return;
   clearTimeout(timer);
   if (!online()) {
     notify('offline');
     return;
   }
   busy = true;
+  const choices = new Map(pendingChoices);
   notify('working');
   let reread;
   try {
-    reread = await syncLock(() => synchronize(resolution, retryRevision, allowUnchanged));
+    reread = await syncLock(() => synchronize(choices, retryRevision, allowUnchanged && !choices.size));
   } finally {
     busy = false;
     notify(status);
-    if (again) {
+    // A transient read failure leaves the original choice for a later retry; only newer input runs now.
+    if ([...pendingChoices].some(([key, choice]) => choices.get(key) !== choice) && enabled()) await run();
+    else if (again) {
       again = false;
       schedule();
     } else if (reread) await run(undefined, false);
   }
 }
 /** Reconcile each document against its cloud revision and pending local receipts. */
-async function synchronize(resolution, retryRevision, allowUnchanged) {
+async function synchronize(choices, retryRevision, allowUnchanged) {
   if (!enabled()) return;
   const detected = [],
     retained = [];
@@ -206,8 +213,10 @@ async function synchronize(resolution, retryRevision, allowUnchanged) {
         acknowledgeFavorite();
         continue;
       }
+      const resolution = choices.get(key);
       const choice =
         resolution?.key === key &&
+        resolution.epoch === epoch &&
         resolution.revision === row.revision &&
         resolution.floor === floor &&
         same(resolution.local, local.hashes)
@@ -271,7 +280,7 @@ async function synchronize(resolution, retryRevision, allowUnchanged) {
           trip = await Journal.trip(key.slice(5));
           if (!trip && row.parts.length) trip = (await downloadDocument(call, row.parts))?.trip;
         }
-        const record = { key, revision: row.revision, floor, local: local.hashes, trip };
+        const record = { key, epoch, revision: row.revision, floor, local: local.hashes, trip };
         if (row.parts.length) detected.push(record);
         else {
           // A deletion on another device must not silently republish the phone's surviving copy.
@@ -284,6 +293,9 @@ async function synchronize(resolution, retryRevision, allowUnchanged) {
     if (!enabled()) return;
     if (mediaSupported && enabled())
       await refreshPhotoLeases(call, subject, prefix, uploaded || changed ? null : mediaRevision);
+    for (const [key, choice] of choices) {
+      if (pendingChoices.get(key) === choice) pendingChoices.delete(key);
+    }
     conflicts = detected;
     deviceOnly = retained;
     if (conflicts.length) notify('conflict');
@@ -496,6 +508,7 @@ export function bindJournalSync(panel, waters, onStatus) {
           })
         ) {
           clearTimeout(timer);
+          pendingChoices.clear();
           localStorage.setItem(choiceKey, '0');
           conflicts = [];
           deviceOnly = [];

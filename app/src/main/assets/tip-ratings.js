@@ -1,6 +1,5 @@
 import { languageTag } from './i18n.js';
 import { by, esc, t, confirmAction, submitChange, trackEdits, toast } from './ui.js';
-import { rpc } from './profile-api.js';
 
 const criteria = [
   ['accuracy', t('tip_ratings.accuracy_of_information')],
@@ -27,7 +26,7 @@ function breakdown(scores, average = false) {
   );
 }
 
-/** Show the number of contributing purchases alongside the score, including on offer previews. */
+/** Show the number of ratings alongside the score, including on offer previews. */
 export function authorRating(summary, detailed = false) {
   if (!summary) return '';
   const title = t('tip_ratings.author_rating');
@@ -46,9 +45,9 @@ export function authorRating(summary, detailed = false) {
   );
 }
 
-/** Show review controls for the buyer's purchase when the server allows it. */
-export function purchaseRating(item, free = false) {
-  if ((!free && !item.purchased) || !('myRating' in item)) return '';
+/** Render a saved rating or offer controls for an eligible reader. */
+export function ratingForm(item, title, mayRate) {
+  if (!('myRating' in item)) return '';
   if (item.myRating)
     return (
       '<section id="my-rating" class="surface"><h2>' +
@@ -57,9 +56,10 @@ export function purchaseRating(item, free = false) {
       breakdown(item.myRating) +
       '</section>'
     );
+  if (!mayRate) return '';
   return (
     '<details class="surface fold" id="rating-editor"><summary>' +
-    t(free ? 'market.this_tips_rating' : 'tip_ratings.rate_purchased_tip') +
+    esc(title) +
     '</summary><form id="rating-form" class="fold-body"><p>' +
     t('tip_ratings.score_each_item_from_1_worst_to') +
     '</p>' +
@@ -90,8 +90,8 @@ export function purchaseRating(item, free = false) {
   );
 }
 
-/** Submit the displayed purchase rating and recover the form after failure. */
-export function bindPurchaseRating(view, nav, offerId, revision = null) {
+/** Submit the displayed rating and recover the form after failure. */
+export function bindRatingForm(view, nav, { once, conflict, submit }) {
   const form = by('rating-form');
   if (!form) return;
   trackEdits(form, view);
@@ -101,20 +101,14 @@ export function bindPurchaseRating(view, nav, offerId, revision = null) {
     const scores = criteria.map(([key]) => Number(values.get(key)));
     const confirmed = await confirmAction({
       title: t('tip_ratings.confirm_your_rating'),
-      message:
-        criteria.map(([, label], i) => label + ' ' + scores[i] + '/5').join(' · ') +
-        '. ' +
-        t(revision == null ? 'tip_ratings.you_can_rate_each_purchase_once' : 'tips.rate_once'),
+      message: criteria.map(([, label], i) => label + ' ' + scores[i] + '/5').join(' · ') + '. ' + once,
       accept: t('tip_ratings.confirm'),
     });
     if (!confirmed) return;
-    const args = { offer_id: offerId, accuracy: scores[0], technique: scores[1], preview_match: scores[2] };
+    const args = { accuracy: scores[0], technique: scores[1], preview_match: scores[2] };
     await submitChange(
       view,
-      () =>
-        revision == null
-          ? rpc('market_rate', args)
-          : rpc('tips', { op: 'rate', args: { ...args, expected_revision: revision } }),
+      () => submit(args),
       () => {
         view.dirty = false;
         nav.show();
@@ -123,11 +117,7 @@ export function bindPurchaseRating(view, nav, offerId, revision = null) {
         if (err.status === 429) {
           toast(t('limits.hourly'));
         } else if (err.status === 409) {
-          toast(
-            t(
-              revision == null ? 'tip_ratings.this_purchase_was_already_rated_loading_the' : 'common.refresh',
-            ),
-          );
+          toast(conflict);
           nav.show();
         } else {
           toast(

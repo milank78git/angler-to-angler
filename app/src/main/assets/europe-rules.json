@@ -86,7 +86,7 @@
     },
     "PL": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=POL",
-      "authority": "https://eli.gov.pl/api/acts/DU/2023/1373/text/I/D20231373.pdf"
+      "authority": "https://dziennikustaw.gov.pl/D2023000137301.pdf"
     },
     "PT": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=PRT",
@@ -180,7 +180,7 @@
     },
     "pl": {
       "title": "Dziennik Ustaw 2023 poz. 1373 · § 6",
-      "url": "https://eli.gov.pl/api/acts/DU/2023/1373/text/I/D20231373.pdf",
+      "url": "https://dziennikustaw.gov.pl/D2023000137301.pdf",
       "checked": "2026-11-24",
       "reviewBy": "2027-02-01"
     },

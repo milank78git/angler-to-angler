@@ -11,7 +11,7 @@ class AndroidBridge(unittest.TestCase):
     def test_journal_and_play_calls_have_compatible_native_signatures(self):
         """Check the receiver, method and argument count at each first-party JS bridge call site."""
         files = {'Device': ROOT / 'app/src/main/java/app/anglers/journal/FishingActivity.java',
-                 'PlayMarket': ROOT / 'app/src/play/java/app/anglers/journal/PlayStore.java'}
+                 'PlayMarket': ROOT / 'legacy/commerce/android/PlayStore.java'}
         exposed = {}
         for bridge, source in files.items():
             signatures = set()
@@ -26,7 +26,7 @@ class AndroidBridge(unittest.TestCase):
             self.assertTrue(signatures, bridge)
             exposed[bridge] = signatures
         seen = set()
-        for path in (ROOT / 'app/src/main/assets').glob('*.js'):
+        for path in [*(ROOT / 'app/src/main/assets').glob('*.js'), *(ROOT / 'legacy/commerce').glob('*.js')]:
             for node in descend(PARSERS['.js'].parse(path.read_bytes()).root_node):
                 if node.type != 'call_expression':
                     continue
@@ -35,6 +35,8 @@ class AndroidBridge(unittest.TestCase):
                 if len(parts) != 2 or parts[0] not in exposed:
                     continue
                 bridge, name = parts
+                if bridge == 'PlayMarket':
+                    self.assertTrue(path.is_relative_to(ROOT / 'legacy/commerce'), path)
                 seen.add(bridge)
                 args = [child for child in node.child_by_field_name('arguments').named_children if child.type != 'comment']
                 with self.subTest(path=path.name, line=node.start_point.row + 1, callee=callee):

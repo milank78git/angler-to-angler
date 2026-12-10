@@ -9,8 +9,9 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_activity.clear_species()` | [20261124122648](../supabase/migrations/20261124122648_volunteered_species_counts.sql#L3) |  |
 | `angler_activity.mine(bigint)` | [20261123171108](../supabase/migrations/20261123171108_water_activity.sql#L69) |  |
 | `angler_activity.parking_feedback(uuid, boolean, integer, text, bigint)` | [20261125045854](../supabase/migrations/20261125045854_community_parking.sql#L83) |  |
-| `angler_activity.parking_list(text)` | [20261125153400](../supabase/migrations/20261125153400_parking_edit_ownership.sql#L6) |  |
+| `angler_activity.parking_list(text)` | [20261210111200](../supabase/migrations/20261210111200_community_pages_and_evidence.sql#L83) |  |
 | `angler_activity.parking_note_items(uuid, bigint)` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L133) |  |
+| `angler_activity.parking_page(text, uuid)` | [20261210111200](../supabase/migrations/20261210111200_community_pages_and_evidence.sql#L62) |  |
 | `angler_activity.parking_save(text, uuid, integer, numeric, numeric, text)` | [20261125153400](../supabase/migrations/20261125153400_parking_edit_ownership.sql#L20) |  |
 | `angler_activity.parking_waters()` | [20261129071000](../supabase/migrations/20261129071000_eu_water_directory.sql#L56) |  |
 | `angler_activity.rating(text, integer, boolean)` | [20261124122638](../supabase/migrations/20261124122638_water_reviews_and_visit_statistics.sql#L11) |  |
@@ -63,7 +64,7 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_groups_private.leave_group(uuid)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L238) |  |
 | `angler_groups_private.licence_details(jsonb)` | [20261126150300](../supabase/migrations/20261126150300_remove_stored_age.sql#L2) |  |
 | `angler_groups_private.list_groups()` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L198) |  |
-| `angler_groups_private.list_tips(uuid, bigint)` | [20261127032314](../supabase/migrations/20261127032314_journal_community_controls.sql#L18) |  |
+| `angler_groups_private.list_tips(uuid, bigint)` | [20261210111200](../supabase/migrations/20261210111200_community_pages_and_evidence.sql#L38) |  |
 | `angler_groups_private.my_details(jsonb)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L409) |  |
 | `angler_groups_private.post_tip(uuid, uuid, text)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L264) |  |
 | `angler_groups_private.remove_evidence(uuid)` | [20261123112814](../supabase/migrations/20261123112814_angler_profile_cards.sql#L125) |  |
@@ -73,10 +74,10 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `angler_groups_private.review_next()` | [20261123112814](../supabase/migrations/20261123112814_angler_profile_cards.sql#L98) |  |
 | `angler_groups_private.save_card(integer, text, text, text, integer, text, boolean)` | [20261123112814](../supabase/migrations/20261123112814_angler_profile_cards.sql#L181) |  |
 | `angler_groups_private.subject()` | [20261126150200](../supabase/migrations/20261126150200_birth_date_corrections.sql#L16) |  |
-| `angler_groups_private.submit_evidence(uuid, text, text, date, text, bigint, bigint, integer, integer, integer, text)` | [20261123112814](../supabase/migrations/20261123112814_angler_profile_cards.sql#L39) |  |
+| `angler_groups_private.submit_evidence(uuid, text, text, date, text, bigint, bigint, integer, integer, integer, text)` | [20261210111200](../supabase/migrations/20261210111200_community_pages_and_evidence.sql#L2) |  |
 | `angler_market.activate()` | [20261123232227](../supabase/migrations/20261123232227_test_tip_market.sql#L87) |  |
 | `angler_market.archive_seller_tips()` | [20261125154111](../supabase/migrations/20261125154111_purchased_tip_retention.sql#L24) |  |
-| `angler_market.author_rating(uuid)` | [20261125165309](../supabase/migrations/20261125165309_market_purchase_funding.sql#L52) |  |
+| `angler_market.author_rating(uuid)` | [20261210111200](../supabase/migrations/20261210111200_community_pages_and_evidence.sql#L99) |  |
 | `angler_market.author_rating(uuid, boolean)` | [20261125165309](../supabase/migrations/20261125165309_market_purchase_funding.sql#L38) |  |
 | `angler_market.buy(uuid, integer, integer)` | [20261125075304](../supabase/migrations/20261125075304_play_market_settlement.sql#L103) |  |
 | `angler_market.buy_pilot(uuid, integer, integer)` | [20261123232227](../supabase/migrations/20261123232227_test_tip_market.sql#L136) | [20261125075304](../supabase/migrations/20261125075304_play_market_settlement.sql#L101) |
@@ -210,7 +211,8 @@ Active signatures in Liquibase deployment order. Each link opens the effective d
 | `public.angler_my_details(jsonb)` | [20261126080000](../supabase/migrations/20261126080000_age_and_guardians.sql#L417) |  |
 | `public.angler_open_catch_card(uuid)` | [20261123180057](../supabase/migrations/20261123180057_public_catch_cards.sql#L126) |  |
 | `public.angler_parking_feedback(uuid, bigint)` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L141) |  |
-| `public.angler_parking_list(text)` | [20261125045854](../supabase/migrations/20261125045854_community_parking.sql#L115) |  |
+| `public.angler_parking_list(text)` | [20261210111200](../supabase/migrations/20261210111200_community_pages_and_evidence.sql#L86) |  |
+| `public.angler_parking_list(text, uuid)` | [20261210111200](../supabase/migrations/20261210111200_community_pages_and_evidence.sql#L89) |  |
 | `public.angler_parking_remove(text, uuid, integer)` | [20261127121000](../supabase/migrations/20261127121000_review_journal_and_community.sql#L231) |  |
 | `public.angler_parking_review(uuid, integer, text)` | [20261126060000](../supabase/migrations/20261126060000_community_protection.sql#L146) |  |
 | `public.angler_parking_save(text, uuid, integer, numeric, numeric, text)` | [20261125045854](../supabase/migrations/20261125045854_community_parking.sql#L117) |  |

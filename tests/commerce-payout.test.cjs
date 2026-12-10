@@ -33,7 +33,7 @@ test('localized credit checkout and verified payout lifecycle use separate units
   t.after(() => window.close());
   const { loadDictionary, label } = await import('../app/src/main/assets/i18n.js');
   await loadDictionary();
-  const { walletPanel, settlementMoney, estimate } = await import('../app/src/main/assets/commerce.js');
+  const { walletPanel, settlementMoney, estimate } = await import('../legacy/commerce/commerce.js');
   const dictionary = JSON.parse(readFileSync(resolve(assets, 'strings-en.json'), 'utf8'));
   const panel = document.createElement('section');
   panel.id = 'commerce-wallet';
