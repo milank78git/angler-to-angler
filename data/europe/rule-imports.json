@@ -87,7 +87,12 @@
       "format": "lithuanian-register",
       "document": "TAR.FEC90E6937D4",
       "fallback": "https://atviri-teises-aktai.lt/ta/113301MISAK000D1-14/",
-      "editionIndex": "https://www.infolex.lt/ta/163124"
+      "editionIndex": "https://www.infolex.lt/ta/163124",
+      "provisionPatterns": [
+        "(111\\. Pagautas .*?) Papildyta punktu:",
+        "taisyklių 2 priedas [^_]*?(Eil\\. Nr\\. .*?) _{3,}",
+        "taisyklių 7 priedas [^_]*?(Šiame priede .*?) _{3,}"
+      ]
     }
   }
 }

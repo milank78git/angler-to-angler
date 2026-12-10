@@ -58,14 +58,6 @@ def section(text, pattern):
     return matches[0].strip()
 
 
-def lithuanian_provisions(text):
-    text = " ".join(text.split())
-    sizes = section(text, r"(111\. Pagautas .*?) Papildyta punktu:")
-    rivers = section(text, r"taisyklių 2 priedas [^_]*?(Eil\. Nr\. .*?) _{3,}")
-    special = section(text, r"taisyklių 7 priedas [^_]*?(Šiame priede .*?) _{3,}")
-    return [sizes, rivers, special]
-
-
 def lithuanian_mirror(scope, visible_text):
     # This open-data edition republishes the Seimas text. Both routes must yield
     # identical provisions, river/lake lists and the same effective date.
@@ -87,10 +79,11 @@ def lithuanian_mirror(scope, visible_text):
     return "\n".join([start, *parts])
 
 
-def lithuanian_text(document):
+def lithuanian_text(scope):
     # Select locally from the register's edition dates. The public API can fail
     # on compound nullable date predicates even when this document is available.
     base = "https://get.data.gov.lt/datasets/gov/lrsk/teises_aktai/Suvestine/"
+    document = scope["document"]
     query = f'dokumento_id="{document}"&select(_id,dokumento_id,galioja_nuo,galioja_iki)&limit(1000)'
     raw, _, _ = download(base + ":format/json?" + quote(query, safe="&=(),"))
     rows = json.loads(raw)["_data"]
@@ -104,7 +97,9 @@ def lithuanian_text(document):
     edition = json.loads(raw)
     if any(edition[k] != selected[k] for k in selected) or not edition["tekstas_lt"].strip():
         raise SourceChanged("Lithuanian edition changed during download")
-    return "\n".join([edition["galioja_nuo"][:10], *lithuanian_provisions(edition["tekstas_lt"])])
+    text = " ".join(edition["tekstas_lt"].split())
+    provisions = [section(text, pattern) for pattern in scope["provisionPatterns"]]
+    return "\n".join([edition["galioja_nuo"][:10], *provisions])
 
 
 def cellar_text(scope):
@@ -163,7 +158,7 @@ def reviewed_fingerprint(url, scope, visible_text):
     kind = scope.get("format")
     if kind == "lithuanian-register":
         try:
-            text = lithuanian_text(scope["document"])
+            text = lithuanian_text(scope)
         except (OSError, HTTPException):
             text = lithuanian_mirror(scope, visible_text)
     elif kind == "cellar":
