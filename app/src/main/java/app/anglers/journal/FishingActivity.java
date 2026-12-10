@@ -795,9 +795,8 @@ public final class FishingActivity extends LocalizedActivity {
     discardDeliveredPhoto();
     if (cameraUri != null) revokeUriPermission(cameraUri,
         Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-    CameraPhotoProvider.discard(this, cameraUri);
     if (position != null) position.stop();
-    if (picker != null) picker.onReceiveValue(null);
+    if (picker != null || cameraUri != null) finishCamera(null);
     if (web != null) {
       web.removeJavascriptInterface("Device");
       web.destroy();

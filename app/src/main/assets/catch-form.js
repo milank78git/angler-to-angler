@@ -34,10 +34,21 @@ function bindPhotoPreview(existing) {
     capture,
     locating = false;
   const state = by('capture-state');
+  /** Restore the selected photo's status after a cancelled or completed camera request. */
+  function renderStatus() {
+    if (locating) state.textContent = t('atlas.locating');
+    else if (!file) state.textContent = '';
+    else
+      state.textContent = t(
+        capture
+          ? 'catch_form.this_photo_has_a_location_fix_after'
+          : 'catch_form.this_photo_will_be_saved_in_your',
+      );
+  }
   /** Keep a pending camera capture visible until Android delivers its file. */
   function cameraState(event) {
     locating = event.type === 'camera-locating';
-    state.textContent = locating ? t('atlas.locating') : '';
+    renderStatus();
   }
   window.addEventListener('camera-locating', cameraState);
   window.addEventListener('camera-ready', cameraState);
@@ -59,9 +70,7 @@ function bindPhotoPreview(existing) {
     if (!camera) window.Device?.releaseCameraPhoto?.();
     capture = camera ? JSON.parse(window.Device?.cameraFix?.() || 'null') : null;
     by(camera ? 'photo' : 'camera-photo').value = '';
-    by('capture-state').textContent = capture
-      ? t('catch_form.this_photo_has_a_location_fix_after')
-      : t('catch_form.this_photo_will_be_saved_in_your');
+    renderStatus();
     if (preview) URL.revokeObjectURL(preview);
     preview = file ? URL.createObjectURL(file) : null;
     const img = by('photo-preview');
