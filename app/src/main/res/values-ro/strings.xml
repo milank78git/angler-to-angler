@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Perioade de prohibiție</string>
+  <string name="location_error">Poziția nu este disponibilă. Poți introduce coordonatele manual.</string>
+  <string name="open_error">Nu este disponibilă nicio aplicație compatibilă.</string>
+  <string name="notify_error">Notificările sunt dezactivate.</string>
+  <string name="pack_expired">Regulile locale salvate au expirat. Verifică condițiile în vigoare.</string>
+  <string name="season_begins">Perioada de prohibiție începe astăzi.</string>
+  <string name="season_ends">Perioada de prohibiție indicată s-a încheiat. Verifică celelalte restricții locale.</string>
+  <string name="app_version">Versiune %1$s (%2$d)</string>
+  <string name="pilot_version">Versiune preliminară %1$s (%2$d)</string>
+  <string name="version_unavailable">Versiune indisponibilă</string>
+  <string name="response_too_large">Răspunsul este prea mare pentru a fi afișat.</string>
+  <string name="app_name_preview">Angler to Angler · Versiune preliminară</string>
+</resources>

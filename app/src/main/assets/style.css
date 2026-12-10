@@ -12,7 +12,6 @@
   --focus: #99601b;
   --gold: #efbd70;
   --deep: #0d3432;
-  --hero-ink: #fffef2;
   --gutter: clamp(16px, 4vw, 36px);
   font:
     100%/1.48 Roboto,
@@ -301,57 +300,6 @@ main {
   margin: auto;
   padding: clamp(14px, 3vw, 28px) var(--gutter) 16px;
 }
-.hero {
-  position: relative;
-  isolation: isolate;
-  color: var(--hero-ink);
-  background: #193f37;
-  border-radius: 24px;
-  overflow: hidden;
-}
-.hero {
-  min-height: clamp(164px, 37vw, 312px);
-  display: flex;
-  align-items: flex-end;
-}
-.hero:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(82deg, rgba(4, 25, 21, 0.84) 0%, rgba(8, 35, 29, 0.44) 50%, rgba(8, 30, 25, 0.13) 100%),
-    linear-gradient(0deg, rgba(3, 24, 20, 0.63), transparent 70%);
-}
-.hero-img {
-  position: absolute;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-  object-fit: cover;
-  object-position: 50% 58%;
-}
-.hero-copy {
-  padding: clamp(20px, 4.8vw, 45px);
-  max-width: 91%;
-}
-.hero h1 {
-  font-size: clamp(2.5rem, 8.5vw, 4.4rem);
-  line-height: 1.03;
-}
-.hero-meta {
-  font-size: 0.8rem;
-  font-weight: 650;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.45rem;
-}
-.hero-meta .icon {
-  width: 17px;
-  height: 17px;
-}
 .catalog-tools {
   margin: 16px 0 10px;
 }
@@ -412,7 +360,6 @@ main {
 .sub,
 .meta,
 .muted,
-.quiet,
 small {
   color: var(--muted);
 }
@@ -1185,9 +1132,6 @@ textarea {
   .water-open {
     gap: 7px;
   }
-  .hero-copy {
-    padding: 18px;
-  }
   .favorite {
     width: 48px;
   }
@@ -1245,9 +1189,6 @@ textarea {
   .editing main {
     max-width: 810px;
   }
-  .hero {
-    min-height: 220px;
-  }
   .catalog-tools {
     margin: 19px 0 14px;
   }
@@ -1256,9 +1197,6 @@ textarea {
   }
 }
 @media (min-width: 900px) {
-  .hero {
-    min-height: 265px;
-  }
   .water-open {
     padding: 8px;
   }
@@ -1274,7 +1212,6 @@ textarea {
       background-color 0.15s,
       color 0.15s;
   }
-  .hero-copy,
   .page-intro {
     animation: appear 0.18s ease-out;
   }

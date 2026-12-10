@@ -1196,5 +1196,7 @@
  "tips.rate_once": "Tista' tivvaluta l-parir ta' sajjied ieħor darba biss.",
  "settings.machine_translation": "traduzzjoni awtomatika",
  "settings.machine_translation_notice": "Din il-lingwa tuża traduzzjoni awtomatika li għadu ma rrevediha ebda kelliem nattiv. Xi testi jistgħu ma jkunux preċiżi. It-testi legali u l-kunsens jintwerew bl-Ingliż.",
- "account.legal_text_in_english": "It-testi legali u l-kunsens jintwerew bl-Ingliż għax mhumiex disponibbli f'traduzzjoni riveduta għal din il-lingwa."
+ "account.legal_text_in_english": "It-testi legali u l-kunsens jintwerew bl-Ingliż għax mhumiex disponibbli f'traduzzjoni riveduta għal din il-lingwa.",
+ "parking.more_points": "Uri aktar postijiet għall-parkeġġ",
+ "verification.water_name_limit": "Isem il-post tas-sajd irid ikun fih bejn karattru wieħed u 400 karattru."
 }

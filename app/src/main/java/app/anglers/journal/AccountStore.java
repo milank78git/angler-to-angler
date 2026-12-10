@@ -11,7 +11,7 @@ final class AccountStore {
   static final String REVISION = "2026-11-30";
   private static final long WINDOW = TimeUnit.DAYS.toMillis(7);
   private static final Object REFRESH_LOCK = new Object();
-  private static IdentityService.Session session;
+  private static volatile IdentityService.Session session;
   private static long generation;
 
   /** Open the device-private account preferences backing the active identity. */
@@ -36,12 +36,12 @@ final class AccountStore {
   }
 
   /** Return the subject only when the live session matches the stored active owner. */
-  static synchronized String active(Context c) {
-    return session != null
-            && session.id.equals(prefs(c).getString("subject", ""))
-            && remainingMillis(c) > 0
-        ? session.id
-        : "";
+  static String active(Context c) {
+    IdentityService.Session current = session;
+    if (current == null || !current.id.equals(prefs(c).getString("subject", "")) || remainingMillis(c) <= 0)
+      return "";
+    IdentityService.Session latest = session;
+    return latest != null && current.id.equals(latest.id) ? current.id : "";
   }
 
   /** Apply the cached age band only to the verified active account. */
@@ -205,8 +205,11 @@ final class AccountStore {
     generation++;
     session = null;
     DeviceVault.clear(c);
-    prefs(c)
+    SharedPreferences account = prefs(c);
+    account
         .edit()
+        .remove("cloudJournal." + account.getString("subject", ""))
+        .remove("ageBand")
         .remove("subject")
         .remove("email")
         .remove("name")

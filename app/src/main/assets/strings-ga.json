@@ -1196,5 +1196,7 @@
  "tips.rate_once": "Is féidir leat leid slatiascaire eile a rátáil uair amháin.",
  "settings.machine_translation": "aistriúchán meaisín",
  "settings.machine_translation_notice": "Úsáideann an teanga seo aistriúchán meaisín nár athbhreithnigh cainteoir dúchais fós. D’fhéadfadh roinnt téacsanna a bheith míchruinn. Taispeántar téacsanna dlí agus toiliú i mBéarla.",
- "account.legal_text_in_english": "Taispeántar téacsanna dlí agus toiliú i mBéarla toisc nach bhfuil siad ar fáil in aistriúchán athbhreithnithe don teanga seo."
+ "account.legal_text_in_english": "Taispeántar téacsanna dlí agus toiliú i mBéarla toisc nach bhfuil siad ar fáil in aistriúchán athbhreithnithe don teanga seo.",
+ "parking.more_points": "Taispeáin tuilleadh áiteanna páirceála",
+ "verification.water_name_limit": "Caithfidh idir 1 agus 400 carachtar a bheith in ainm an ionaid iascaireachta."
 }

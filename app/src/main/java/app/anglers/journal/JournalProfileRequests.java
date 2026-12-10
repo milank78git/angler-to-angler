@@ -2,12 +2,20 @@ package app.anglers.journal;
 
 import android.app.Activity;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Executes the journal's allowed RPCs and delivers replies only to the original active account. */
 final class JournalProfileRequests implements AutoCloseable {
-  private final ExecutorService io = Executors.newSingleThreadExecutor();
+  private final ExecutorService interactive = worker(), transfers = worker();
+
+  /** Bound queued request bodies and preserve submission order within each lane. */
+  private static ExecutorService worker() {
+    return new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(24));
+  }
   private final Activity activity;
   private final String subject;
   private final Consumer<String> evaluate;
@@ -21,6 +29,10 @@ final class JournalProfileRequests implements AutoCloseable {
 
   /** Validate the requested journal operation before dispatching it for the active subject. */
   void request(int id, String operation, String body) {
+    if (operation == null) {
+      reply(id, 400, "null");
+      return;
+    }
     switch (operation) {
       case "my_details":
       case "profile":
@@ -82,48 +94,55 @@ final class JournalProfileRequests implements AutoCloseable {
       case "evidence_remove":
         break;
       default:
-        activity.runOnUiThread(() -> {
-          if (!activity.isDestroyed() && !activity.isFinishing() && subject.equals(AccountStore.active(activity)))
-            evaluate.accept("window.profileReply?.(" + id + ",400,null)");
-        });
+        reply(id, 400, "null");
         return;
     }
-    io.execute(
-        () -> {
-          int status = 200;
-          boolean pendingReviewLimit = false;
-          org.json.JSONObject result = null;
-          try {
-            if (body.length() > 260000) throw new IdentityService.HttpFailure(413);
-            result =
-                AccountStore.rpc(
-                    activity,
-                    new IdentityService(activity),
-                    subject,
-                    operation,
-                    new org.json.JSONObject(body));
-            if ("my_details".equals(operation)) LicenseReminder.remember(activity, subject, result);
-          } catch (IdentityService.HttpFailure error) {
-            status = error.status;
-            pendingReviewLimit = "pending_review_limit".equals(error.code);
-          } catch (Exception error) {
-            status = 503;
-          }
-          final int code = status;
-          final String payload = pendingReviewLimit ? "\"pending_review_limit\""
-              : result == null ? "null" : result.toString();
-          activity.runOnUiThread(
-              () -> {
-                if (!activity.isFinishing()
-                    && !activity.isDestroyed()
-                    && subject.equals(AccountStore.active(activity)))
-                  evaluate.accept("window.profileReply?.(" + id + "," + code + "," + payload + ")");
-              });
-        });
+    if (body == null || body.length() > 260000) {
+      reply(id, body == null ? 400 : 413, "null");
+      return;
+    }
+    ExecutorService queue = operation.equals("journal_sync") || operation.startsWith("evidence_")
+        ? transfers : interactive;
+    try {
+      queue.execute(() -> dispatch(id, operation, body));
+    } catch (RejectedExecutionException full) {
+      reply(id, 503, "null");
+    }
   }
 
-  /** Retire the worker handling authenticated WebView requests. */
+  /** Distinguish invalid WebView input from a failed upstream response. */
+  private void dispatch(int id, String operation, String body) {
+    org.json.JSONObject args;
+    try {
+      args = new org.json.JSONObject(body);
+    } catch (org.json.JSONException invalid) {
+      reply(id, 400, "null");
+      return;
+    }
+    try {
+      org.json.JSONObject result = AccountStore.rpc(activity, new IdentityService(activity), subject, operation, args);
+      if ("my_details".equals(operation)) LicenseReminder.remember(activity, subject, result);
+      reply(id, 200, result == null ? "null" : result.toString());
+    } catch (IdentityService.HttpFailure error) {
+      String reason = "pending_review_limit".equals(error.code) ? org.json.JSONObject.quote(error.code) : "null";
+      reply(id, error.status, reason);
+    } catch (Exception unavailable) {
+      reply(id, 503, "null");
+    }
+  }
+
+  /** Complete every request in the live WebView without exposing a previous owner's response. */
+  private void reply(int id, int status, String payload) {
+    activity.runOnUiThread(() -> {
+      if (activity.isFinishing() || activity.isDestroyed()) return;
+      String outcome = subject.equals(AccountStore.active(activity)) ? status + "," + payload : "401,null";
+      evaluate.accept("window.profileReply?.(" + id + "," + outcome + ")");
+    });
+  }
+
+  /** Retire both workers when their WebView closes. */
   @Override public void close() {
-    io.shutdownNow();
+    interactive.shutdownNow();
+    transfers.shutdownNow();
   }
 }

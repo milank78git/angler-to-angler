@@ -37,7 +37,7 @@ import {
   toast,
 } from './ui.js';
 import { authorRating, purchaseRating, bindPurchaseRating } from './tip-ratings.js';
-import { rpc } from './profile-api.js';
+import { failure, rpc } from './profile-api.js';
 import { newJournalId } from './journal.js';
 import { today } from './domain.js';
 
@@ -81,13 +81,13 @@ function errorText(status) {
 }
 
 /** Offer a retry only on the market screen that initiated this request. */
-function loadError(view, nav, err) {
+function loadError(view, nav, err, free = false) {
   if (!view.active()) return;
   replaceMarkup(
     screen,
-    heading(market()) +
+    heading(free ? t('tips.title') : market()) +
       '<p role="alert">' +
-      errorText(err.status) +
+      esc(free ? failure(err) : errorText(err.status)) +
       '</p>' +
       button('market-reload', t('common.refresh'), 'secondary'),
   );
@@ -442,10 +442,10 @@ export async function marketEditor({ view, nav, waterDirectory }, free = false) 
         ? await rpc('tips', { op: 'detail', args: { offer_id: route.id } })
         : await rpc('market_detail', { offer_id: route.id });
   } catch (err) {
-    return loadError(view, nav, err);
+    return loadError(view, nav, err, free);
   }
   if (!view.active()) return;
-  if (route.id && (!old.mine || old.withdrawn)) return loadError(view, nav, { status: 404 });
+  if (route.id && (!old.mine || old.withdrawn)) return loadError(view, nav, { status: 404 }, free);
   route.requestId ??= newJournalId();
   const commercialTerms = !free && (old ? old.commercial === true : playEdition());
   const initialWater = old?.water ?? route.water;
@@ -508,7 +508,7 @@ export async function marketEditor({ view, nav, waterDirectory }, free = false) 
           '</textarea>',
       ) +
       '</fieldset><button id="market-preview" class="primary">' +
-      t('market.review_offer') +
+      t(free ? 'market.public_preview' : 'market.review_offer') +
       '</button></form>',
   );
   bindBack(nav);
@@ -612,16 +612,20 @@ export async function marketEditor({ view, nav, waterDirectory }, free = false) 
             : rpc('market_publish', args),
       () => {
         view.dirty = false;
-        toast(t('market.offer_saved'));
+        toast(t(free ? 'water_activity.contribution_saved' : 'market.offer_saved'));
         nav.back();
       },
       (err) => {
-        toast(errorText(err.status));
+        toast(free ? failure(err) : errorText(err.status));
         if (err.status === 409 && !by('market-refresh-editor')) {
           insertMarkup(
             form,
             'afterend',
-            button('market-refresh-editor', t('market.load_current_offer'), 'secondary'),
+            button(
+              'market-refresh-editor',
+              t(free ? 'common.refresh' : 'market.load_current_offer'),
+              'secondary',
+            ),
           );
           bind('market-refresh-editor', () => nav.leave(() => nav.show()));
         }

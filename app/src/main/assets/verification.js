@@ -100,7 +100,7 @@ export function addVerificationAction(article, record, trip, view, nav) {
       if (view.active()) nav.open('evidence', { onlyId: record.id });
     } catch (error) {
       if (view.active()) {
-        toast(failure(error));
+        toast(error.status === 422 ? t('verification.water_name_limit') : failure(error));
         if (error.status === 401) nav.open('anglerProfile');
       }
     } finally {

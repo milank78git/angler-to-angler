@@ -30,7 +30,7 @@ test('a legacy trip and a pruned history do not stop other records; restoration 
     { key: 'trip/legacy', revision: 2, parts: ['old'], format: 1 },
     { key: 'trip/restore', revision: 1, parts: [hash(payload)], format: 2 },
   ];
-  let photoReply;
+  let photoReply, holdList = false, releaseList;
   const writes = [], operations = [];
   window.Device = {
     subjectId: () => 'owner',
@@ -40,7 +40,11 @@ test('a legacy trip and a pruned history do not stop other records; restoration 
       const reply = value => queueMicrotask(() => window.profileReply(id, 200, value));
       switch (op) {
         case 'settings': return reply({enabled:true});
-        case 'list': return reply({ rows: args.after ? [] : page, floor: 17, photoFormat: 2, photoRevision: '1' });
+        case 'list': {
+          const result = { rows: args.after ? [] : page, floor: 17, photoFormat: 2, photoRevision: '1' };
+          if (holdList) { holdList = false; releaseList = () => reply(result); return; }
+          return reply(result);
+        }
         case 'photo_list': return reply({photos: [], revision: '1'});
         case 'get': return reply({data:payload.toString('base64')});
         case 'photo_get': photoReply = () => reply({data:jpeg.toString('base64'),size:jpeg.length}); return;
@@ -92,7 +96,13 @@ test('a legacy trip and a pruned history do not stop other records; restoration 
   assert.equal(writes.some(w => w.key === 'trip/deleted'), false);
   assert.equal((await Journal.syncHistory(['owner', '', 'trip/deleted'])).held, true);
   assert.equal((await Journal.trip('deleted')).notes, 'keep until explicitly resolved');
-  panel.querySelector('[data-action="sync.upload_copy"]').click();
+  // A choice made against the displayed revision can finish while a poll owns the sync lock.
+  const chooseCopy = panel.querySelector('[data-action="sync.upload_copy"]').onclick;
+  holdList = true;
+  panel.querySelector('[data-action="sync.retry"]').click();
+  await until(() => !!releaseList);
+  chooseCopy();
+  releaseList();
   await until(() => panel.dataset.state === 'done');
   assert.equal(writes.filter(w => w.key === 'trip/deleted').length, 1);
   assert.equal((await Journal.syncHistory(['owner', '', 'trip/deleted'])).held, false);

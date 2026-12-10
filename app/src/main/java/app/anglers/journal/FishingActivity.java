@@ -116,7 +116,10 @@ public final class FishingActivity extends LocalizedActivity {
           @Override
           public boolean onShowFileChooser(
               WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-            if (picker != null) picker.onReceiveValue(null);
+            if (picker != null) {
+              callback.onReceiveValue(null);
+              return true;
+            }
             picker = callback;
             captureInfo = "";
             if (params.isCaptureEnabled()) {
@@ -230,7 +233,13 @@ public final class FishingActivity extends LocalizedActivity {
     /** Release the temporary file associated with a delivered camera capture. */
     @JavascriptInterface
     public void releaseCameraPhoto() {
-      runOnUiThread(FishingActivity.this::discardDeliveredPhoto);
+      runOnUiThread(() -> {
+        discardDeliveredPhoto();
+        if (cameraUri != null && cameraReturned != 0) {
+          position.cancel(CAMERA_FIX);
+          finishCamera(null);
+        }
+      });
     }
 
     /** Return the position metadata associated with the recent camera capture. */
@@ -272,8 +281,9 @@ public final class FishingActivity extends LocalizedActivity {
 
     /** Dispatch an authenticated journal operation and correlate the response with its WebView request ID. */
     @JavascriptInterface
-    public void profileRequest(int id, String operation, String body) {
+    public boolean profileRequest(int id, String operation, String body) {
       profileRequests.request(id, operation, body);
+      return true;
     }
 
     /** Expose the current native appearance mode to the journal theme selector. */
@@ -347,19 +357,19 @@ public final class FishingActivity extends LocalizedActivity {
     /** Start the native position request used by the atlas. */
     @JavascriptInterface
     public void atlasLocation(int id) {
-      runOnUiThread(() -> position.request(id, PositionRequest.Mode.ATLAS));
+      runOnUiThread(() -> requestJournalPosition(id, PositionRequest.Mode.ATLAS));
     }
 
     /** Acquire a device fix for the journal's request identifier. */
     @JavascriptInterface
     public void location(int id) {
-      runOnUiThread(() -> position.request(id));
+      runOnUiThread(() -> requestJournalPosition(id, PositionRequest.Mode.STANDARD));
     }
 
     /** Cancel the native lookup associated with the WebView request ID. */
     @JavascriptInterface
     public void cancelLocation(int id) {
-      runOnUiThread(() -> position.cancel(id));
+      if (id != CAMERA_FIX) runOnUiThread(() -> position.cancel(id));
     }
 
     /** Open directions to the selected published parking position. */
@@ -494,6 +504,13 @@ public final class FishingActivity extends LocalizedActivity {
     }
   }
 
+  /** Keep an in-progress camera fix until its file callback receives the captured photograph. */
+  private void requestJournalPosition(int id, PositionRequest.Mode mode) {
+    if (id <= 0 || id == CAMERA_FIX) return;
+    if (cameraUri != null) signal("window.positionResult?.(" + id + ",null)");
+    else position.request(id, mode);
+  }
+
   /** Dispose of the temporary camera file after its WebView consumer releases it. */
   private void discardDeliveredPhoto() {
     CameraPhotoProvider.discard(this, deliveredCameraUri);
@@ -507,9 +524,12 @@ public final class FishingActivity extends LocalizedActivity {
       discardDeliveredPhoto();
       deliveredCameraUri = result;
     }
-    if (picker != null) picker.onReceiveValue(result == null ? null : new Uri[] {result});
+    ValueCallback<Uri[]> callback = picker;
     picker = null;
     cameraUri = null;
+    cameraReturned = 0;
+    signal("window.dispatchEvent(new Event('camera-ready'))");
+    if (callback != null) callback.onReceiveValue(result == null ? null : new Uri[] {result});
   }
 
   /** Enable the requested season watch through the native alarm owner. */
@@ -631,6 +651,7 @@ public final class FishingActivity extends LocalizedActivity {
             Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
       if (result == RESULT_OK && cameraUri != null && picker != null) {
         cameraReturned = System.currentTimeMillis();
+        signal("window.dispatchEvent(new Event('camera-locating'))");
         position.request(CAMERA_FIX, PositionRequest.Mode.PRECISE);
       } else finishCamera(null);
     }
@@ -772,6 +793,8 @@ public final class FishingActivity extends LocalizedActivity {
     if (playStore!=null) playStore.close();
     if (profileRequests != null) profileRequests.close();
     discardDeliveredPhoto();
+    if (cameraUri != null) revokeUriPermission(cameraUri,
+        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
     CameraPhotoProvider.discard(this, cameraUri);
     if (position != null) position.stop();
     if (picker != null) picker.onReceiveValue(null);

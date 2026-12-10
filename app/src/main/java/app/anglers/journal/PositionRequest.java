@@ -25,7 +25,7 @@ final class PositionRequest {
   private final LocationManager manager;
   private int active;
   enum Mode { STANDARD, ATLAS, PRECISE }
-  private boolean permissionPending;
+  private boolean permissionPending, requestedCoarseOnly;
   private Mode mode = Mode.STANDARD;
   private LocationListener listener;
   /** Finish the pending Android location request without a fix when its deadline expires. */
@@ -46,17 +46,21 @@ final class PositionRequest {
   /** Atlas lookups request coarse access only and can reuse a recent local fix. */
   void request(int id, Mode mode) {
     if (id <= 0) return;
-    stop();
+    if (active != 0) finish(active, null);
     active = id;
     this.mode = mode;
+    if (permissionPending) return;
     if (hasPermission()) start(id);
-    else if (!permissionPending) {
-      permissionPending = true;
-      activity.requestPermissions(
-          mode == Mode.ATLAS ? new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}
-              : new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
-          PERMISSION);
-    }
+    else askPermission();
+  }
+
+  /** Remember which permissions the visible Android dialog can actually grant. */
+  private void askPermission() {
+    permissionPending = true;
+    requestedCoarseOnly = mode == Mode.ATLAS;
+    activity.requestPermissions(requestedCoarseOnly ? new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}
+        : new String[] {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION},
+        PERMISSION);
   }
 
   /** Resume the still-active position request after the Android permission decision. */
@@ -64,6 +68,9 @@ final class PositionRequest {
     permissionPending = false;
     if (active == 0) return;
     if (hasPermission()) start(active);
+    else if (requestedCoarseOnly && mode == Mode.PRECISE
+        && activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
+      askPermission();
     else finish(active, null);
   }
 
@@ -97,7 +104,7 @@ final class PositionRequest {
           /** Ignore cached fixes older than the position request's start time. */
           @Override
           public void onLocationChanged(Location fix) {
-            if (fix.getElapsedRealtimeNanos() < started) return;
+            if (this != listener || fix.getElapsedRealtimeNanos() < started) return;
             if (mode == Mode.PRECISE && !acceptableEvidenceFix(fix)) return;
             finish(id, fix);
           }

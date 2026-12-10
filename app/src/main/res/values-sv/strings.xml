@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Fredningstider</string>
+  <string name="location_error">Din position är inte tillgänglig. Du kan ange koordinaterna manuellt.</string>
+  <string name="open_error">Det finns ingen kompatibel app.</string>
+  <string name="notify_error">Aviseringar är avstängda.</string>
+  <string name="pack_expired">De sparade lokala reglerna har gått ut. Kontrollera de aktuella villkoren.</string>
+  <string name="season_begins">Fredningstiden börjar i dag.</string>
+  <string name="season_ends">Den angivna fredningstiden är slut. Kontrollera övriga lokala begränsningar.</string>
+  <string name="app_version">Version %1$s (%2$d)</string>
+  <string name="pilot_version">Förhandsversion %1$s (%2$d)</string>
+  <string name="version_unavailable">Versionsuppgift saknas</string>
+  <string name="response_too_large">Svaret är för stort för att visas.</string>
+  <string name="app_name_preview">Angler to Angler · Förhandsversion</string>
+</resources>

@@ -1209,5 +1209,7 @@
   "tips.rate_once": "Tip jiného rybáře můžeš ohodnotit jednou.",
   "settings.machine_translation": "strojový překlad",
   "settings.machine_translation_notice": "Tento jazyk používá strojový překlad, který zatím nezkontroloval rodilý mluvčí. Některé texty mohou být nepřesné. Právní texty a souhlas se zobrazují anglicky.",
-  "account.legal_text_in_english": "Právní texty a souhlas se zobrazují anglicky, protože pro tento jazyk nejsou k dispozici ve zkontrolovaném překladu."
+  "account.legal_text_in_english": "Právní texty a souhlas se zobrazují anglicky, protože pro tento jazyk nejsou k dispozici ve zkontrolovaném překladu.",
+  "parking.more_points": "Zobrazit další parkovací místa",
+  "verification.water_name_limit": "Název revíru musí mít 1 až 400 znaků."
 }

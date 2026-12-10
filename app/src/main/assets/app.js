@@ -193,7 +193,8 @@ async function start() {
       ['catalog.json', 'rivers.json', 'field-hints.json', 'europe-rules.json'].map(json),
     );
     Object.assign(catalog, { pack, rivers, hints });
-    let installed,
+    let bundledHours,
+      installed,
       request = 0;
     /** Publish a complete atlas edition only while its request is still the newest one. */
     async function readDirectory() {
@@ -221,8 +222,8 @@ async function start() {
           // A pre-hours download can still use an applicable calendar shipped in the APK.
           // An explicit empty calendar in a newer edition withdraws the bundled hours.
           if (!Object.hasOwn(release.cz, 'fishingHours')) {
-            const bundled = await json('czech-waters.json');
-            if (bundled.fishingHours?.asOf >= release.cz.asOf) release.cz.fishingHours = bundled.fishingHours;
+            bundledHours ??= await json('czech-fishing-hours.json');
+            if (bundledHours?.asOf >= release.cz.asOf) release.cz.fishingHours = bundledHours;
           }
           directory = createWaterDirectory(
             currentPack,

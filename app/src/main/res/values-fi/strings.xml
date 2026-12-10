@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Rauhoitusajat</string>
+  <string name="location_error">Sijainti ei ole saatavilla. Voit syöttää koordinaatit käsin.</string>
+  <string name="open_error">Yhteensopivaa sovellusta ei ole saatavilla.</string>
+  <string name="notify_error">Ilmoitukset on poistettu käytöstä.</string>
+  <string name="pack_expired">Tallennetut paikalliset säännöt ovat vanhentuneet. Tarkista voimassa olevat ehdot.</string>
+  <string name="season_begins">Rauhoitusaika alkaa tänään.</string>
+  <string name="season_ends">Ilmoitettu rauhoitusaika on päättynyt. Tarkista muut paikalliset rajoitukset.</string>
+  <string name="app_version">Versio %1$s (%2$d)</string>
+  <string name="pilot_version">Esiversio %1$s (%2$d)</string>
+  <string name="version_unavailable">Versiotietoa ei ole saatavilla</string>
+  <string name="response_too_large">Vastaus on liian suuri näytettäväksi.</string>
+  <string name="app_name_preview">Angler to Angler · Esiversio</string>
+</resources>

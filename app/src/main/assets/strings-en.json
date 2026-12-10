@@ -1209,5 +1209,7 @@
   "tips.rate_once": "You can rate another angler's tip once.",
   "settings.machine_translation": "machine translation",
   "settings.machine_translation_notice": "This language uses a machine translation that no native speaker has reviewed yet. Some texts may be inaccurate. Legal texts and consent are shown in English.",
-  "account.legal_text_in_english": "Legal texts and consent are shown in English because they are not available in a reviewed translation for this language."
+  "account.legal_text_in_english": "Legal texts and consent are shown in English because they are not available in a reviewed translation for this language.",
+  "parking.more_points": "Show more parking points",
+  "verification.water_name_limit": "The water name must contain 1 to 400 characters."
 }

@@ -149,5 +149,24 @@ class GuideContentTest(unittest.TestCase):
                 self.validate("fr-ca", {key: self.english[key].replace(" ", "  ")})
 
 
+class PackagedAndroidResourcesTest(unittest.TestCase):
+    def test_all_offered_languages_include_native_messages_and_format_arguments(self):
+        import xml.etree.ElementTree as ET
+        import re
+        res = Path(__file__).resolve().parents[1] / "app/src/main/res"
+        def strings(directory):
+            return {node.attrib["name"]: node.text for node in ET.parse(res / directory / "strings.xml").findall("string")}
+        reference = strings("values")
+        for locale in translations.EU_LANGUAGES - {"en"}:
+            translated = strings("values-" + locale)
+            for key, message in reference.items():
+                if key == "app_name":  # The brand can inherit its default spelling.
+                    continue
+                with self.subTest(locale=locale, key=key):
+                    self.assertTrue(translated.get(key))
+                    self.assertEqual(sorted(re.findall(r"%\d+\$[ds]", message)),
+                                     sorted(re.findall(r"%\d+\$[ds]", translated[key])))
+
+
 if __name__ == "__main__":
     unittest.main()

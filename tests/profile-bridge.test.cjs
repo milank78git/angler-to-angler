@@ -18,4 +18,10 @@ test('a missing bridge reply expires once and a late response cannot resolve the
   window.profileReply(expired, 200, { ignored: true });
   window.profileReply(pending, 200, { current: true });
   assert.deepEqual(await next, { current: true });
+
+  window.Device.profileRequest = id => { pending = id; return true; };
+  const accepted = rpc('journal_sync');
+  t.mock.timers.tick(120000);
+  window.profileReply(pending, 200, { saved: true });
+  assert.deepEqual(await accepted, { saved: true }, 'An accepted write uses the native outcome');
 });

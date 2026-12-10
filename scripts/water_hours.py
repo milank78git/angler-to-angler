@@ -1,6 +1,6 @@
 """Collect the day-specific conditions shown on official RIS cards for the offline atlas."""
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from http.client import HTTPException
 import json
 import re
@@ -124,7 +124,7 @@ def validate_hours(edition, water_ids):
     if not isinstance(edition, dict) or set(edition) != {"asOf", "byWater"}:
         raise ValueError("Invalid fishing hours edition")
     stamp = date.fromisoformat(edition["asOf"])
-    if stamp.isoformat() != edition["asOf"] or stamp > date.today():
+    if stamp.isoformat() != edition["asOf"] or stamp > datetime.now(timezone.utc).date():
         raise ValueError("Invalid fishing hours issue date")
     valid_days = {(stamp + timedelta(days=n)).isoformat() for n in range(COVERAGE_DAYS)}
     records = edition["byWater"]

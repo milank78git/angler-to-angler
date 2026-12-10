@@ -189,4 +189,7 @@
   <changeSet id="20261209041802" author="angler" dbms="postgresql">
     <sqlFile path="../supabase/migrations/20261209041802_journal_poll_and_catch_controls.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
   </changeSet>
+  <changeSet id="20261210111200" author="angler" dbms="postgresql">
+    <sqlFile path="../supabase/migrations/20261210111200_community_pages_and_evidence.sql" relativeToChangelogFile="true" splitStatements="false" stripComments="false"/>
+  </changeSet>
 </databaseChangeLog>

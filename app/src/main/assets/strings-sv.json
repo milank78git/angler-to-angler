@@ -1196,5 +1196,7 @@
  "tips.rate_once": "Du kan betygsätta en annan fiskares tips en gång.",
  "settings.machine_translation": "maskinöversättning",
  "settings.machine_translation_notice": "Det här språket använder en maskinöversättning som ingen med språket som modersmål har granskat ännu. Vissa texter kan vara felaktiga. Juridiska texter och samtycke visas på engelska.",
- "account.legal_text_in_english": "Juridiska texter och samtycke visas på engelska eftersom de inte finns i en granskad översättning för det här språket."
+ "account.legal_text_in_english": "Juridiska texter och samtycke visas på engelska eftersom de inte finns i en granskad översättning för det här språket.",
+ "parking.more_points": "Visa fler parkeringsplatser",
+ "verification.water_name_limit": "Fiskevattnets namn måste innehålla mellan 1 och 400 tecken."
 }

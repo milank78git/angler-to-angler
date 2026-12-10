@@ -1196,5 +1196,7 @@
  "tips.rate_once": "Poți evalua o singură dată sfatul altui pescar.",
  "settings.machine_translation": "traducere automată",
  "settings.machine_translation_notice": "Această limbă folosește o traducere automată pe care încă nu a verificat-o niciun vorbitor nativ. Unele texte pot fi inexacte. Textele juridice și consimțământul sunt afișate în engleză.",
- "account.legal_text_in_english": "Textele juridice și consimțământul sunt afișate în engleză, deoarece nu sunt disponibile într-o traducere verificată pentru această limbă."
+ "account.legal_text_in_english": "Textele juridice și consimțământul sunt afișate în engleză, deoarece nu sunt disponibile într-o traducere verificată pentru această limbă.",
+ "parking.more_points": "Arată mai multe locuri de parcare",
+ "verification.water_name_limit": "Denumirea apei de pescuit trebuie să conțină între 1 și 400 de caractere."
 }

@@ -19,6 +19,15 @@ export async function run({ check, words, json, locale }) {
   const field = (id) => document.getElementById(id);
   const submit = () => field('form').onsubmit(new Event('submit', { cancelable: true }));
   assert.equal(document.querySelector('#screen h1').textContent, words('catch_form.new_catch'));
+  // A returned camera image remains the current choice until Android finishes its evidence fix.
+  window.dispatchEvent(new Event('camera-locating'));
+  assert.equal(field('capture-state').textContent, words('atlas.locating'));
+  for (const id of ['camera-photo', 'photo'])
+    assert.equal(field(id).dispatchEvent(new Event('click', { cancelable: true })), false);
+  await submit();
+  assert.equal(written.length, 0);
+  window.dispatchEvent(new Event('camera-ready'));
+  assert.equal(field('camera-photo').dispatchEvent(new Event('click', { cancelable: true })), true);
   const lengths = [
     ['', null],
     ['0,05', 1],

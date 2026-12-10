@@ -1196,5 +1196,7 @@
  "tips.rate_once": "Puoi valutare una sola volta il consiglio di un altro pescatore.",
  "settings.machine_translation": "traduzione automatica",
  "settings.machine_translation_notice": "Questa lingua usa una traduzione automatica che nessun madrelingua ha ancora revisionato. Alcuni testi potrebbero essere imprecisi. I testi legali e il consenso sono mostrati in inglese.",
- "account.legal_text_in_english": "I testi legali e il consenso sono mostrati in inglese perché per questa lingua non sono disponibili in una traduzione revisionata."
+ "account.legal_text_in_english": "I testi legali e il consenso sono mostrati in inglese perché per questa lingua non sono disponibili in una traduzione revisionata.",
+ "parking.more_points": "Mostra altri parcheggi",
+ "verification.water_name_limit": "Il nome della zona di pesca deve contenere da 1 a 400 caratteri."
 }

@@ -14,7 +14,7 @@ interface JournalDevice {
   closeGroupBoard(): void;
   openProfile(): boolean;
   profileSignIn(): void;
-  profileRequest(id: number, operation: string, body: string): void;
+  profileRequest(id: number, operation: string, body: string): boolean | void;
   nightMode(): boolean;
   systemBars(dark: boolean, userSelected: boolean): void;
   localeTag(): string;

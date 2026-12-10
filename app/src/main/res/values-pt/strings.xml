@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Períodos de defeso</string>
+  <string name="location_error">A localização não está disponível. Pode introduzir as coordenadas manualmente.</string>
+  <string name="open_error">Não há nenhuma aplicação compatível disponível.</string>
+  <string name="notify_error">As notificações estão desativadas.</string>
+  <string name="pack_expired">As regras locais guardadas expiraram. Consulte as condições em vigor.</string>
+  <string name="season_begins">O período de defeso começa hoje.</string>
+  <string name="season_ends">O período de defeso indicado terminou. Consulte as restantes restrições locais.</string>
+  <string name="app_version">Versão %1$s (%2$d)</string>
+  <string name="pilot_version">Pré-visualização %1$s (%2$d)</string>
+  <string name="version_unavailable">Versão indisponível</string>
+  <string name="response_too_large">A resposta é demasiado grande para ser apresentada.</string>
+  <string name="app_name_preview">Angler to Angler · Pré-visualização</string>
+</resources>

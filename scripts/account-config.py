@@ -36,3 +36,7 @@ out.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
 root = Path(__file__).resolve().parents[1]
 for document in ("LICENSE", "NOTICE"):
     shutil.copyfile(root / document, out.with_name(document.lower() + ".txt"))
+
+# Older installed atlases can read the bundled calendar without parsing every Czech water.
+hours = json.loads((root / "app/src/main/assets/czech-waters.json").read_text(encoding="utf-8"))["fishingHours"]
+out.with_name("czech-fishing-hours.json").write_text(json.dumps(hours, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

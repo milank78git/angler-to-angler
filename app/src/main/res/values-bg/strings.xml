@@ -1,0 +1,14 @@
+<resources>
+  <string name="season">Забранени периоди за риболов</string>
+  <string name="location_error">Местоположението е недостъпно. Можете да въведете координатите ръчно.</string>
+  <string name="open_error">Няма съвместимо приложение.</string>
+  <string name="notify_error">Известията са изключени.</string>
+  <string name="pack_expired">Местните правила вече не са актуални. Проверете действащите условия.</string>
+  <string name="season_begins">Забраната за риболов започва днес.</string>
+  <string name="season_ends">Посочената забрана приключи. Проверете останалите местни ограничения.</string>
+  <string name="app_version">Версия %1$s (%2$d)</string>
+  <string name="pilot_version">Предварителна версия %1$s (%2$d)</string>
+  <string name="version_unavailable">Няма данни за версията</string>
+  <string name="response_too_large">Отговорът е твърде голям за показване.</string>
+  <string name="app_name_preview">Angler to Angler · Предварителна версия</string>
+</resources>

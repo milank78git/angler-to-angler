@@ -17,7 +17,7 @@ public final class GroupsActivity extends LocalizedActivity {
   private AccountLayout ui;
   private IdentityService service;
   private String subject;
-  private boolean busy, readingTips, joining;
+  private boolean busy, readingTips, joining, backToList;
   private AccountLayout.Prompt dialog;
   private EditText dialogInput;
 
@@ -30,6 +30,9 @@ public final class GroupsActivity extends LocalizedActivity {
   @Override
   public void onCreate(Bundle state) {
     super.onCreate(state);
+    if (android.os.Build.VERSION.SDK_INT >= 33)
+      getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+          android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
     ui = new AccountLayout(this);
     subject = AccountStore.active(this);
     try {
@@ -71,7 +74,7 @@ public final class GroupsActivity extends LocalizedActivity {
 
   /** Return to account verification before requesting private group data. */
   private void signIn() {
-    readingTips = false;
+    readingTips = backToList = false;
     rememberInvitation();
     closeDialog();
     ui.page(title(), false);
@@ -311,14 +314,22 @@ public final class GroupsActivity extends LocalizedActivity {
       if (items.length() == 0) ui.label(t("age.empty_catches"));
       for (int i = 0; i < items.length(); i++) {
         JSONObject item = items.getJSONObject(i);
-        String length = item.isNull("mm") ? "" : " · " + item.getInt("mm") + " mm";
+        String length = item.isNull("mm") ? "" : " · " + java.text.NumberFormat.getNumberInstance(AppLanguage.current(this))
+            .format(item.getInt("mm") / 10.0) + " cm";
         ui.tip(item.getString("author") + " · " + item.getString("day"), item.getString("species") + length);
         if (!item.isNull("photo")) ui.catchPhoto(item.getString("photo"), item.getString("species"));
         if (item.optBoolean("canReport")) {
           String position = item.getString("position");
-          button(t("moderation.report"), AccountLayout.Action.SECONDARY,
-              () -> request("group_catch_report", args("group_id", id, "post_position", position),
-                  ignored -> ui.message(t("group_catch.reported"))));
+          String species = item.getString("species");
+          button(t("moderation.report"), AccountLayout.Action.SECONDARY, () -> {
+            AccountLayout.Prompt confirm = ui.prompt(t("moderation.report"));
+            confirm.description(species);
+            confirm.action(t("common.cancel"), AccountLayout.Action.SECONDARY, null);
+            confirm.action(t("moderation.report"), AccountLayout.Action.DANGER,
+                () -> request("group_catch_report", args("group_id", id, "post_position", position),
+                    ignored -> ui.message(t("group_catch.reported"))));
+            confirm.show();
+          });
         }
         if (item.optBoolean("canRemove")) {
           String position = item.getString("position");
@@ -396,7 +407,13 @@ public final class GroupsActivity extends LocalizedActivity {
   /** Handle the current group detail before leaving the groups activity. */
   @Override
   public void onBackPressed() {
-    if (readingTips && !busy) refresh();
+    if (readingTips && busy) {
+      backToList = true;
+      return;
+    }
+    if (readingTips) refresh();
+    else if (android.os.Build.VERSION.SDK_INT >= 33 && isTaskRoot()) moveTaskToBack(true);
+    else if (android.os.Build.VERSION.SDK_INT >= 33) finish();
     else super.onBackPressed();
   }
 
@@ -543,6 +560,11 @@ public final class GroupsActivity extends LocalizedActivity {
                   signIn();
                   return;
                 }
+                if (backToList) {
+                  backToList = false;
+                  refresh();
+                  return;
+                }
                 if (response != null) {
                   try {
                     ui.message("");
@@ -553,7 +575,7 @@ public final class GroupsActivity extends LocalizedActivity {
                   }
                 }
                 String error =
-                    http == 429 ? t("limits.hourly") : http == 400 && method.equals("group_join")
+                    http == 413 ? getString(R.string.response_too_large) : http == 429 ? t("limits.hourly") : http == 400 && method.equals("group_join")
                         ? t("groups.this_invitation_is_invalid_already_used_or")
                         : http == 403
                             ? t("groups.you_do_not_have_permission_for_this")

@@ -41,20 +41,20 @@ final class IdentityService {
         && !notice.trim().isEmpty();
   }
 
+  static final int RESPONSE_LIMIT = 256 * 1024;
+
   /** Read one packaged asset through the Android application context. */
   static String asset(Context c, String name) throws IOException {
-    try (InputStream in = c.getAssets().open(name)) {
-      return read(in);
-    }
+    return read(c.getAssets().open(name), Integer.MAX_VALUE);
   }
 
   /** Consume and close the input stream before returning its decoded contents. */
-  private static String read(InputStream in) throws IOException {
+  private static String read(InputStream in, int limit) throws IOException {
     try (InputStream input = in; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
       byte[] buffer = new byte[8192];
       int count;
       while ((count = input.read(buffer)) != -1) {
-        if (output.size() + count > 262144) throw new IOException("Oversized response");
+        if (count > limit - output.size()) throw new HttpFailure(413);
         output.write(buffer, 0, count);
       }
       return output.toString("UTF-8").trim();
@@ -181,7 +181,7 @@ final class IdentityService {
         InputStream errorBody = conn.getErrorStream();
         if ((accountError || reviewLimit) && errorBody != null) {
           try {
-            JSONObject failure = new JSONObject(read(errorBody));
+            JSONObject failure = new JSONObject(read(errorBody, RESPONSE_LIMIT));
             code = failure.optString("error_code", failure.optString("code", ""));
             if (reviewLimit && "PT429".equals(code) && "Pending review limit".equals(failure.optString("message")))
               code = "pending_review_limit";
@@ -191,7 +191,7 @@ final class IdentityService {
         }
         throw new HttpFailure(status, code);
       }
-      String result = read(conn.getInputStream());
+      String result = read(conn.getInputStream(), RESPONSE_LIMIT);
       return result.isEmpty() || result.equals("null") ? new JSONObject() : new JSONObject(result);
     } finally {
       conn.disconnect();

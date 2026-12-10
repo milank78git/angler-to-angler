@@ -20,7 +20,9 @@ final class ParkingNavigation {
   /** Launch the map handler for a checked destination and report its availability. */
   static void open(Activity activity, double lat, double lon) {
     if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) return;
-    String point=lat+","+lon;
+    String latitude=java.math.BigDecimal.valueOf(lat).stripTrailingZeros().toPlainString();
+    String longitude=java.math.BigDecimal.valueOf(lon).stripTrailingZeros().toPlainString();
+    String point=latitude+","+longitude;
     Intent geo=new Intent(Intent.ACTION_VIEW, Uri.parse("geo:"+point+"?q="+point));
     PackageManager pm=activity.getPackageManager();
     LinkedHashMap<String,Intent> available=new LinkedHashMap<>();
@@ -30,7 +32,7 @@ final class ParkingNavigation {
     }
     driving(pm,available,"com.google.android.apps.maps","google.navigation:q="+point+"&mode=d");
     driving(pm,available,"com.waze","https://waze.com/ul?ll="+point+"&navigate=yes");
-    driving(pm,available,"cz.seznam.mapy","https://mapy.com/fnc/v1/route?end="+lon+","+lat+"&routeType=car_fast&navigate=true");
+    driving(pm,available,"cz.seznam.mapy","https://mapy.com/fnc/v1/route?end="+longitude+","+latitude+"&routeType=car_fast&navigate=true");
     ArrayList<String> labels=new ArrayList<>();
     ArrayList<Intent> intents=new ArrayList<>();
     for (Intent intent:available.values()) {

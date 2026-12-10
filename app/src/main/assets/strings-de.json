@@ -1196,5 +1196,7 @@
  "tips.rate_once": "Den Tipp eines anderen Anglers kannst du einmal bewerten.",
  "settings.machine_translation": "maschinelle Übersetzung",
  "settings.machine_translation_notice": "Diese Sprache verwendet eine maschinelle Übersetzung, die noch nicht von Muttersprachlern geprüft wurde. Einige Texte können ungenau sein. Rechtstexte und Einwilligungen werden auf Englisch angezeigt.",
- "account.legal_text_in_english": "Rechtstexte und Einwilligungen werden auf Englisch angezeigt, weil sie für diese Sprache nicht in einer geprüften Übersetzung vorliegen."
+ "account.legal_text_in_english": "Rechtstexte und Einwilligungen werden auf Englisch angezeigt, weil sie für diese Sprache nicht in einer geprüften Übersetzung vorliegen.",
+ "parking.more_points": "Weitere Parkplätze anzeigen",
+ "verification.water_name_limit": "Der Gewässername muss 1 bis 400 Zeichen enthalten."
 }

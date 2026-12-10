@@ -1196,5 +1196,7 @@
  "tips.rate_once": "Voit arvioida toisen kalastajan vinkin kerran.",
  "settings.machine_translation": "konekäännös",
  "settings.machine_translation_notice": "Tämä kieli käyttää konekäännöstä, jota yksikään äidinkielinen puhuja ei ole vielä tarkistanut. Jotkin tekstit voivat olla epätarkkoja. Oikeudelliset tekstit ja suostumus näytetään englanniksi.",
- "account.legal_text_in_english": "Oikeudelliset tekstit ja suostumus näytetään englanniksi, koska niitä ei ole saatavilla tarkistettuna käännöksenä tälle kielelle."
+ "account.legal_text_in_english": "Oikeudelliset tekstit ja suostumus näytetään englanniksi, koska niitä ei ole saatavilla tarkistettuna käännöksenä tälle kielelle.",
+ "parking.more_points": "Näytä lisää pysäköintipaikkoja",
+ "verification.water_name_limit": "Kalaveden nimessä on oltava 1–400 merkkiä."
 }

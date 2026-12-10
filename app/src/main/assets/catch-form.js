@@ -29,7 +29,23 @@ const exampleNumber = new Intl.NumberFormat(languageTag, {
 });
 /** Own temporary image URLs and keep a camera fix associated with the selected photo. */
 function bindPhotoPreview(existing) {
-  let preview, file, capture;
+  let preview,
+    file,
+    capture,
+    locating = false;
+  const state = by('capture-state');
+  /** Keep a pending camera capture visible until Android delivers its file. */
+  function cameraState(event) {
+    locating = event.type === 'camera-locating';
+    state.textContent = locating ? t('atlas.locating') : '';
+  }
+  window.addEventListener('camera-locating', cameraState);
+  window.addEventListener('camera-ready', cameraState);
+  /** Keep the original file chooser alive while Android obtains its capture position. */
+  function guardPicker(event) {
+    if (locating) event.preventDefault();
+  }
+  for (const id of ['photo', 'camera-photo']) by(id).addEventListener('click', guardPicker);
   if (existing) {
     preview = URL.createObjectURL(existing);
     by('photo-preview').src = preview;
@@ -57,10 +73,13 @@ function bindPhotoPreview(existing) {
   by('photo').onchange = (e) => choose(e.target, false);
   by('camera-photo').onchange = (e) => choose(e.target, true);
   return {
+    waiting: () => locating,
     file: () => file || by('photo').files[0],
     capture: () => capture,
     /** Release any outstanding camera file and revoke the preview URL when the form is retired. */
     dispose() {
+      window.removeEventListener('camera-locating', cameraState);
+      window.removeEventListener('camera-ready', cameraState);
       window.Device?.releaseCameraPhoto?.();
       if (preview) URL.revokeObjectURL(preview);
     },
@@ -110,6 +129,7 @@ export async function catchForm({ view, nav, pack, waterDirectory }) {
   by('form').onsubmit = async (e) => {
     e.preventDefault();
     if (view.saving) return;
+    if (photoInput.waiting()) return toast(t('atlas.locating'));
     if (positionInput.waiting()) {
       toast(t('catch_form.wait_for_the_location_or_cancel_the'));
       return;
