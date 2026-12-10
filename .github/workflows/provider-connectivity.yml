@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2025]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Check public register responses
@@ -18,10 +18,13 @@ jobs:
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError
           for label, url in {
-              "PZW": "https://pzw.pl/strefa-wedkarza/lowiska-i-wody-pzw?active_page=1",
-              "PZW alternate": "https://zezwolenia.pzw.pl/strefa-wedkarza/lowiska-i-wody-pzw?active_page=1",
-              "LT": "https://get.data.gov.lt/datasets/gov/lrsk/teises_aktai/Suvestine/:format/json?dokumento_id=%22TAR.FEC90E6937D4%22&select(_id,dokumento_id,galioja_nuo,galioja_iki)&limit(1000)",
-              "Vlaamse Codex": "https://codex.vlaanderen.be/Portals/Codex/documenten/1022773.html",
+              "Parliament": "https://e-seimasx.lrs.lt/portal/legalAct/lt/TAD/TAIS.441228/asr",
+              "Legal register": "https://www.e-tar.lt/portal/lt/legalAct/TAR.FEC90E6937D4/asr",
+              "Seimas": "https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.441228/asr",
+              "Infolex": "https://www.infolex.lt/ta/163124",
+              "Open Acts": "https://atviri-teises-aktai.lt/ta/113301MISAK000D1-14/",
+              "Publisher memo": "https://aad.lrv.lt/lt/konsultacijos/atmintines/zvejyba/zvejybos-atmintine/",
+              "Data repository": "https://get.data.gov.lt/datasets/gov/lrsk/teises_aktai/Suvestine/:format/json?limit(1)",
           }.items():
               try:
                   with urlopen(Request(url, headers={"User-Agent": "AnglerToAngler/1.0"}), timeout=12) as res:
