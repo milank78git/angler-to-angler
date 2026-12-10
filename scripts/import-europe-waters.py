@@ -4,6 +4,7 @@ from datetime import date
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from html.parser import HTMLParser
+from http.client import HTTPException
 from functools import lru_cache
 from xml.etree import ElementTree
 import json
@@ -29,16 +30,16 @@ ARCGIS = {
 }
 
 
-def get(url, limit=32000000):
-    for attempt in range(3):
+def get(url, limit=32000000, *, attempts=3, timeout=45):
+    for attempt in range(attempts):
         try:
-            with urlopen(Request(url, headers={"User-Agent": "AnglerToAngler/1.0"}), timeout=45) as res:
+            with urlopen(Request(url, headers={"User-Agent": "AnglerToAngler/1.0"}), timeout=timeout) as res:
                 raw = res.read(limit + 1)
             if len(raw) > limit:
                 raise ValueError("Unexpectedly large provider response")
             return raw
         except OSError:
-            if attempt == 2:
+            if attempt + 1 == attempts:
                 raise
             time.sleep(2 ** attempt)
 
@@ -286,10 +287,22 @@ def castile_leon():
 
 
 def polish_union():
+    path = "/strefa-wedkarza/lowiska-i-wody-pzw"
+    # Both sites serve the national register. Restart pagination on failover so
+    # a single edition never mixes pages from different publisher replicas.
+    failures = []
+    for host in ("pzw.pl", "zezwolenia.pzw.pl"):
+        try:
+            return polish_pages("https://" + host + path)
+        except (OSError, HTTPException, ValueError) as error:
+            failures.append(f"{host}: {error}")
+    raise ValueError("PZW register unavailable: " + " / ".join(failures))
+
+
+def polish_pages(base):
     # PZW's public paginated directory embeds the records used by its map alongside each results page.
-    base = "https://pzw.pl/strefa-wedkarza/lowiska-i-wody-pzw"
     def page(number):
-        source = get(base + "?active_page=" + str(number)).decode("utf-8")
+        source = get(base + "?active_page=" + str(number), attempts=2, timeout=15).decode("utf-8")
         match = re.search(r'class="myajaxlist_content myajaxlist_content_fishery_list\s*" data-pagescount="(\d+)"', source)
         marker = ".html('<h3>[{"
         if not match or marker not in source:
@@ -321,9 +334,12 @@ def polish_union():
                 row["points"] = [[round(lon,5),round(lat,5)]]
             rows.append(row)
     collect(1,pages,first)
-    with ThreadPoolExecutor(max_workers=3) as workers:
-        for number, (count, records) in enumerate(workers.map(page, range(2,pages+1)), 2):
-            collect(number,count,records)
+    workers = ThreadPoolExecutor(max_workers=3)
+    try:
+        for number, (count, records) in enumerate(workers.map(page, range(2, pages + 1)), 2):
+            collect(number, count, records)
+    finally:
+        workers.shutdown(wait=True, cancel_futures=True)
     return rows
 
 

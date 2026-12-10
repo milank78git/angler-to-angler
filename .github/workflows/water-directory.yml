@@ -1,16 +1,13 @@
 name: Publish the water directory
 on:
-  schedule:
-    - cron: '15 5 * * *'
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
+  pull_request:
+    paths: &atlas-inputs
       - '.github/workflows/water-directory.yml'
       - 'scripts/*water*.py'
       - 'scripts/atlas-signature.py'
       - 'scripts/refresh-atlas-rules.py'
       - 'scripts/rule_sources.py'
+      - 'scripts/rule_documents.py'
       - 'scripts/review-field-guide.py'
       - 'data/europe/rule-imports.json'
       - 'data/europe/source-fingerprints.json'
@@ -21,20 +18,27 @@ on:
       - 'data/waters/europe-provider-terms.json'
       - 'app/src/main/assets/*waters.json'
       - 'app/src/main/assets/water-sources.json'
+  schedule:
+    - cron: '15 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: *atlas-inputs
 permissions:
   contents: read
 concurrency:
-  group: water-directory-publication
+  group: water-directory-${{ github.event.pull_request.number || 'publication' }}
   cancel-in-progress: false
 jobs:
   import:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y python3-gdal poppler-utils
+      - run: /usr/bin/python3 tests/pzw-import.py
       - name: Refresh provider editions without publication credentials
         run: |
           mkdir -p "$RUNNER_TEMP/edition"
@@ -53,7 +57,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   refresh-rules:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -74,6 +78,7 @@ jobs:
           else
             test "$?" -eq 2
           fi
+      - run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - id: rules
         name: Import authority changes and effective periods
         env:
@@ -88,7 +93,34 @@ jobs:
           path: ${{ runner.temp }}/rules/rules.json
           retention-days: 1
           if-no-files-found: error
+  verify-refresh:
+    if: github.event_name == 'pull_request'
+    needs: [import, refresh-rules]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: unsigned-atlas
+          path: ${{ runner.temp }}/water-cache
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: refreshed-rules
+          path: ${{ runner.temp }}/rules
+      - name: Validate refreshed edition and source results
+        env:
+          RULE_DIGEST: ${{ needs.refresh-rules.outputs.digest }}
+          RULE_SOURCE_ISSUES: ${{ needs.refresh-rules.outputs.issue_count }}
+        run: |
+          cache="$RUNNER_TEMP/water-cache"
+          python3 scripts/refresh-atlas-rules.py apply "$cache" "$RUNNER_TEMP/rules/rules.json" "$RULE_DIGEST"
+          cat "$cache/failed-sources.txt"
+          test ! -s "$cache/failed-sources.txt"
+          test "$RULE_SOURCE_ISSUES" = 0
   publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [import, refresh-rules]
     runs-on: ubuntu-24.04
     environment: atlas-publication

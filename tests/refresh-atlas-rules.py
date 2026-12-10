@@ -52,6 +52,56 @@ def ris(water, cm, upper=None, extra_fish=()):
 
 
 class DailyRulesTest(unittest.TestCase):
+    def test_cellar_uses_latest_related_consolidation_and_detects_amendments(self):
+        import rule_documents as docs
+        rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        cdm = "http://publications.europa.eu/ontology/cdm#"
+        base = "http://publications.europa.eu/resource/"
+        metadata = f'''<rdf:RDF xmlns:rdf="{rdf}" xmlns:c="{cdm}">
+          <rdf:Description rdf:about="{base}celex/32026R0249">
+            <c:consolidated_by rdf:resource="{base}consolidation/2025R0202%2F20261201"/>
+            <c:consolidated_by rdf:resource="{base}consolidation/2026R0249%2F20260101_0010030"/>
+            <c:consolidated_by rdf:resource="{base}consolidation/2026R0249%2F20260101"/>
+          </rdf:Description></rdf:RDF>'''
+        scope = {"celex": "32026R0249", "work": "work", "articles": [14]}
+        def read(meta, text='<div id="art_14">Fishing rules</div>'):
+            with patch.object(docs, "download", side_effect=[(meta, "application/rdf+xml", "utf-8"),
+                              ("<html>" + text + "</html>", "application/xhtml+xml", "utf-8")]) as fetch:
+                result = docs.cellar_text(scope)
+                self.assertIn("2026R0249%2F20260101_0010030", fetch.call_args.args[0])
+                return result
+        observed = read(metadata)
+        self.assertNotEqual(observed, read(metadata.replace("</rdf:Description>",
+                            '<c:amended_by rdf:resource="new-act"/></rdf:Description>')))
+        self.assertNotEqual(observed, read(metadata, '<div id="art_14">Changed rule</div>'))
+        with self.assertRaises(sources.SourceChanged):
+            read(metadata, "<html>Document unavailable</html>")
+
+    def test_romanian_fallback_only_on_unavailable_primary(self):
+        import rule_documents as docs
+        text = "Articolul 1 (1) Species Articolul 3 Restrictions Articolul 7"
+        primary = (text.encode(), "text/html", "utf-8")
+        mirror = (f'<div class="public-legislation-html">{text}</div>'.encode(), "text/html", "utf-8")
+        def read(responses):
+            with patch.object(docs, "download", side_effect=responses):
+                return docs.romanian_text("official", {"fallback": "mirror"}, lambda text: text)
+        self.assertEqual(read([primary]), read([TimeoutError(), mirror]))
+        with self.assertRaises(sources.SourceChanged):
+            read([(b"Article missing", "text/html", "utf-8"), mirror])
+
+    def test_danish_print_date_ignored_and_repeal_detected(self):
+        import rule_documents as docs
+        title = "BEK nr 1198 af 07/06/2021 (Gældende)"
+        def extract(day, title):
+            stdout = f'Udskriftsdato: {day}\n\n{title}\n' + 'Fishing rules ' * 45
+            with patch.object(docs.subprocess, "run") as process:
+                process.return_value.stdout = stdout.encode()
+                return docs.pdf_text(b"%PDF-1.7", True)
+        self.assertEqual(extract("Monday", title), extract("Tuesday", title))
+        self.assertNotEqual(extract("Monday", title), extract("Monday", title + " amended"))
+        with self.assertRaises(sources.SourceChanged):
+            extract("Monday", title.replace("Gældende", "Historisk"))
+
     def test_one_failed_download_does_not_block_another_source_or_water(self):
         rules = json.loads(bundled["europe-rules.json"])
         first, second = json.loads(bundled["catalog.json"])["waters"]
