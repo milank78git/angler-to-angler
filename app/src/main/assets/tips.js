@@ -51,7 +51,7 @@ function facts(item, waters, fish) {
   );
 }
 
-/** Present a retry on this route after a read failure. */
+/** Translate free tip validation and revision errors at the point where they can be resolved. */
 function tipError(error) {
   if (error.status === 400 || error.status === 422) return t('tips.invalid');
   if (error.status === 404) return t('tips.unavailable');
@@ -232,6 +232,7 @@ export async function tipEditor(context) {
     techniqueLabel: t('market.fishing_technique'),
     previewLabel: t('market.public_preview'),
     invalid: t('tips.invalid'),
+    /** Confirm exactly the free content the reader will see before writing the current revision. */
     async review(draft, preview, form) {
       if (
         !(await confirmAction({
