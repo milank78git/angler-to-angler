@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Régebbi fotóknál add meg kézzel a helyet, vagy hagyd üresen.",
  "catch_form.latitude": "Szélességi fok",
  "catch_form.longitude": "Hosszúsági fok",
+ "catch_form.outside_retention_size": "A {length} cm hosszú hal mérete kívül esik a megtartható mérettartományon.",
  "catch_form.length_invalid": "Adj meg pozitív hosszt centiméterben, vagy hagyd üresen a mezőt.",
  "catch_form.length_too_large": "Ellenőrizd a fajt és a centimétereket. A bevitel felső határa {max} cm.",
  "catch_form.length_unusual": "Ehhez a fajhoz szokatlanul nagy. Ellenőrizd a hosszt centiméterben; a közzétett maximum {max} cm.",

@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "För äldre foton anger du platsen manuellt eller lämnar den tom.",
  "catch_form.latitude": "Latitud",
  "catch_form.longitude": "Longitud",
+ "catch_form.outside_retention_size": "Med en längd på {length} cm är fisken utanför det tillåtna måttet för att få behållas.",
  "catch_form.length_invalid": "Ange en positiv längd i centimeter eller lämna fältet tomt.",
  "catch_form.length_too_large": "Kontrollera arten och centimetrarna. Gränsen för inmatning är {max} cm.",
  "catch_form.length_unusual": "Ovanligt stor för den här arten. Kontrollera längden i centimeter; det publicerade maxvärdet är {max} cm.",

@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Anna vanhempien kuvien sijainti käsin tai jätä se tyhjäksi.",
  "catch_form.latitude": "Leveysaste",
  "catch_form.longitude": "Pituusaste",
+ "catch_form.outside_retention_size": "{length} cm pitkä kala ei täytä saaliiksi ottamisen mittavaatimusta.",
  "catch_form.length_invalid": "Anna positiivinen pituus senttimetreinä tai jätä kenttä tyhjäksi.",
  "catch_form.length_too_large": "Tarkista laji ja senttimetrit. Syötön yläraja on {max} cm.",
  "catch_form.length_unusual": "Epätavallisen suuri tälle lajille. Tarkista pituus senttimetreinä; julkaistu enimmäispituus on {max} cm.",

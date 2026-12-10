@@ -240,6 +240,7 @@
  "catch_form.enter_a_fish_species": "Cuir isteach speiceas éisc.",
  "catch_form.enter_a_positive_length_in_centimetres": "Cuir isteach fad dearfach i gceintiméadair.",
  "catch_form.for_older_photos_enter_the_location_manually": "I gcás grianghraf níos sine, cuir isteach an suíomh de láimh nó fág folamh é.",
+ "catch_form.outside_retention_size": "Ag {length} cm, tá an t-iasc seo lasmuigh den mhéid a cheadaítear chun é a choinneáil.",
  "catch_form.length_invalid": "Cuir isteach fad dearfach i gceintiméadair, nó fág an réimse folamh.",
  "catch_form.length_too_large": "Seiceáil an speiceas agus na ceintiméadair. Is é {max} cm teorainn na hiontrála.",
  "catch_form.length_unusual": "Neamhghnách mór don speiceas seo. Seiceáil an fad i gceintiméadair; is é {max} cm an t-uasmhéid foilsithe.",

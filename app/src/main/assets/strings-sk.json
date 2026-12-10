@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Pri starších fotkách zadaj miesto ručne alebo ho nechaj prázdne.",
  "catch_form.latitude": "Zemepisná šírka",
  "catch_form.longitude": "Zemepisná dĺžka",
+ "catch_form.outside_retention_size": "Ryba s dĺžkou {length} cm nespĺňa lovnú mieru na privlastnenie.",
  "catch_form.length_invalid": "Zadaj kladnú dĺžku v centimetroch alebo nechaj pole prázdne.",
  "catch_form.length_too_large": "Skontroluj druh a dĺžku v centimetroch. Limit zadania je {max} cm.",
  "catch_form.length_unusual": "Na tento druh nezvyčajne veľká dĺžka. Skontroluj údaj v centimetroch; uvádzané maximum je {max} cm.",

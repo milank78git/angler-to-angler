@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Għal ritratti eqdem, daħħal il-lokazzjoni manwalment jew ħalliha vojta.",
  "catch_form.latitude": "Latitudni",
  "catch_form.longitude": "Lonġitudni",
+ "catch_form.outside_retention_size": "B’tul ta’ {length} cm, din il-ħuta ma taqax fil-limiti permessi biex iżżommha.",
  "catch_form.length_invalid": "Daħħal tul pożittiv f'ċentimetri, jew ħalli l-qasam vojt.",
  "catch_form.length_too_large": "Iċċekkja l-ispeċi u ċ-ċentimetri. Il-limitu tad-dħul huwa {max} cm.",
  "catch_form.length_unusual": "Kbir b'mod mhux tas-soltu għal din l-ispeċi. Iċċekkja t-tul f'ċentimetri; il-massimu ppubblikat huwa {max} cm.",

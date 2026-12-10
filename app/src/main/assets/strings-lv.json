@@ -67,6 +67,7 @@
  "catch_form.for_older_photos_enter_the_location_manually": "Vecākiem fotoattēliem ievadi atrašanās vietu manuāli vai atstāj to tukšu.",
  "catch_form.latitude": "Platums",
  "catch_form.longitude": "Garums",
+ "catch_form.outside_retention_size": "{length} cm gara zivs neatbilst lomā paturamas zivs izmēra ierobežojumam.",
  "catch_form.length_invalid": "Ievadi pozitīvu garumu centimetros vai atstāj lauku tukšu.",
  "catch_form.length_too_large": "Pārbaudi sugu un centimetrus. Ievades ierobežojums ir {max} cm.",
  "catch_form.length_unusual": "Šai sugai neparasti liels. Pārbaudi garumu centimetros; publicētais maksimums ir {max} cm.",

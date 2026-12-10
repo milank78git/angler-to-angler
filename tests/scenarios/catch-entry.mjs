@@ -70,6 +70,37 @@ export async function run({ check, words, json, locale }) {
     }
   }
   try {
+    await check('rules/live-species-and-water-closures', () => {
+      const row = { country: 'CZ', scope: 'cztrout', source: 'fixture', species: ['Esox lucius'] };
+      const rules = {
+        sources: { fixture: { checked: '2028-01-01', reviewBy: trip.day } },
+        entries: [
+          { ...row, closed: ['02-29', '03-01'], minCm: 45 },
+          { ...row, species: [], allFreshwater: true, closed: ['12-01', '02-29'] },
+        ],
+      };
+      const site = { id: trip.waterId, country: trip.country, trout: true };
+      view.refreshWaters({ byId: new Map([[site.id, site]]), ruleEdition: { pack, rules } });
+      choose('Esox lucius');
+      const season = field('catch-season-warning');
+      const size = field('catch-size-warning');
+      assert.equal(field('catch-rules').open, false);
+      assert.equal(season.hidden, false);
+      assert.ok(season.textContent.includes(words('seasons.closed_season')));
+      assert.ok(season.textContent.includes(words('seasons.fishing_is_prohibited_in_this_section')));
+      enterLength('10');
+      assert.equal(size.hidden, false);
+      assert.ok(size.textContent.includes(words('catch_form.outside_retention_size').replace('{length}', '10')));
+      assert.ok(size.textContent.includes(words('fish_catalogue.minimum_size')));
+      assert.match(size.textContent, /45 cm/);
+      assert.equal(field('catch-length').getAttribute('aria-describedby'), size.id);
+      choose('Cyprinus carpio');
+      assert.equal(season.textContent, words('seasons.fishing_is_prohibited_in_this_section'));
+      assert.equal(size.hidden, true);
+      enterLength('');
+      view.refreshWaters({ byId: new Map() });
+      assert.equal(season.hidden, true);
+    });
     await check('search/packaged-common-name', async () => {
       const latin = 'Coryphaena hippurus';
       const name = locale === 'mt' ? 'Lampuki' : json(`fish-names-${locale}.json`)[latin] || latin;
