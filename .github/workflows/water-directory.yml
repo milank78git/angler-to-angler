@@ -28,7 +28,7 @@ permissions:
   contents: read
 concurrency:
   group: water-directory-${{ github.event.pull_request.number || 'publication' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   import:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'

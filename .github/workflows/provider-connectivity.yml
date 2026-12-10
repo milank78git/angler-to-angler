@@ -1,0 +1,32 @@
+name: Check atlas publisher connectivity
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/provider-connectivity.yml'
+permissions: {}
+jobs:
+  endpoints:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Check public register responses
+        shell: python
+        run: |
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+          for label, url in {
+              "PZW": "https://pzw.pl/strefa-wedkarza/lowiska-i-wody-pzw?active_page=1",
+              "PZW alternate": "https://zezwolenia.pzw.pl/strefa-wedkarza/lowiska-i-wody-pzw?active_page=1",
+              "LT": "https://get.data.gov.lt/datasets/gov/lrsk/teises_aktai/Suvestine/:format/json?dokumento_id=%22TAR.FEC90E6937D4%22&select(_id,dokumento_id,galioja_nuo,galioja_iki)&limit(1000)",
+              "Vlaamse Codex": "https://codex.vlaanderen.be/Portals/Codex/documenten/1022773.html",
+          }.items():
+              try:
+                  with urlopen(Request(url, headers={"User-Agent": "AnglerToAngler/1.0"}), timeout=12) as res:
+                      print(label, res.status, res.headers.get_content_type(), len(res.read(800000)))
+              except HTTPError as exc:
+                  print(label, exc.code, exc.read(300))
+              except OSError as exc:
+                  print(label, str(exc))

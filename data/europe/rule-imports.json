@@ -51,9 +51,6 @@
       "mirror": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=LrNO&Gesetzesnummer=20000592&Paragraf=1",
       "articleClass": "contentBlock"
     },
-    "https://natuurenbos.vlaanderen.be/sites/default/files/documenten/reglement_openbare_visserij.pdf": {
-      "format": "pdf-text"
-    },
     "https://mst.dk/media/whlpzdbm/fredning_og_mindstemaal_i_ferskvand-2025.pdf": {
       "mirror": "https://www.retsinformation.dk/api/pdf/223310",
       "format": "danish-register"
@@ -86,6 +83,9 @@
       "articles": [
         10
       ]
+    },
+    "https://codex.vlaanderen.be/Portals/Codex/documenten/1022773.html": {
+      "format": "flemish-codex"
     }
   }
 }

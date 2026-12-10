@@ -6,7 +6,7 @@
     },
     "BE": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=BEL",
-      "authority": "https://natuurenbos.vlaanderen.be/sites/default/files/documenten/reglement_openbare_visserij.pdf"
+      "authority": "https://codex.vlaanderen.be/Portals/Codex/documenten/1022773.html"
     },
     "BG": {
       "url": "https://www.fao.org/faolex/country-profiles/general-profile/en/?iso3=BGR",
@@ -161,8 +161,8 @@
       "reviewBy": "2027-02-01"
     },
     "be": {
-      "title": "Agentschap voor Natuur en Bos · Reglement 2026",
-      "url": "https://natuurenbos.vlaanderen.be/sites/default/files/documenten/reglement_openbare_visserij.pdf",
+      "title": "Vlaamse Codex · Art. 15 § 3",
+      "url": "https://codex.vlaanderen.be/Portals/Codex/documenten/1022773.html",
       "checked": "2026-11-24",
       "reviewBy": "2026-12-31"
     },

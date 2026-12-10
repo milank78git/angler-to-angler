@@ -96,7 +96,7 @@ class DailyRulesTest(unittest.TestCase):
             stdout = f'Udskriftsdato: {day}\n\n{title}\n' + 'Fishing rules ' * 45
             with patch.object(docs.subprocess, "run") as process:
                 process.return_value.stdout = stdout.encode()
-                return docs.pdf_text(b"%PDF-1.7", True)
+                return docs.danish_text(b"%PDF-1.7")
         self.assertEqual(extract("Monday", title), extract("Tuesday", title))
         self.assertNotEqual(extract("Monday", title), extract("Monday", title + " amended"))
         with self.assertRaises(sources.SourceChanged):

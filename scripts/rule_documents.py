@@ -36,35 +36,39 @@ def download(url, accept=None):
         return body, response.headers.get_content_type(), response.headers.get_content_charset() or "utf-8"
 
 
-def pdf_text(body, danish):
+def danish_text(body):
     if not body.startswith(b"%PDF-"):
         raise OSError("Publisher did not return a PDF")
     result = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", "-", "-"], input=body,
                             capture_output=True, timeout=30, check=True)
     text = result.stdout.decode("utf-8").strip()
-    if danish:
-        # The register regenerates the first line with today's print date.
-        first, _, text = text.partition("\n")
-        if not first.startswith("Udskriftsdato:") or "BEK nr 1198 af 07/06/2021 (Gældende)" not in text:
-            raise SourceChanged("Danish order is missing or no longer in force")
+    # The register regenerates the first line with today's print date.
+    first, _, text = text.partition("\n")
+    if not first.startswith("Udskriftsdato:") or "BEK nr 1198 af 07/06/2021 (Gældende)" not in text:
+        raise SourceChanged("Danish order is missing or no longer in force")
     if len(text) < 500:
         raise SourceChanged("Missing PDF text")
     return " ".join(text.split())
 
 
 def lithuanian_text(document):
-    # All editions are available from the Seimas open data register. Let the server
-    # select the applicable interval, including a current edition with a known end.
-    today = date.today().isoformat()
-    query = (f'dokumento_id="{document}"&galioja_nuo<="{today}T23:59:59"'
-             f'&(galioja_iki=null|galioja_iki>="{today}T00:00:00")'
-             '&select(dokumento_id,galioja_nuo,galioja_iki,tekstas_lt)')
-    url = "https://get.data.gov.lt/datasets/gov/lrsk/teises_aktai/Suvestine/:format/json?" + quote(query, safe="&=(),")
-    raw, _, _ = download(url)
+    # Select locally from the register's edition dates. The public API can fail
+    # on compound nullable date predicates even when this document is available.
+    base = "https://get.data.gov.lt/datasets/gov/lrsk/teises_aktai/Suvestine/"
+    query = f'dokumento_id="{document}"&select(_id,dokumento_id,galioja_nuo,galioja_iki)&limit(1000)'
+    raw, _, _ = download(base + ":format/json?" + quote(query, safe="&=(),"))
     rows = json.loads(raw)["_data"]
-    if len(rows) != 1 or rows[0]["dokumento_id"] != document or not rows[0]["tekstas_lt"].strip():
+    today = date.today().isoformat()
+    current = [r for r in rows if r["dokumento_id"] == document and r["galioja_nuo"][:10] <= today
+               and (not r["galioja_iki"] or r["galioja_iki"][:10] >= today)]
+    if len(rows) >= 1000 or len(current) != 1:
         raise SourceChanged("Missing or ambiguous consolidated Lithuanian fishing rules")
-    return " ".join(rows[0]["tekstas_lt"].split())
+    selected = current[0]
+    raw, _, _ = download(base + quote(selected["_id"], safe="") + "/:format/json")
+    edition = json.loads(raw)
+    if any(edition[k] != selected[k] for k in selected) or not edition["tekstas_lt"].strip():
+        raise SourceChanged("Lithuanian edition changed during download")
+    return " ".join(edition["tekstas_lt"].split())
 
 
 def cellar_text(scope):
@@ -127,9 +131,16 @@ def reviewed_fingerprint(url, scope, visible_text):
         text = cellar_text(scope)
     elif kind == "romanian-order":
         text = romanian_text(url, scope, visible_text)
-    elif kind in ("pdf-text", "danish-register"):
+    elif kind == "flemish-codex":
+        raw, _, encoding = download(url)
+        body = visible_text(raw.decode(encoding))
+        articles = re.findall(r"\bArtikel 15\. .*?(?=\bArtikel 16\. )", body)
+        if len(articles) != 1:
+            raise SourceChanged("Missing or ambiguous Flemish Article 15")
+        text = articles[0].strip()
+    elif kind == "danish-register":
         raw, _, _ = download(scope.get("mirror", url))
-        text = pdf_text(raw, kind == "danish-register")
+        text = danish_text(raw)
     else:
         raise ValueError(f"Unknown rule monitor format: {kind}")
     return sha256(text.encode()).hexdigest()
