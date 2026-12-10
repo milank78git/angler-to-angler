@@ -865,7 +865,7 @@
  "europe-rules.scopes.fr2": "Prancūzija · antrosios kategorijos vandenys, prefektas gali padidinti mažiausią dydį",
  "europe-rules.scopes.frbase": "Prancūzija · nacionalinis bazinis lygis, patikrink prefekto įsakymą pagal R436-19",
  "europe-rules.scopes.hu": "Vengrija · nacionalinė dydžio riba, patikrink konkretaus telkinio taisykles",
- "europe-rules.scopes.lt7": "Lietuva · tik 7 priede išvardyti vandens telkiniai",
+ "europe-rules.scopes.lt7": "Lietuva · tik 7 priede išvardyti vandens telkiniai. Plėšriąsias žuvis žvejok tik dirbtiniais masalais ir vienu įrankiu. Per vieną žvejybą galima pasiimti ne daugiau kaip vieną lydeką. Jei turi sonarą, kiekvieną lydeką nedelsdamas paleisk.",
  "europe-rules.scopes.ltbase": "Lietuva · vidaus vandenys, nepatenkantys į 2 ir 7 priedus; patikrink bendrą vienos išvykos laimikio normą",
  "europe-rules.scopes.lulocal": "Liuksemburgas · Vokietijos pasienio vandenys, kuriems taikomas vandentvarkos administracijos vadovas",
  "europe-rules.scopes.med26": "2026 · mėgėjų ungurių žvejyba Viduržemio jūros GFCM 1–27 parajoniuose ir susijusiuose apysūriuose bei gėluosiuose vandenyse",

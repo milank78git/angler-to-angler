@@ -41,8 +41,58 @@
   },
   "documentMonitors": {
     "https://legislatie.just.ro/Public/DetaliiDocument/241093": {
-      "articleClass": "tdb_single_content",
-      "mirror": "https://www.info-delta.ro/legislatie/ordin-nr-85-662-2021/"
+      "format": "romanian-order",
+      "fallback": "https://legis.medleg.ro/legislatie/2021-ordin-madr-85"
+    },
+    "https://www.fisheriesireland.ie/news/media-releases/angling-regulations-reminder-ahead-of-summer-season": {
+      "articleClass": "node__content"
+    },
+    "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=LrNO&Gesetzesnummer=20000592": {
+      "mirror": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=LrNO&Gesetzesnummer=20000592&Paragraf=1",
+      "articleClass": "contentBlock"
+    },
+    "https://www.retsinformation.dk/eli/lta/2021/1198": {
+      "mirror": "https://www.retsinformation.dk/api/pdf/223310",
+      "format": "danish-register"
+    },
+    "https://eur-lex.europa.eu/eli/reg/2026/249/oj/eng": {
+      "format": "cellar",
+      "celex": "32026R0249",
+      "work": "7db4d711-fd80-11f0-8da5-01aa75ed71a1",
+      "articles": [
+        14
+      ]
+    },
+    "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A32026R0266": {
+      "format": "cellar",
+      "celex": "32026R0266",
+      "work": "267e551a-fd80-11f0-8da5-01aa75ed71a1",
+      "articles": [
+        4,
+        6
+      ]
+    },
+    "https://eur-lex.europa.eu/eli/reg/2025/2454/oj/eng": {
+      "format": "cellar",
+      "celex": "32025R2454",
+      "work": "1fb0c713-cf1f-11f0-8da2-01aa75ed71a1",
+      "articles": [
+        10
+      ]
+    },
+    "https://codex.vlaanderen.be/Portals/Codex/documenten/1022773.html": {
+      "format": "flemish-codex"
+    },
+    "https://e-seimasx.lrs.lt/portal/legalAct/lt/TAD/TAIS.441228/asr": {
+      "format": "lithuanian-register",
+      "document": "TAR.FEC90E6937D4",
+      "fallback": "https://atviri-teises-aktai.lt/ta/113301MISAK000D1-14/",
+      "editionIndex": "https://www.infolex.lt/ta/163124",
+      "provisionPatterns": [
+        "(111\\. Pagautas .*?) Papildyta punktu:",
+        "taisyklių 2 priedas [^_]*?(Eil\\. Nr\\. .*?) _{3,}",
+        "taisyklių 7 priedas [^_]*?(Šiame priede .*?) _{3,}"
+      ]
     }
   }
 }

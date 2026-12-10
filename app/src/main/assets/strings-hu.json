@@ -863,7 +863,7 @@
  "europe-rules.scopes.fr2": "Franciaország · második kategóriájú vizek, a prefektus megemelheti a minimumot",
  "europe-rules.scopes.frbase": "Franciaország · országos alapszint, ellenőrizd a prefektusi rendeletet az R436-19 alapján",
  "europe-rules.scopes.hu": "Magyarország · országos méretkorlát, ellenőrizd az adott horgászvíz horgászrendjét",
- "europe-rules.scopes.lt7": "Litvánia · csak a 7. mellékletben felsorolt vizek",
+ "europe-rules.scopes.lt7": "Litvánia · csak a 7. mellékletben felsorolt vizek. Ragadozó halra csak műcsalival és egy bottal horgássz. Horgászatonként legfeljebb egy csukát tarthatsz meg. Ha halkereső szonár van nálad, minden csukát azonnal engedj vissza.",
  "europe-rules.scopes.ltbase": "Litvánia · belvizek a 2. és 7. mellékleten kívül, ellenőrizd az egy horgászatra vonatkozó összesített korlátot",
  "europe-rules.scopes.lulocal": "Luxemburg · a vízügyi hatóság útmutatója által lefedett német határvizek",
  "europe-rules.scopes.med26": "2026 · szabadidős angolnahorgászat a Földközi-tenger GFCM 1–27. alterületén, valamint a kapcsolódó brakk- és édesvizekben",

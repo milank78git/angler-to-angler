@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: python3 scripts/review-field-guide.py
       - run: python3 tests/refresh-atlas-rules.py
       - if: github.event_name != 'pull_request'

@@ -14,10 +14,10 @@ import json
 import re
 import os
 import sys
-import urllib.request
 from pathlib import Path
 
 from country_evidence import apply_checklists
+from rule_documents import download, reviewed_fingerprint
 from rule_sources import Article, DATA, SourceChanged, published_rules, source_error
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,12 @@ class VisibleText(html.parser.HTMLParser):
     def handle_data(self, text):
         if not self.omit: self.blocks.append(text)
 
+def visible_text(document):
+    parser = VisibleText()
+    parser.feed(document)
+    return ' '.join(' '.join(parser.blocks).split())
+
+
 @lru_cache(maxsize=1)
 def document_monitors():
     return json.loads(DATA.read_bytes())["documentMonitors"]
@@ -43,12 +49,9 @@ def document_monitors():
 
 def fingerprint(url):
     scope = document_monitors().get(url, {})
-    request = urllib.request.Request(scope.get("mirror", url),headers={'User-Agent':'AnglerToAngler/0.15 public source monitor'})
-    with urllib.request.urlopen(request,timeout=22) as response:
-        body = response.read(20_000_001)
-        mime = response.headers.get_content_type()
-        encoding = response.headers.get_content_charset() or 'utf-8'
-    if len(body)>20_000_000: raise OSError('response too large')
+    if scope.get("format"):
+        return reviewed_fingerprint(url, scope, visible_text)
+    body, mime, encoding = download(scope.get("mirror", url))
     if 'html' in mime:
         try:
             document = body.decode(encoding, errors='replace')
@@ -61,9 +64,7 @@ def fingerprint(url):
             if not words:
                 raise SourceChanged('Empty authority article')
         else:
-            parser = VisibleText()
-            parser.feed(document)
-            words = ' '.join(' '.join(parser.blocks).split())
+            words = visible_text(document)
             if len(words)<500 or re.search(r'just a moment|enable javascript and cookies to continue|checking your browser',words,re.I):
                 raise OSError('source requires interactive review')
         body=words.encode()

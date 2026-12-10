@@ -851,7 +851,7 @@
  "europe-rules.scopes.frbase": "Frankrig · nationalt grundniveau, tjek præfektens bekendtgørelse i henhold til R436-19",
  "europe-rules.scopes.hu": "Ungarn · nationalt mindstemål, tjek reglerne for det pågældende fiskevand",
  "europe-rules.scopes.ie": "Irland · hjemtagning af gedde i henhold til Bye-Law 809",
- "europe-rules.scopes.lt7": "Litauen · kun vande, der er opført i bilag 7",
+ "europe-rules.scopes.lt7": "Litauen · kun vande, der er opført i bilag 7. Brug kun kunstagn og én stang til rovfisk. Højst én gedde må hjemtages pr. tur. Har du ekkolod med, skal alle gedder straks genudsættes.",
  "europe-rules.scopes.ltbase": "Litauen · indlandsvande uden for bilag 2 og 7, tjek den samlede grænse pr. fisketur",
  "europe-rules.scopes.lulocal": "Luxembourg · tyske grænsevande, der er omfattet af vandforvaltningens vejledning",
  "europe-rules.scopes.med26": "2026 · rekreativt ålefiskeri i Middelhavets GFCM-underområder 1–27 og tilhørende brak- og ferskvande",
