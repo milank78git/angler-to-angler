@@ -48,14 +48,6 @@ final class LocalAssetClient extends WebViewClient {
         && path != null
         && path.matches("/[a-z][a-z0-9.-]*")) {
       try {
-        if (context != null && path.equals("/fishing-hours.json") && !request.isForMainFrame()
-            && "GET".equals(request.getMethod()) && HOST.equals(uri.getEncodedAuthority())) {
-          java.util.Map<String, String> headers = new java.util.HashMap<>();
-          headers.put("Cache-Control", "no-store");
-          headers.put("X-Content-Type-Options", "nosniff");
-          return new WebResourceResponse("application/json", "utf-8", 200, "OK", headers,
-              RisFishingConditions.open(uri.getQueryParameter("sid"), uri.getQueryParameter("day")));
-        }
         if (context != null && path.equals("/water-update.json")) {
           return new WebResourceResponse("application/json", "utf-8", 200, "OK",
               java.util.Collections.singletonMap("Cache-Control", "no-store"),

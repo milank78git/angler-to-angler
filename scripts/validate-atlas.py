@@ -11,6 +11,9 @@ import sys
 release = runpy.run_path(str(Path(__file__).with_name("water-release.py")))
 
 
+validate_hours = runpy.run_path(str(Path(__file__).with_name("water_hours.py")))["validate_hours"]
+
+
 def geometry(value, depth):
     if not isinstance(value, list):
         raise ValueError("Invalid geometry")
@@ -23,7 +26,10 @@ def geometry(value, depth):
 
 
 def validate_edition(edition, czech=False):
-    if set(edition) != {"asOf", "waters"} or not isinstance(edition["waters"], list) or not edition["waters"]:
+    expected = {"asOf", "waters"}
+    if czech and "fishingHours" in edition:
+        expected.add("fishingHours")
+    if set(edition) != expected or not isinstance(edition["waters"], list) or not edition["waters"]:
         raise ValueError("Invalid provider edition")
     required = {"id", "number", "provider", "slug", "name"} if czech else {"code", "name"}
     labels = required | {"area", "region", "manager", "kind", "status", "number"}
@@ -42,6 +48,9 @@ def validate_edition(edition, czech=False):
                 continue
             else:
                 raise ValueError("Unexpected fishery field: " + field)
+
+    if czech and "fishingHours" in edition:
+        validate_hours(edition["fishingHours"], {w["id"] for w in edition["waters"] if w["provider"] == "CRS"})
 
 
 def validate(folder, expected_rules=None):

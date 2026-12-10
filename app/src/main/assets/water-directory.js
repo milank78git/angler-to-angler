@@ -30,6 +30,9 @@ export function createWaterDirectory(
       source: source + encodeURIComponent(row.slug),
     });
   }
+  for (const water of waters) {
+    if (water.provider === 'CRS') water.fishingHours = snapshot.fishingHours?.byWater?.[water.key];
+  }
   const outlines = {};
   const countryCodes = new Set(Object.keys(countries));
   for (const [provider, edition] of Object.entries(editions)) {

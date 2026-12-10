@@ -1,4 +1,5 @@
 """Exercise the same release builder as the daily workflow, including isolated failures."""
+from datetime import date, timedelta
 import gzip
 import json
 import runpy
@@ -13,6 +14,73 @@ build = release["build"]
 
 
 class WaterReleaseTest(unittest.TestCase):
+    def test_ris_hours_isolate_exceptions_and_never_extrapolate_dated_responses(self):
+        hours = runpy.run_path(str(root / "scripts/water_hours.py"))
+        start = date(2026, 3, 29)
+        row = {"platny": True, "jeZakazano": False, "datumOd": "2026-01-01", "datumDo": "2026-10-31",
+               "hodOd": "05:00", "hodDo": "12:00"}
+        late = dict(row, hodOd="15:00", hodDo="24:00", poznamka="Main channel only")
+        water, other = "CZ:401001", "CZ:CRS:7"
+        queries = []
+        def fetch(sid, day):
+            queries.append((sid, day))
+            if sid == "42":
+                if day == start + timedelta(days=1):
+                    return {"denniDobaLovu": [row], "kratkodobeHajeni": [{"platny": True}]}
+                if day == start + timedelta(days=2):
+                    raise OSError("Unreachable water")
+                return {"denniDobaLovu": [row, late, row], "kratkodobeHajeni": [{"platny": False}]}
+            if day == start:
+                return {"denniDobaLovu": [row], "podminkaLovu": [
+                    {"druhPodminkyLovu": {"id": 8}, "platny": True, "jeZakazano": True}]}
+            if day == start + timedelta(days=1):
+                return {"denniDobaLovu": [row, dict(late, hodDo="24:99")]}
+            return {"denniDobaLovu": [dict(row, datumOd="2026-08-01"), late]}
+        edition = hours["collect_hours"]({"42": water, "7": other}, start, fetch)
+        self.assertEqual(len(set(queries)), 6)
+        self.assertEqual(edition["byWater"], {
+            water: {"2026-03-29": [["05:00","12:00"], ["15:00","24:00","Main channel only"]]},
+            other: {"2026-03-31": [["15:00","24:00","Main channel only"]]},
+        })
+        validate = hours["validate_hours"]
+        validate(edition, {water, other})
+        with self.assertRaises(ValueError):
+            validate(edition, {water})
+        for day, windows in [("2026-04-01", [["05:00","12:00"]]), ("2026-03-29", [["broken","24:00"]])]:
+            with self.assertRaises(ValueError):
+                validate({"asOf": str(start), "byWater": {water: {day: windows}}}, {water})
+        for invalid in [dict(row, jeZakazano=True), dict(row, datumDo="2026-03-28")]:
+            self.assertEqual(hours["daily_windows"]({"denniDobaLovu": [invalid]}, start), [])
+
+    def test_hours_only_change_and_withdrawal_reach_the_validated_mobile_archive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output, cache = Path(folder) / "out", Path(folder) / "cache"
+            bundled = release["bundled"]()
+            day = "2026-03-29"
+            hours = {"asOf": day, "byWater": {"CZ:401001": {day: [["04:00", "24:00"]]}}}
+            def download(script, *args):
+                if script != "import-czech-waters.py":
+                    raise OSError("Offline test provider")
+                stage = args[-1]
+                stage.mkdir(exist_ok=True)
+                cz = dict(bundled["cz"], fishingHours=hours)
+                (stage / "czech-waters.json").write_text(json.dumps(cz))
+                (stage / "czech-water-shapes.json").write_text(json.dumps(bundled["shapes"]))
+            validate = runpy.run_path(str(root / "scripts/validate-atlas.py"))["validate"]
+            with patch.dict(build.__globals__, {"run_import": download}):
+                build(output, cache, day, True)
+                def accepted():
+                    (output / "manifest.json").write_bytes((cache / "manifest.json").read_bytes())
+                    return validate(output)["cz"]["fishingHours"]
+                self.assertEqual(accepted(), hours)
+                checksum = json.loads((output / "manifest.json").read_bytes())["sha256"]
+                registry = (output / "registry.json").read_bytes()
+                hours["byWater"].clear()
+                build(output, cache, day, True)
+                self.assertEqual(accepted(), hours)
+                self.assertNotEqual(json.loads((output / "manifest.json").read_bytes())["sha256"], checksum)
+                self.assertEqual((output / "registry.json").read_bytes(), registry)
+
     def test_swedish_identity_survives_renames_moves_and_duplicate_reference_points(self):
         identify = runpy.run_path(str(root / "scripts/swedish_water_ids.py"))["identify"]
         old = [{"code":"legacy", "name":"River", "points":[[14, 60]]}]

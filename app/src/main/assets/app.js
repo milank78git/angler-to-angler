@@ -218,6 +218,12 @@ async function start() {
               currentRules = updatedRules;
             }
           }
+          // A pre-hours download can still use an applicable calendar shipped in the APK.
+          // An explicit empty calendar in a newer edition withdraws the bundled hours.
+          if (!Object.hasOwn(release.cz, 'fishingHours')) {
+            const bundled = await json('czech-waters.json');
+            if (bundled.fishingHours?.asOf >= release.cz.asOf) release.cz.fishingHours = bundled.fishingHours;
+          }
           directory = createWaterDirectory(
             currentPack,
             release.cz,
