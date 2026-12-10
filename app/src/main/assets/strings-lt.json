@@ -1193,6 +1193,8 @@
  "tips.title": "Žvejybos patarimai",
  "tips.publish": "Paskelbti patarimą",
  "tips.mine": "Mano patarimai",
+ "tips.invalid": "Patikrinkite pavadinimą, žuvies rūšį, datą ir žvejybos būdą.",
+ "tips.unavailable": "Šis patarimas nebepasiekiamas.",
  "tips.rate_once": "Kito žvejo patarimą gali įvertinti vieną kartą.",
  "settings.machine_translation": "mašininis vertimas",
  "settings.machine_translation_notice": "Ši kalba naudoja mašininį vertimą, kurio dar nepatikrino gimtakalbis. Kai kurie tekstai gali būti netikslūs. Teisiniai tekstai ir sutikimas rodomi anglų kalba.",

@@ -1193,6 +1193,8 @@
  "tips.title": "Porady wędkarskie",
  "tips.publish": "Opublikuj poradę",
  "tips.mine": "Moje porady",
+ "tips.invalid": "Sprawdź tytuł, gatunek ryby, datę i technikę.",
+ "tips.unavailable": "Ta porada nie jest już dostępna.",
  "tips.rate_once": "Poradę innego wędkarza możesz ocenić jeden raz.",
  "settings.machine_translation": "tłumaczenie maszynowe",
  "settings.machine_translation_notice": "Ten język korzysta z tłumaczenia maszynowego, którego nie sprawdził jeszcze rodzimy użytkownik języka. Niektóre teksty mogą być niedokładne. Teksty prawne i zgody są wyświetlane po angielsku.",

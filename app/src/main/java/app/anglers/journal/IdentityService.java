@@ -140,14 +140,8 @@ final class IdentityService {
     return request("/rest/v1/rpc/angler_" + operation, token, args);
   }
 
-  /** Send the purchase token to the authenticated Play verification endpoint. */
-  void verifyPlay(String bearer, String purchaseToken) throws Exception {
-    JSONObject receipt = request("/functions/v1/play-purchase", bearer, new JSONObject().put("token", purchaseToken));
-    if (!Boolean.TRUE.equals(receipt.opt("verified"))) throw new IOException("Purchase verification incomplete");
-  }
-
   /** Perform the configured account service request and propagate its HTTP outcome. */
-  private JSONObject request(String path, String token, JSONObject data) throws Exception {
+  JSONObject request(String path, String token, JSONObject data) throws Exception {
     return request(path, token, data, data == null ? "GET" : "POST");
   }
 

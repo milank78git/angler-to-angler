@@ -234,6 +234,12 @@ final class PlayStore implements PurchasesUpdatedListener {
     } catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
   }
 
+  /** Send the purchase token to the authenticated Play verification endpoint. */
+  private static void verifyPlay(IdentityService service, String bearer, String purchaseToken) throws Exception {
+    JSONObject receipt = service.request("/functions/v1/play-purchase", bearer, new JSONObject().put("token", purchaseToken));
+    if (!Boolean.TRUE.equals(receipt.opt("verified"))) throw new java.io.IOException("Purchase verification incomplete");
+  }
+
   /** Verify the provider receipt off the UI thread and publish its delivery status. */
   private void verify(String token) {
     worker.execute(() -> {
@@ -242,10 +248,10 @@ final class PlayStore implements PurchasesUpdatedListener {
         IdentityService service = new IdentityService(activity);
         IdentityService.Session auth = AccountStore.online(activity, service, subject, null);
         try {
-          service.verifyPlay(auth.access, token);
+          verifyPlay(service, auth.access, token);
         } catch (IdentityService.HttpFailure error) {
           if (error.status != 401) throw error;
-          service.verifyPlay(AccountStore.online(activity, service, subject, auth).access, token);
+          verifyPlay(service, AccountStore.online(activity, service, subject, auth).access, token);
         }
         verified = true;
       } catch (Exception unavailable) {

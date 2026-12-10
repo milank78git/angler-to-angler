@@ -30,7 +30,7 @@ test('a legacy trip and a pruned history do not stop other records; restoration 
     { key: 'trip/legacy', revision: 2, parts: ['old'], format: 1 },
     { key: 'trip/restore', revision: 1, parts: [hash(payload)], format: 2 },
   ];
-  let photoReply, holdList = false, releaseList;
+  let photoReply, holdList = false, releaseList, failNextList = false;
   const writes = [], operations = [];
   window.Device = {
     subjectId: () => 'owner',
@@ -43,6 +43,7 @@ test('a legacy trip and a pruned history do not stop other records; restoration 
         case 'list': {
           const result = { rows: args.after ? [] : page, floor: 17, photoFormat: 2, photoRevision: '1' };
           if (holdList) { holdList = false; releaseList = () => reply(result); return; }
+          if (failNextList && !args.after) { failNextList = false; return queueMicrotask(() => window.profileReply(id, 503, null)); }
           return reply(result);
         }
         case 'photo_list': return reply({photos: [], revision: '1'});
@@ -102,7 +103,11 @@ test('a legacy trip and a pruned history do not stop other records; restoration 
   panel.querySelector('[data-action="sync.retry"]').click();
   await until(() => !!releaseList);
   chooseCopy();
+  failNextList = true;
   releaseList();
+  await until(() => panel.dataset.state === 'failed');
+  assert.equal(writes.filter(w => w.key === 'trip/deleted').length, 0);
+  panel.querySelector('[data-action="sync.retry"]').click();
   await until(() => panel.dataset.state === 'done');
   assert.equal(writes.filter(w => w.key === 'trip/deleted').length, 1);
   assert.equal((await Journal.syncHistory(['owner', '', 'trip/deleted'])).held, false);

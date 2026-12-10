@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {fulfill,digest}=require('../supabase/functions/play-purchase/verify.mjs');
+const {fulfill,digest}=require('../legacy/commerce/edge/verify.mjs');
 
 /** Build a provider-shaped completed receipt without embedding any client-supplied price. */
 async function regionalReceipt(holder, sku, region, testPurchase = false) {
@@ -82,7 +82,7 @@ test('verified test pack, replay after consume failure, mismatched account, pend
 });
 
 test('authenticated push delivery handles app-closed completion, separate stores and full refunds',async()=>{
-  const {processNotification}=require('../supabase/functions/play-purchase/verify.mjs');
+  const {processNotification}=require('../legacy/commerce/edge/verify.mjs');
   const holder='push-owner', token='push-token', account=await digest(holder);
   const sku='credits_50', grants=[], voids=[];
   const receipt={obfuscatedExternalAccountId:account,orderId:'fixture',regionCode:'GB',testPurchaseContext:{},
@@ -102,7 +102,7 @@ test('authenticated push delivery handles app-closed completion, separate stores
 });
 
 test('authenticated push terminates malformed messages and retries unavailable dependencies', async () => {
-  const { deliverPush } = require('../supabase/functions/play-purchase/verify.mjs');
+  const { deliverPush } = require('../legacy/commerce/edge/verify.mjs');
   const subscription = 'projects/p/subscriptions/receipts', warnings = [];
   const token = 'fixture-once', sku = 'credits_50_czk';
   const event = { packageName: 'app.anglers.journal', oneTimeProductNotification: { notificationType: 1, sku, purchaseToken: token } };

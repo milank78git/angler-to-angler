@@ -1206,6 +1206,8 @@
   "tips.title": "Rybářské tipy",
   "tips.publish": "Zveřejnit tip",
   "tips.mine": "Moje tipy",
+  "tips.invalid": "Zkontroluj název, druh ryby, datum a popis techniky.",
+  "tips.unavailable": "Tento tip už není dostupný.",
   "tips.rate_once": "Tip jiného rybáře můžeš ohodnotit jednou.",
   "settings.machine_translation": "strojový překlad",
   "settings.machine_translation_notice": "Tento jazyk používá strojový překlad, který zatím nezkontroloval rodilý mluvčí. Některé texty mohou být nepřesné. Právní texty a souhlas se zobrazují anglicky.",

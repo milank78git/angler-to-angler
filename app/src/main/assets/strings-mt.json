@@ -1193,6 +1193,8 @@
  "tips.title": "Pariri tas-sajd",
  "tips.publish": "Ippubblika parir",
  "tips.mine": "Il-pariri tiegħi",
+ "tips.invalid": "Iċċekkja t-titlu, l-ispeċi tal-ħut, id-data u t-teknika.",
+ "tips.unavailable": "Dan il-parir m’għadux disponibbli.",
  "tips.rate_once": "Tista' tivvaluta l-parir ta' sajjied ieħor darba biss.",
  "settings.machine_translation": "traduzzjoni awtomatika",
  "settings.machine_translation_notice": "Din il-lingwa tuża traduzzjoni awtomatika li għadu ma rrevediha ebda kelliem nattiv. Xi testi jistgħu ma jkunux preċiżi. It-testi legali u l-kunsens jintwerew bl-Ingliż.",

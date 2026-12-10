@@ -1193,6 +1193,8 @@
  "tips.title": "Sfaturi de pescuit",
  "tips.publish": "Publică un sfat",
  "tips.mine": "Sfaturile mele",
+ "tips.invalid": "Verifică titlul, specia de pește, data și tehnica.",
+ "tips.unavailable": "Acest sfat nu mai este disponibil.",
  "tips.rate_once": "Poți evalua o singură dată sfatul altui pescar.",
  "settings.machine_translation": "traducere automată",
  "settings.machine_translation_notice": "Această limbă folosește o traducere automată pe care încă nu a verificat-o niciun vorbitor nativ. Unele texte pot fi inexacte. Textele juridice și consimțământul sunt afișate în engleză.",

@@ -1,6 +1,10 @@
 package app.anglers.journal;
 
 import android.app.Activity;
+import android.util.JsonReader;
+import android.util.JsonToken;
+import java.io.IOException;
+import java.io.StringReader;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
@@ -113,9 +117,13 @@ final class JournalProfileRequests implements AutoCloseable {
   /** Distinguish invalid WebView input from a failed upstream response. */
   private void dispatch(int id, String operation, String body) {
     org.json.JSONObject args;
-    try {
+    try (JsonReader reader = new JsonReader(new StringReader(body))) {
+      // Android's JSONObject accepts unquoted keys and ignores content after the object.
+      if (reader.peek() != JsonToken.BEGIN_OBJECT) throw new IOException("Expected an object");
+      reader.skipValue();
+      if (reader.peek() != JsonToken.END_DOCUMENT) throw new IOException("Trailing input");
       args = new org.json.JSONObject(body);
-    } catch (org.json.JSONException invalid) {
+    } catch (IOException | org.json.JSONException invalid) {
       reply(id, 400, "null");
       return;
     }

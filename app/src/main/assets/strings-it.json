@@ -1193,6 +1193,8 @@
  "tips.title": "Consigli di pesca",
  "tips.publish": "Pubblica un consiglio",
  "tips.mine": "I miei consigli",
+ "tips.invalid": "Controlla il titolo, la specie di pesce, la data e la tecnica.",
+ "tips.unavailable": "Questo consiglio non è più disponibile.",
  "tips.rate_once": "Puoi valutare una sola volta il consiglio di un altro pescatore.",
  "settings.machine_translation": "traduzione automatica",
  "settings.machine_translation_notice": "Questa lingua usa una traduzione automatica che nessun madrelingua ha ancora revisionato. Alcuni testi potrebbero essere imprecisi. I testi legali e il consenso sono mostrati in inglese.",

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { waterReports } from '../../app/src/main/assets/water-reports.js';
-import { purchaseRating, bindPurchaseRating, authorRating } from '../../app/src/main/assets/tip-ratings.js';
+import { purchaseRating, bindPurchaseRating } from '../../legacy/commerce/purchase-ratings.js';
+import { authorRating } from '../../app/src/main/assets/tip-ratings.js';
 import { replaceMarkup } from '../../app/src/main/assets/markup.js';
 
 const criteria = ['accuracy', 'technique', 'match'];

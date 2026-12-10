@@ -13,7 +13,7 @@ import {
   commercePublish,
   commerceBuy,
   enrollment,
-} from '../../app/src/main/assets/commerce.js';
+} from '../../legacy/commerce/commerce.js';
 import { profileScreen } from '../../app/src/main/assets/profiles.js';
 import { replaceMarkup } from '../../app/src/main/assets/markup.js';
 import { emptyState } from '../../app/src/main/assets/ui.js';

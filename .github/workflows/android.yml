@@ -43,8 +43,8 @@ jobs:
           sudo -u postgres env PGDATABASE=angler_fixture python3 "$fixture/tests/payout-race.py"
           # Exercise device and push deliveries against the real ledger in an independent fixture.
           sudo -u postgres createdb -T angler_fixture angler_payment_test
-          install -d "$fixture/supabase/functions/play-purchase"
-          install -m644 supabase/functions/play-purchase/verify.mjs "$fixture/supabase/functions/play-purchase/"
+          install -d "$fixture/legacy/commerce/edge"
+          install -m644 legacy/commerce/edge/verify.mjs "$fixture/legacy/commerce/edge/"
           install -m644 tests/play-ledger-integration.mjs "$fixture/tests/"
           sudo -u postgres env PGDATABASE=angler_payment_test node "$fixture/tests/play-ledger-integration.mjs"
           # Rehearse statement import and payout recovery through the shipped operator CLI.
@@ -125,7 +125,6 @@ jobs:
           mkdir -p build/coverage
           node --test --experimental-test-coverage \
             --test-coverage-include='app/src/main/assets/*.js' --test-coverage-include='web/**/*.js' \
-            --test-coverage-include='supabase/functions/play-purchase/*.mjs' \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=lcov --test-reporter-destination=build/coverage/application.lcov tests/*.test.cjs
       - name: Annotate runtime functions and calls

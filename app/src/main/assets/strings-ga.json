@@ -1193,6 +1193,8 @@
  "tips.title": "Leideanna iascaireachta",
  "tips.publish": "Foilsigh leid",
  "tips.mine": "Mo leideanna",
+ "tips.invalid": "Seiceáil an teideal, an speiceas éisc, an dáta agus an teicníc.",
+ "tips.unavailable": "Níl an leid seo ar fáil a thuilleadh.",
  "tips.rate_once": "Is féidir leat leid slatiascaire eile a rátáil uair amháin.",
  "settings.machine_translation": "aistriúchán meaisín",
  "settings.machine_translation_notice": "Úsáideann an teanga seo aistriúchán meaisín nár athbhreithnigh cainteoir dúchais fós. D’fhéadfadh roinnt téacsanna a bheith míchruinn. Taispeántar téacsanna dlí agus toiliú i mBéarla.",

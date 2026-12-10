@@ -92,7 +92,6 @@ async function run(resolution, retryRevision = true, allowUnchanged = false) {
   }
   busy = true;
   const choices = new Map(pendingChoices);
-  pendingChoices.clear();
   notify('working');
   let reread;
   try {
@@ -100,7 +99,8 @@ async function run(resolution, retryRevision = true, allowUnchanged = false) {
   } finally {
     busy = false;
     notify(status);
-    if (pendingChoices.size && enabled()) await run();
+    // A transient read failure leaves the original choice for a later retry; only newer input runs now.
+    if ([...pendingChoices].some(([key, choice]) => choices.get(key) !== choice) && enabled()) await run();
     else if (again) {
       again = false;
       schedule();
@@ -293,6 +293,9 @@ async function synchronize(choices, retryRevision, allowUnchanged) {
     if (!enabled()) return;
     if (mediaSupported && enabled())
       await refreshPhotoLeases(call, subject, prefix, uploaded || changed ? null : mediaRevision);
+    for (const [key, choice] of choices) {
+      if (pendingChoices.get(key) === choice) pendingChoices.delete(key);
+    }
     conflicts = detected;
     deviceOnly = retained;
     if (conflicts.length) notify('conflict');

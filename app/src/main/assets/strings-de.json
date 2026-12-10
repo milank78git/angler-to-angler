@@ -1193,6 +1193,8 @@
  "tips.title": "Angeltipps",
  "tips.publish": "Tipp veröffentlichen",
  "tips.mine": "Meine Tipps",
+ "tips.invalid": "Prüfe den Titel, die Fischart, das Datum und die Technik.",
+ "tips.unavailable": "Dieser Tipp ist nicht mehr verfügbar.",
  "tips.rate_once": "Den Tipp eines anderen Anglers kannst du einmal bewerten.",
  "settings.machine_translation": "maschinelle Übersetzung",
  "settings.machine_translation_notice": "Diese Sprache verwendet eine maschinelle Übersetzung, die noch nicht von Muttersprachlern geprüft wurde. Einige Texte können ungenau sein. Rechtstexte und Einwilligungen werden auf Englisch angezeigt.",

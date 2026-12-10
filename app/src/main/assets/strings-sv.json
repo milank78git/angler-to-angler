@@ -1193,6 +1193,8 @@
  "tips.title": "Fisketips",
  "tips.publish": "Publicera ett tips",
  "tips.mine": "Mina tips",
+ "tips.invalid": "Kontrollera rubriken, fiskarten, datumet och tekniken.",
+ "tips.unavailable": "Det här tipset är inte längre tillgängligt.",
  "tips.rate_once": "Du kan betygsätta en annan fiskares tips en gång.",
  "settings.machine_translation": "maskinöversättning",
  "settings.machine_translation_notice": "Det här språket använder en maskinöversättning som ingen med språket som modersmål har granskat ännu. Vissa texter kan vara felaktiga. Juridiska texter och samtycke visas på engelska.",

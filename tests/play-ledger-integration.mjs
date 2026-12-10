@@ -8,7 +8,7 @@ import {
   digest,
   fulfill,
   IneligiblePurchase,
-} from '../supabase/functions/play-purchase/verify.mjs';
+} from '../legacy/commerce/edge/verify.mjs';
 
 globalThis.crypto ??= webcrypto;
 function sql(statement, variables = {}) {

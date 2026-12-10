@@ -1193,6 +1193,8 @@
  "tips.title": "Fisketips",
  "tips.publish": "Udgiv et tip",
  "tips.mine": "Mine tips",
+ "tips.invalid": "Kontrollér titlen, fiskearten, datoen og teknikken.",
+ "tips.unavailable": "Dette tip er ikke længere tilgængeligt.",
  "tips.rate_once": "Du kan bedømme en anden lystfiskers tip én gang.",
  "settings.machine_translation": "maskinoversættelse",
  "settings.machine_translation_notice": "Dette sprog bruger en maskinoversættelse, som endnu ikke er gennemgået af en person med sproget som modersmål. Nogle tekster kan være upræcise. Juridiske tekster og samtykke vises på engelsk.",

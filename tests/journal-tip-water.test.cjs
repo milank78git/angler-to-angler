@@ -19,9 +19,10 @@ test('journal tips retain the selected water through the real editor and publica
     localeTag: () => 'en',
     profileRequest(id, operation, body) {
       const args = JSON.parse(body);
-      calls.push({ operation, args });
-      assert.ok(['market_detail', 'market_publish'].includes(operation), operation);
-      queueMicrotask(() => window.profileReply(id, 200, operation === 'market_detail' ? savedOffer : {}));
+      assert.equal(operation, 'tips');
+      assert.ok(['detail', 'publish'].includes(args.op));
+      calls.push({ operation: args.op, args: args.args });
+      queueMicrotask(() => window.profileReply(id, 200, args.op === 'detail' ? savedOffer : {}));
     },
   };
   for (const [key, value] of Object.entries({
@@ -56,7 +57,7 @@ test('journal tips retain the selected water through the real editor and publica
   await loadDictionary();
   const { Journal } = await import('../app/src/main/assets/journal.js');
   const { tripScreen } = await import('../app/src/main/assets/trips.js');
-  const { marketEditor } = await import('../app/src/main/assets/market.js');
+  const { tipEditor } = await import('../app/src/main/assets/tips.js');
   const { Navigation } = await import('../app/src/main/assets/navigation.js');
   const pack = json('catalog.json');
   const pilot = { ...pack.waters[0], key: 'CZ:' + pack.waters[0].id, country: 'CZ', zone: 'Europe/Prague' };
@@ -98,7 +99,7 @@ test('journal tips retain the selected water through the real editor and publica
   let rendering = Promise.resolve();
   const nav = new Navigation(
     (view) => {
-      const renderer = { trip: tripScreen, marketEditor }[view.route.page];
+      const renderer = { trip: tripScreen, marketEditor: tipEditor }[view.route.page];
       assert.ok(renderer, 'Unexpected destination: ' + view.route.page);
       rendering = renderer({ view, nav, pack, waterDirectory });
       return rendering;
@@ -158,7 +159,7 @@ test('journal tips retain the selected water through the real editor and publica
       assert.ok(by('offer-water').selectedOptions[0].textContent.includes(water.name));
       assert.equal(
         document.querySelector('#screen h1').textContent,
-        json('strings-en.json')['common.offer_a_technique'],
+        json('strings-en.json')['tips.publish'],
       );
       assert.equal(by('screen').textContent.includes('Private'), false);
       assert.equal(JSON.stringify(nav.current.route).includes('49.12345'), false);
@@ -197,6 +198,7 @@ test('journal tips retain the selected water through the real editor and publica
         by('offer-' + id).value = value;
         by('offer-' + id).dispatchEvent(new Event('input', { bubbles: true }));
       }
+      assert.equal(by('offer-price'), null);
       by('market-form').requestSubmit();
       assert.equal(by('confirmation').open, true);
       const preview = by('confirmation-message').textContent;
@@ -213,7 +215,7 @@ test('journal tips retain the selected water through the real editor and publica
       await nextTurn();
       await rendering;
       assert.equal(calls.length, 1);
-      assert.equal(calls[0].operation, 'market_publish');
+      assert.equal(calls[0].operation, 'publish');
       assert.deepEqual(calls[0].args.draft, {
         title: 'The evening drift',
         species: 'Esox lucius',
@@ -221,8 +223,6 @@ test('journal tips retain the selected water through the real editor and publica
         timeZone: water?.zone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
         access: 'shore',
         water: water?.key || null,
-        price: 10,
-        limit: null,
         technique: 'Work the bank slowly at dusk.',
       });
       assert.equal(nav.current.route.page, 'trip');
@@ -248,8 +248,6 @@ test('journal tips retain the selected water through the real editor and publica
       species: 'Esox lucius',
       technique: 'Saved fishing tip text',
       access: 'boat',
-      price: 12,
-      sold: 0,
       revision: 2,
     };
     nav.open('marketEditor', { id: savedOffer.id, water: pilot.key, day });
