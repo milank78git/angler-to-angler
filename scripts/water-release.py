@@ -4,8 +4,10 @@ from datetime import date
 import gzip
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 
@@ -46,7 +48,54 @@ def validate_size(rows, previous):
 
 
 def run_import(script, *args):
-    subprocess.run([sys.executable, str(ROOT / "scripts" / script), *map(str, args)], check=True)
+    result = subprocess.run([sys.executable, str(ROOT / "scripts" / script), *map(str, args)],
+                            stderr=subprocess.PIPE, text=True)
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    result.check_returncode()
+
+
+def source_failure(key, error, edition, stamp, warnings, failures):
+    """Only an importer's explicit network exit may reuse a valid previous edition."""
+    reason = (error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error))
+    if isinstance(error, subprocess.CalledProcessError) and error.returncode == 75:
+        try:
+            validator = runpy.run_path(str(ROOT / "scripts/validate-atlas.py"))
+            validator["validate_edition"](edition, czech=key == "CZ")
+            if date.fromisoformat(edition["asOf"]) > date.fromisoformat(stamp):
+                raise ValueError("Future source edition")
+            identity = "id" if key == "CZ" else "code"
+            if len({row[identity] for row in edition["waters"]}) != len(edition["waters"]):
+                raise ValueError("Duplicate source identity")
+        except (ValueError, KeyError, TypeError, AttributeError) as invalid:
+            reason = f"Source unavailable and no usable previous edition: {invalid}"
+        else:
+            warnings.append(f'{key}: Source unavailable; keeping {len(edition["waters"])} waters '
+                            f'from {edition["asOf"]}. {reason}')
+            return
+    failures.append(key + ": " + reason)
+
+
+def report_sources(cache):
+    """Fail closed on missing reports; warnings never suppress real import failures."""
+    sections = []
+    status = 0
+    for filename, level, title in (("source-warnings.txt", "warning", "Retained water editions"),
+                                   ("failed-sources.txt", "error", "Water source errors")):
+        content = (cache / filename).read_text()
+        if not content.strip():
+            continue
+        sections.append("### " + title + "\n\n" + content + "\n")
+        for line in content.splitlines():
+            # Source errors are data, not GitHub workflow command syntax.
+            escaped = line.replace("%", "%25").replace("\r", "%0D")
+            print(f"::{level}::{escaped}")
+        if level == "error":
+            status = 1
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a", encoding="utf-8") as report:
+            report.write("## Water source update\n\n" + ("\n".join(sections) or "All water sources completed.\n"))
+    return status
 
 
 def build(output, cache, stamp, refresh):
@@ -60,6 +109,10 @@ def build(output, cache, stamp, refresh):
     members = read(ROOT / "data/europe/places.json")
     if any(meta["country"] not in members for meta in sources["providers"].values()):
         raise ValueError("Water provider outside the EU atlas")
+    # A new provider can fall back to a checked-in edition during its first outage.
+    baseline = read(ASSETS / "europe-waters.json")
+    atlas["europe"] = {**baseline, **atlas["europe"]}
+    warnings = []
     failures = []
     if refresh:
         try:
@@ -72,8 +125,8 @@ def build(output, cache, stamp, refresh):
                     or new.get("fishingHours") != atlas["cz"].get("fishingHours")
                     or new.get("speciesRules") != atlas["cz"].get("speciesRules")):
                 atlas["cz"], atlas["shapes"] = new, shapes
-        except (ValueError, OSError, subprocess.SubprocessError) as err:
-            failures.append("CZ: " + str(err))
+        except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as err:
+            source_failure("CZ", err, atlas.get("cz"), stamp, warnings, failures)
         for key in sources["providers"]:
             try:
                 path = cache / (key + ".json")
@@ -88,19 +141,16 @@ def build(output, cache, stamp, refresh):
                 validate_size(new["waters"], old)
                 if new["waters"] != old:
                     atlas["europe"][key] = new
-            except (ValueError, OSError, subprocess.SubprocessError) as err:
-                failures.append(key + ": " + str(err))
-    # A new provider with a checked-in baseline remains usable during its first upstream outage.
-    baseline = read(ASSETS / "europe-waters.json")
-    editions = {**baseline, **atlas["europe"]}
-    atlas["europe"] = {k: editions[k] for k in sources["providers"] if k in editions}
+            except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as err:
+                source_failure(key, err, atlas["europe"].get(key), stamp, warnings, failures)
+    atlas["europe"] = {k: atlas["europe"][k] for k in sources["providers"] if k in atlas["europe"]}
     sources["providers"] = {k: sources["providers"][k] for k in atlas["europe"]}
     atlas["sources"] = sources
     atlas["anglingRules"] = {name: (ASSETS / name).read_text() for name in ("catalog.json", "europe-rules.json")}
     write_edition(atlas, output, cache)
-    (cache / "failed-sources.txt").write_text("\n".join(failures))
-    for failure in failures:
-        print("::warning::Keeping the previous edition for " + failure)
+    for name, rows in (("source-warnings.txt", warnings), ("failed-sources.txt", failures)):
+        (cache / name).write_text("".join(row + "\n" for row in rows), encoding="utf-8")
+    return report_sources(cache)
 
 
 def edition_date(atlas):
@@ -133,4 +183,4 @@ if __name__ == "__main__":
     p.add_argument("--refresh", action="store_true")
     p.add_argument("--as-of", type=date.fromisoformat, required=True)
     args = p.parse_args()
-    build(args.output, args.cache, args.as_of.isoformat(), args.refresh)
+    sys.exit(build(args.output, args.cache, args.as_of.isoformat(), args.refresh))

@@ -1,8 +1,14 @@
 """Exercise the same release builder as the daily workflow, including isolated failures."""
 from datetime import date, timedelta
+from contextlib import redirect_stdout
+from copy import deepcopy
 import gzip
+import io
 import json
+import os
 import runpy
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +20,120 @@ build = release["build"]
 
 
 class WaterReleaseTest(unittest.TestCase):
+    def setUp(self):
+        # Expected error annotations belong to fixtures, not to the CI run's annotations.
+        self.enterContext(redirect_stdout(io.StringIO()))
+        self.enterContext(patch.dict(os.environ, GITHUB_STEP_SUMMARY=""))
+
+    def published(self, output, cache):
+        """A complete previous publication, including providers added after the APK baseline."""
+        atlas = release["bundled"]()
+        extra = release["read"](root / "data/europe/water-providers.json")
+        for key in extra:
+            atlas["europe"].setdefault(key, {"asOf": "2026-11-24", "waters": [
+                {"code": "retained", "name": "Previously published water"}]})
+        output.mkdir()
+        (output / "atlas.json.gz").write_bytes(gzip.compress(release["encode"](atlas)))
+        self.assertEqual(build(output, cache, "2026-12-11", False), 0)
+        return json.loads(gzip.decompress((output / "atlas.json.gz").read_bytes()))
+
+    @staticmethod
+    def unavailable(*args):
+        raise subprocess.CalledProcessError(75, list(map(str, args)))
+
+    def test_network_fallback_is_warning_and_other_sources_still_update(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as log:
+            output, cache = Path(folder) / "out", Path(folder) / "cache"
+            before = self.published(output, cache)
+            def download(script, *args):
+                if args[0] != "IFI":
+                    self.unavailable(script, *args)
+                edition = deepcopy(before["europe"]["IFI"])
+                edition["waters"][0]["name"] = "Updated Irish water"
+                edition["asOf"] = "2026-12-11"
+                args[1].write_text(json.dumps(edition))
+            with patch.dict(build.__globals__, run_import=download):
+                self.assertEqual(build(output, cache, "2026-12-11", True), 0)
+            after = json.loads(gzip.decompress((output / "atlas.json.gz").read_bytes()))
+            self.assertEqual(after["europe"]["AGE"], before["europe"]["AGE"])
+            self.assertEqual(after["cz"], before["cz"])
+            self.assertEqual(after["europe"]["IFI"]["waters"][0]["name"], "Updated Irish water")
+            self.assertEqual((cache / "failed-sources.txt").read_text(), "")
+            self.assertIn("AGE: Source unavailable; keeping 295 waters from 2026-11-24", log.getvalue())
+            self.assertNotIn("::error::", log.getvalue())
+            (output / "manifest.json").write_bytes((cache / "manifest.json").read_bytes())
+            runpy.run_path(str(root / "scripts/validate-atlas.py"))["validate"](output)
+
+    def test_importer_and_local_io_failures_stay_fatal_despite_previous_data(self):
+        for failure in (subprocess.CalledProcessError(1, ["importer"]), OSError("disk full")):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+                output, cache = Path(folder) / "out", Path(folder) / "cache"
+                self.published(output, cache)
+                visited = []
+                def download(script, *args):
+                    visited.append(args[0])
+                    if args[0] == "AGE":
+                        raise failure
+                    self.unavailable(script, *args)
+                with patch.dict(build.__globals__, run_import=download):
+                    self.assertEqual(build(output, cache, "2026-12-11", True), 1)
+                self.assertIn("PZW", visited)
+                self.assertIn("AGE:", (cache / "failed-sources.txt").read_text())
+                self.assertNotIn("AGE:", (cache / "source-warnings.txt").read_text())
+
+    def test_unavailable_source_without_any_baseline_is_an_error(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            output, cache = Path(folder) / "out", Path(folder) / "cache"
+            # PZW has no bundled baseline and no previous publication in this fixture.
+            with patch.dict(build.__globals__, run_import=self.unavailable):
+                self.assertEqual(build(output, cache, "2026-12-11", True), 1)
+            self.assertIn("PZW: Source unavailable and no usable previous edition", (cache / "failed-sources.txt").read_text())
+            # AGE does have a reviewed bundled edition and remains a warning.
+            self.assertIn("AGE:", (cache / "source-warnings.txt").read_text())
+
+    def test_invalid_fallback_and_invalid_new_data_are_never_downgraded(self):
+        for edition in (None, {}, {"asOf": "2026-11-24", "waters": []},
+                        {"asOf": "2099-01-01", "waters": [{"code": "1", "name": "Future"}]},
+                        {"asOf": "2026-11-24", "waters": [{"code": "1", "name": "Duplicate"}] * 2}):
+            warnings, failures = [], []
+            release["source_failure"]("AGE", subprocess.CalledProcessError(75, ["importer"]),
+                                      edition, "2026-12-11", warnings, failures)
+            self.assertFalse(warnings)
+            self.assertEqual(len(failures), 1)
+        for payload in ("invalid json", '{"asOf":"2026-12-11","waters":[]}'):
+            with self.subTest(payload=payload), tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+                output, cache = Path(folder) / "out", Path(folder) / "cache"
+                self.published(output, cache)
+                def download(script, *args):
+                    if args[0] != "AGE":
+                        self.unavailable(script, *args)
+                    args[1].write_text(payload)
+                with patch.dict(build.__globals__, run_import=download):
+                    self.assertEqual(build(output, cache, "2026-12-11", True), 1)
+                self.assertIn("AGE:", (cache / "failed-sources.txt").read_text())
+
+    def test_artifact_report_cli_warns_but_fails_on_errors_or_missing_reports(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            warning = cache / "source-warnings.txt"
+            failure = cache / "failed-sources.txt"
+            warning.write_text("AGE: retained from 2026-11-24\n")
+            failure.write_text("")
+            def run():
+                return subprocess.run([sys.executable, str(root / "scripts/report-water-sources.py"), folder],
+                                      env={**os.environ, "GITHUB_STEP_SUMMARY": str(cache / "summary")},
+                                      capture_output=True, text=True)
+            accepted = run()
+            self.assertEqual(accepted.returncode, 0)
+            self.assertIn("::warning::AGE:", accepted.stdout)
+            self.assertIn("2026-11-24", (cache / "summary").read_text())
+            failure.write_text("PZW: no usable edition\n")
+            rejected = run()
+            self.assertEqual(rejected.returncode, 1)
+            self.assertIn("::error::PZW:", rejected.stdout)
+            failure.unlink()
+            self.assertNotEqual(run().returncode, 0)
+
     def test_ris_hours_isolate_exceptions_and_never_extrapolate_dated_responses(self):
         hours = runpy.run_path(str(root / "scripts/water_hours.py"))
         start = date(2026, 3, 29)

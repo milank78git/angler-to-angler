@@ -1,9 +1,14 @@
 """Verify the national PZW register is imported atomically across publisher mirrors."""
 import json
+from contextlib import redirect_stderr
+import io
 from pathlib import Path
 import runpy
 import sys
+import tempfile
 import unittest
+from urllib.error import URLError
+from urllib import request
 from unittest.mock import patch
 
 scripts = Path(__file__).resolve().parents[1] / "scripts"
@@ -32,6 +37,37 @@ class PolishRegisterTest(unittest.TestCase):
     def test_duplicate_pages_on_both_hosts_are_reported(self):
         with patch.dict(import_pzw.__globals__, get=lambda *a, **k: page(1)):
             with self.assertRaisesRegex(ValueError, "pzw.pl: Duplicate.*zezwolenia.pzw.pl: Duplicate"):
+                import_pzw()
+
+    def test_both_unreachable_mirrors_preserve_network_failure_type(self):
+        def offline(*args, **kwargs):
+            raise TimeoutError("offline")
+        with patch.dict(import_pzw.__globals__, get=offline):
+            with self.assertRaisesRegex(URLError, "pzw.pl: offline.*zezwolenia.pzw.pl: offline"):
+                import_pzw()
+
+    def test_importer_clis_reserve_exit_75_for_network_failures(self):
+        for script in ("import-czech-waters.py", "import-europe-waters.py"):
+            with self.subTest(script=script), tempfile.TemporaryDirectory() as folder:
+                arguments = ([folder, "--download", "--output", folder] if "czech" in script else ["AGE", folder + "/age.json"])
+                with patch.object(sys, "argv", [script, *arguments, "--as-of", "2026-12-11"]), \
+                        patch.object(request, "urlopen", side_effect=URLError("offline")), \
+                        patch("time.sleep"), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:
+                    runpy.run_path(str(scripts / script), run_name="__main__")
+                self.assertEqual(result.exception.code, 75)
+                for error in (ValueError("invalid data"), OSError("local IO failure"), RuntimeError("importer bug")):
+                    with patch.object(sys, "argv", [script, *arguments, "--as-of", "2026-12-11"]), \
+                            patch.object(request, "urlopen", side_effect=error), patch("time.sleep"), \
+                            self.assertRaises(type(error)):
+                        runpy.run_path(str(scripts / script), run_name="__main__")
+
+    def test_unreachable_mirror_does_not_hide_invalid_primary_data(self):
+        def read(url, **options):
+            if "zezwolenia.pzw.pl" in url:
+                raise TimeoutError("offline")
+            return page(1)
+        with patch.dict(import_pzw.__globals__, get=read):
+            with self.assertRaisesRegex(ValueError, "Duplicate.*offline"):
                 import_pzw()
 
 
