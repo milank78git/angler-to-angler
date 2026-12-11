@@ -1,7 +1,10 @@
 <resources>
   <string name="app_name">Angler to Angler</string>
   <string name="season">Schonzeiten</string>
-  <string name="location_error">Standort nicht verfügbar. Du kannst die Koordinaten von Hand eingeben.</string>
+  <string name="location_error">Das Telefon konnte deinen Standort nicht bestimmen. Versuche es an einem Ort mit besserem Empfang erneut.</string>
+  <string name="location_permission_denied">Erlaube dieser App in den Telefoneinstellungen den Standortzugriff und versuche es erneut.</string>
+  <string name="location_disabled">Die Standortfunktion des Telefons ist ausgeschaltet. Schalte sie ein und versuche es erneut.</string>
+  <string name="location_timeout">Das Telefon konnte deinen Standort nicht rechtzeitig bestimmen. Versuche es an einem Ort mit besserem Empfang erneut.</string>
   <string name="open_error">Keine passende App verfügbar.</string>
   <string name="notify_error">Benachrichtigungen sind deaktiviert.</string>
   <string name="app_name_preview">Angler to Angler · Vorschau</string>

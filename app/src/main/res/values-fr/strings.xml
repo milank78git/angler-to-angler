@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Périodes de fermeture de la pêche</string>
-  <string name="location_error">La position est indisponible. Vous pouvez saisir les coordonnées manuellement.</string>
+  <string name="location_error">Le téléphone n’a pas pu déterminer ta position. Réessaie dans un endroit avec un meilleur signal.</string>
+  <string name="location_permission_denied">Autorise cette application à accéder à ta position dans les paramètres du téléphone, puis réessaie.</string>
+  <string name="location_disabled">La localisation est désactivée sur le téléphone. Active-la et réessaie.</string>
+  <string name="location_timeout">Le téléphone n’a pas déterminé ta position à temps. Réessaie dans un endroit avec un meilleur signal.</string>
   <string name="open_error">Aucune application compatible n’est disponible.</string>
   <string name="notify_error">Les notifications sont désactivées.</string>
   <string name="pack_expired">Les règles locales enregistrées ont expiré. Vérifiez les conditions en vigueur.</string>

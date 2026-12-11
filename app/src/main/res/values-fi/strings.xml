@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Rauhoitusajat</string>
-  <string name="location_error">Sijainti ei ole saatavilla. Voit syöttää koordinaatit käsin.</string>
+  <string name="location_error">Puhelin ei pystynyt määrittämään sijaintiasi. Yritä uudelleen paikassa, jossa on parempi signaali.</string>
+  <string name="location_permission_denied">Salli tämän sovelluksen käyttää sijaintia puhelimen asetuksissa ja yritä uudelleen.</string>
+  <string name="location_disabled">Puhelimen sijainti on pois päältä. Ota se käyttöön ja yritä uudelleen.</string>
+  <string name="location_timeout">Puhelin ei määrittänyt sijaintiasi ajoissa. Yritä uudelleen paikassa, jossa on parempi signaali.</string>
   <string name="open_error">Yhteensopivaa sovellusta ei ole saatavilla.</string>
   <string name="notify_error">Ilmoitukset on poistettu käytöstä.</string>
   <string name="pack_expired">Tallennetut paikalliset säännöt ovat vanhentuneet. Tarkista voimassa olevat ehdot.</string>

@@ -105,7 +105,7 @@ public final class FishingActivity extends LocalizedActivity {
     if (AccountStore.canShareOutsideGroups(this)) playStore = new PlayStore(this, web, subject);
     shares = new CatchShare(this);
     position = new PositionRequest(this, this::positionResult);
-    nearbyPosition = new PositionRequest(this, (id,fix) -> {
+    nearbyPosition = new PositionRequest(this, (id,fix,failure) -> {
       if (foreground && fix != null && FieldAlerts.enabled(this,FieldAlerts.NEARBY))
         signal("window.fieldNearby?.("+fix.getLatitude()+","+fix.getLongitude()+")");
     });
@@ -569,7 +569,7 @@ public final class FishingActivity extends LocalizedActivity {
   }
 
   /** Serialize the native fix or cancellation and preserve the journal's request ID. */
-  private void positionResult(int id, Location fix) {
+  private void positionResult(int id, Location fix, PositionRequest.Failure failure) {
     if (id == CAMERA_FIX) {
       if (PositionRequest.acceptableEvidenceFix(fix)
           && Math.abs(fix.getTime() - cameraReturned) <= 120000L
@@ -592,7 +592,13 @@ public final class FishingActivity extends LocalizedActivity {
       return;
     }
     if (fix == null) {
-      show(R.string.location_error);
+      if (failure != PositionRequest.Failure.CANCELLED) {
+        int message = R.string.location_error;
+        if (failure == PositionRequest.Failure.PERMISSION_DENIED) message = R.string.location_permission_denied;
+        else if (failure == PositionRequest.Failure.LOCATION_DISABLED) message = R.string.location_disabled;
+        else if (failure == PositionRequest.Failure.TIMEOUT) message = R.string.location_timeout;
+        show(message);
+      }
       signal("window.positionResult?.(" + id + ",null)");
       return;
     }

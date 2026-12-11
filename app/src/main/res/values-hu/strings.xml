@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Tilalmi időszakok</string>
-  <string name="location_error">A helyadat nem érhető el. A koordináták kézzel is megadhatók.</string>
+  <string name="location_error">A telefon nem tudta meghatározni a helyzetedet. Próbáld újra egy jobb jelerősségű helyen.</string>
+  <string name="location_permission_denied">Engedélyezd az alkalmazás helyhozzáférését a telefon beállításaiban, majd próbáld újra.</string>
+  <string name="location_disabled">A helymeghatározás ki van kapcsolva a telefonon. Kapcsold be, és próbáld újra.</string>
+  <string name="location_timeout">A telefon nem határozta meg időben a helyzetedet. Próbáld újra egy jobb jelerősségű helyen.</string>
   <string name="open_error">Nincs elérhető kompatibilis alkalmazás.</string>
   <string name="notify_error">Az értesítések ki vannak kapcsolva.</string>
   <string name="pack_expired">A mentett helyi szabályok érvényessége lejárt. Ellenőrizd az aktuális feltételeket.</string>

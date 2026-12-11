@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Забранени периоди за риболов</string>
-  <string name="location_error">Местоположението е недостъпно. Можете да въведете координатите ръчно.</string>
+  <string name="location_error">Телефонът не успя да определи местоположението ти. Опитай отново на място с по-добър сигнал.</string>
+  <string name="location_permission_denied">Разреши достъпа до местоположението за това приложение в настройките на телефона и опитай отново.</string>
+  <string name="location_disabled">Местоположението е изключено на телефона. Включи го и опитай отново.</string>
+  <string name="location_timeout">Телефонът не успя да определи местоположението ти навреме. Опитай отново на място с по-добър сигнал.</string>
   <string name="open_error">Няма съвместимо приложение.</string>
   <string name="notify_error">Известията са изключени.</string>
   <string name="pack_expired">Местните правила вече не са актуални. Проверете действащите условия.</string>

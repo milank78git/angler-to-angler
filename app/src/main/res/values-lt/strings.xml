@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Žvejybos draudimo laikotarpiai</string>
-  <string name="location_error">Vietos nustatyti nepavyko. Koordinates galite įvesti patys.</string>
+  <string name="location_error">Telefonui nepavyko nustatyti tavo buvimo vietos. Bandyk dar kartą ten, kur signalas stipresnis.</string>
+  <string name="location_permission_denied">Telefono nustatymuose leisk šiai programėlei pasiekti buvimo vietą ir bandyk dar kartą.</string>
+  <string name="location_disabled">Vietos nustatymas telefone išjungtas. Įjunk jį ir bandyk dar kartą.</string>
+  <string name="location_timeout">Telefonas laiku nenustatė tavo buvimo vietos. Bandyk dar kartą ten, kur signalas stipresnis.</string>
   <string name="open_error">Nėra suderinamos programėlės.</string>
   <string name="notify_error">Pranešimai išjungti.</string>
   <string name="pack_expired">Išsaugotos vietos taisyklės nebegalioja. Patikrinkite galiojančias sąlygas.</string>

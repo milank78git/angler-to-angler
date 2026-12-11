@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Fredningstider</string>
-  <string name="location_error">Din position er ikke tilgængelig. Du kan indtaste koordinaterne manuelt.</string>
+  <string name="location_error">Telefonen kunne ikke bestemme din position. Prøv igen et sted med bedre signal.</string>
+  <string name="location_permission_denied">Tillad adgang til position for denne app i telefonens indstillinger, og prøv igen.</string>
+  <string name="location_disabled">Position er slået fra på telefonen. Slå den til, og prøv igen.</string>
+  <string name="location_timeout">Telefonen kunne ikke bestemme din position i tide. Prøv igen et sted med bedre signal.</string>
   <string name="open_error">Ingen kompatibel app er tilgængelig.</string>
   <string name="notify_error">Notifikationer er slået fra.</string>
   <string name="pack_expired">De lokale regler er udløbet. Tjek de gældende vilkår.</string>
