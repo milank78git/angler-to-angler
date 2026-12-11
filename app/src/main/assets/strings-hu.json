@@ -1206,7 +1206,7 @@
  "methods.technique": "Horgásztechnika",
  "methods.boat": "Csónakos horgászat",
  "methods.day": "A horgászat dátuma",
- "methods.include_conditional": "Helyi feltételekhez kötött engedélyek is",
+ "methods.include_conditional": "Feltételes engedélyek bevonása",
  "methods.coverage": "Ellenőrzött napi szabályok egyelőre csak a csehországi ČRS vizeire érhetők el. A hiányzó vagy lejárt adat nem engedély. A csónak és a technika szűrőjének egyszerre kell teljesülnie.",
  "methods.empty": "Nincs megerősített engedély erre a választásra és dátumra. Próbáljon másik dátumot, vagy vegye figyelembe a helyi feltételeket. Az adathiány nem jelent tilalmat.",
  "methods.check_conditions": "Horgászati feltételek",

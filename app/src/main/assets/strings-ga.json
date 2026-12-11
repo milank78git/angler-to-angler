@@ -1206,7 +1206,7 @@
  "methods.technique": "Teicníc iascaireachta",
  "methods.boat": "Iascaireacht ó bhád",
  "methods.day": "Dáta iascaireachta",
- "methods.include_conditional": "Cuir ceadanna le coinníollacha áitiúla san áireamh",
+ "methods.include_conditional": "Cuir ceadanna le coinníollacha san áireamh",
  "methods.coverage": "Níl rialacha laethúla fíoraithe ar fáil faoi láthair ach d’uiscí ČRS sa tSeicia. Ní cead é eolas atá ar iarraidh nó as dáta. Caithfidh an bád agus an teicníc an dá scagaire a shásamh.",
  "methods.empty": "Níl cead deimhnithe don rogha agus don dáta seo. Bain triail as dáta eile nó cuir coinníollacha áitiúla san áireamh. Ní chiallaíonn sonraí ar iarraidh toirmeasc.",
  "methods.check_conditions": "Féach coinníollacha iascaireachta",

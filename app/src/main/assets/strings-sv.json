@@ -1206,7 +1206,7 @@
  "methods.technique": "Fisketeknik",
  "methods.boat": "Fiske från båt",
  "methods.day": "Fiskedatum",
- "methods.include_conditional": "Ta med tillstånd med lokala villkor",
+ "methods.include_conditional": "Inkludera tillstånd med villkor",
  "methods.coverage": "Verifierade dagsregler finns tills vidare bara för ČRS-vatten i Tjeckien. Saknade eller utgångna uppgifter är inte ett tillstånd. Båt och teknik måste båda stämma.",
  "methods.empty": "Inget bekräftat tillstånd för valet och datumet. Prova ett annat datum eller ta med lokala villkor. Saknade data betyder inte förbud.",
  "methods.check_conditions": "Se fiskevillkor",

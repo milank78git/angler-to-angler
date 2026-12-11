@@ -1206,7 +1206,7 @@
  "methods.technique": "Technika połowu",
  "methods.boat": "Połów z łodzi",
  "methods.day": "Data połowu",
- "methods.include_conditional": "Uwzględnij zezwolenia z lokalnymi warunkami",
+ "methods.include_conditional": "Uwzględnij zezwolenia z warunkami",
  "methods.coverage": "Zweryfikowane zasady dzienne są na razie dostępne tylko dla wód ČRS w Czechach. Brak lub nieaktualność danych nie oznacza zezwolenia. Filtry łodzi i techniki muszą być spełnione jednocześnie.",
  "methods.empty": "Brak potwierdzonego zezwolenia dla tego wyboru i daty. Wybierz inną datę lub uwzględnij lokalne warunki. Brak danych nie oznacza zakazu.",
  "methods.check_conditions": "Zobacz warunki połowu",

@@ -1206,7 +1206,7 @@
  "methods.technique": "Fisketeknik",
  "methods.boat": "Fiskeri fra båd",
  "methods.day": "Fiskedato",
- "methods.include_conditional": "Medtag tilladelser med lokale betingelser",
+ "methods.include_conditional": "Medtag tilladelser med betingelser",
  "methods.coverage": "Bekræftede daglige regler findes foreløbig kun for ČRS-vande i Tjekkiet. Manglende eller udløbne oplysninger er ikke en tilladelse. Båd og teknik skal begge passe.",
  "methods.empty": "Ingen bekræftet tilladelse for valget og datoen. Prøv en anden dato eller medtag lokale betingelser. Manglende data betyder ikke forbud.",
  "methods.check_conditions": "Se fiskebetingelser",

@@ -1206,7 +1206,7 @@
  "methods.technique": "Technique de pêche",
  "methods.boat": "Pêche en bateau",
  "methods.day": "Date de pêche",
- "methods.include_conditional": "Inclure les autorisations sous conditions locales",
+ "methods.include_conditional": "Inclure les autorisations sous conditions",
  "methods.coverage": "Les règles journalières vérifiées concernent pour le moment uniquement les eaux du ČRS en Tchéquie. Une information absente ou périmée ne vaut pas autorisation. Les filtres bateau et technique doivent tous deux correspondre.",
  "methods.empty": "Aucune autorisation confirmée pour ce choix et cette date. Essayez une autre date ou incluez les conditions locales. Une donnée absente ne signifie pas une interdiction.",
  "methods.check_conditions": "Voir les conditions de pêche",

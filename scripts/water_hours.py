@@ -16,6 +16,19 @@ CLOCK = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 HOUR_FIELDS = {"sid", "datumOd", "datumDo", "typReviru", "platny", "jeZakazano", "hodOd", "hodDo", "poznamka"}
 METHOD_GROUPS = json.loads((Path(__file__).resolve().parents[1] / "data/waters/cz-provider-schema.json").read_bytes())["methodGroups"]
 METHOD_KEYS = {entry[0] for group in METHOD_GROUPS.values() for entry in group["values"].values()}
+METHOD_QUALIFICATIONS = {"note", "gear", "bait"}
+
+
+def method_text(value):
+    """Keep the complete publisher text without inferring the meaning of its restrictions."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("Invalid method qualification")
+    value = " ".join(value.split())
+    if len(value) > 6000 or any(ord(c) < 32 for c in value):
+        raise ValueError("Invalid method text")
+    return value or None
 
 
 def valid_window(window):
@@ -178,6 +191,9 @@ def daily_methods(data, day):
                     raise ValueError("Unsupported RIS method rule")
                 # Preserve local qualifications, gear and bait restrictions as publisher text.
                 details = {}
+                description = method_text(kind.get("poznamka"))
+                if description:
+                    details["description"] = description
                 for source, target in [("poznamka", "note"), *group["details"].items()]:
                     value = row.get(source)
                     if value is None:
@@ -186,15 +202,14 @@ def daily_methods(data, day):
                         if type(value) is not int or not 0 <= value <= 10:
                             raise ValueError("Invalid rod count")
                     else:
-                        if not isinstance(value, str):
-                            raise ValueError("Invalid method qualification")
-                        value = " ".join(value.split())
+                        value = method_text(value)
                         if not value:
                             continue
-                        if len(value) > 6000 or any(ord(c) < 32 for c in value):
-                            raise ValueError("Invalid method text")
                     details[target] = value
-                state = "prohibited" if row["jeZakazano"] else "conditional" if details.get("note") else "allowed"
+                # RIS can place section exceptions in equipment or bait text, not just notes.
+                # Do not try to identify permissions by keywords in a free-text legal condition.
+                qualified = bool(details.keys() & METHOD_QUALIFICATIONS)
+                state = "prohibited" if row["jeZakazano"] else "conditional" if qualified else "allowed"
                 rule = {"status": state, **details}
                 if key in table:
                     raise ValueError("Multiple active method rules")
@@ -288,7 +303,7 @@ def validate_methods(edition, water_ids):
         if not isinstance(table, dict) or not table or not table.keys() <= METHOD_KEYS:
             raise ValueError("Invalid method identity")
         for rule in table.values():
-            if (not isinstance(rule, dict) or rule.keys() - {"status", "note", "gear", "bait", "rods"}
+            if (not isinstance(rule, dict) or rule.keys() - {"status", "note", "gear", "bait", "rods", "description"}
                     or rule.get("status") not in ("allowed", "conditional", "prohibited")):
                 raise ValueError("Invalid method decision")
             for key, value in rule.items():
@@ -297,8 +312,9 @@ def validate_methods(edition, water_ids):
                         raise ValueError("Invalid method rod count")
                 elif not isinstance(value, str) or not value.strip() or len(value) > 6000 or any(ord(c) < 32 for c in value):
                     raise ValueError("Invalid method text")
-            if (rule["status"] == "conditional" and not rule.get("note")
-                    or rule["status"] == "allowed" and rule.get("note")):
+            qualified = bool(rule.keys() & METHOD_QUALIFICATIONS)
+            if (rule["status"] == "conditional" and not qualified
+                    or rule["status"] == "allowed" and qualified):
                 raise ValueError("Missing or hidden method condition")
     for calendar in records.values():
         if (not isinstance(calendar, dict) or not calendar or not calendar.keys() <= days

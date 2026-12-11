@@ -1,0 +1,618 @@
+{
+  "denniDobaLovu": [
+    {
+      "sid": "1172904530420503206493700099",
+      "datumOd": "2026-10-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "jeZakazano": false,
+      "hodOd": "05:00",
+      "hodDo": "22:00"
+    }
+  ],
+  "limitPonechanychRyb": [
+    {
+      "sid": "1397964326639701770337533955",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "popis": "Ulovením a přisvojením si 2 kusů kapra, amura, štiky, candáta, bolena, sumce nebo jejich kombinace končí denní lov"
+    }
+  ],
+  "miryAHajeni": [
+    {
+      "sid": "1172901025539129201678893059",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 1,
+        "popis": "Amur bílý",
+        "poznamka": "Amur bílý"
+      },
+      "jeHajen": false,
+      "dolniMira": 70
+    },
+    {
+      "sid": "1172911097461393447094075395",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 3,
+        "popis": "Bolen dravý",
+        "poznamka": "Bolen dravý"
+      },
+      "jeHajen": false,
+      "dolniMira": 40
+    },
+    {
+      "sid": "1168121584830095499112497155",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 4,
+        "popis": "Candát obecný",
+        "poznamka": "Candát obecný"
+      },
+      "jeHajen": false,
+      "dolniMira": 50
+    },
+    {
+      "sid": "1172900140095413663620415491",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 8,
+        "popis": "Cejn velký",
+        "poznamka": "Cejn velký"
+      },
+      "jeHajen": false
+    },
+    {
+      "sid": "1172983962100484599822958595",
+      "datumOd": "2026-10-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 18,
+        "popis": "Hlavatka obecná",
+        "poznamka": "Hlavatka obecná"
+      },
+      "jeHajen": false,
+      "dolniMira": 65
+    },
+    {
+      "sid": "1172901615834939560384544771",
+      "poznamka": "Lov mníka a jesena je povolen na území Královéhradeckého a Pardubického kraje, mimo území NP a CHKO",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 24,
+        "popis": "Jelec jesen",
+        "poznamka": "Jelec jesen"
+      },
+      "jeHajen": false,
+      "dolniMira": 25
+    },
+    {
+      "sid": "1172899844947508484267589635",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 26,
+        "popis": "Jelec tloušť",
+        "poznamka": "Jelec tloušť"
+      },
+      "jeHajen": false,
+      "dolniMira": 25
+    },
+    {
+      "sid": "1172986397070702329483771907",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 27,
+        "popis": "Jeseter malý",
+        "poznamka": "Jeseter malý"
+      },
+      "jeHajen": false,
+      "dolniMira": 30
+    },
+    {
+      "sid": "1172900656604247727487860739",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 34,
+        "popis": "Kapr obecný",
+        "poznamka": "Kapr obecný"
+      },
+      "jeHajen": false,
+      "dolniMira": 40
+    },
+    {
+      "sid": "1172900176988901811039518723",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 38,
+        "popis": "Lín obecný",
+        "poznamka": "Lín obecný"
+      },
+      "jeHajen": false,
+      "dolniMira": 20
+    },
+    {
+      "sid": "1172902648852607688119435267",
+      "datumOd": "2026-12-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "druhRyby": {
+        "id": 39,
+        "popis": "Lipan podhorní",
+        "poznamka": "Lipan podhorní"
+      },
+      "jeHajen": true
+    },
+    {
+      "sid": "1172899512906115157495660547",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "druhRyby": {
+        "id": 40,
+        "popis": "Losos obecný",
+        "poznamka": "Losos obecný"
+      },
+      "jeHajen": true
+    },
+    {
+      "sid": "1172903017787489162310467587",
+      "datumOd": "2026-03-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 43,
+        "popis": "Mník jednovousý",
+        "poznamka": "Mník jednovousý"
+      },
+      "jeHajen": false,
+      "dolniMira": 30
+    },
+    {
+      "sid": "1172899771160532189429383171",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 47,
+        "popis": "Ostroretka stěhovavá",
+        "poznamka": "Ostroretka stěhovavá"
+      },
+      "jeHajen": false,
+      "dolniMira": 30
+    },
+    {
+      "sid": "1172988463106038584953552899",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 51,
+        "popis": "Parma obecná",
+        "poznamka": "Parma obecná"
+      },
+      "jeHajen": false,
+      "dolniMira": 40
+    },
+    {
+      "sid": "1172901062432617349097996291",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 57,
+        "popis": "Podoustev říční",
+        "poznamka": "Podoustev říční"
+      },
+      "jeHajen": false,
+      "dolniMira": 25
+    },
+    {
+      "sid": "1172900213882389958458621955",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 58,
+        "popis": "Pstruh duhový",
+        "poznamka": "Pstruh duhový"
+      },
+      "jeHajen": false,
+      "dolniMira": 25
+    },
+    {
+      "sid": "1172900029414949221363105795",
+      "datumOd": "2026-09-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "druhRyby": {
+        "id": 59,
+        "popis": "Pstruh obecný",
+        "poznamka": "Pstruh obecný"
+      },
+      "jeHajen": true
+    },
+    {
+      "sid": "1172900250775878105877725187",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 67,
+        "popis": "Siven americký",
+        "poznamka": "Siven americký"
+      },
+      "jeHajen": false,
+      "dolniMira": 25
+    },
+    {
+      "sid": "1172900545923783285230551043",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 75,
+        "popis": "Štika obecná",
+        "poznamka": "Štika obecná"
+      },
+      "jeHajen": false,
+      "dolniMira": 50
+    },
+    {
+      "sid": "1172900435243318842973241347",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 72,
+        "popis": "Sumec velký",
+        "poznamka": "Sumec velký"
+      },
+      "jeHajen": false,
+      "dolniMira": 70
+    },
+    {
+      "sid": "1172984478609318663690403843",
+      "datumOd": "2026-12-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRyby": {
+        "id": 79,
+        "popis": "Úhoř říční",
+        "poznamka": "Úhoř říční"
+      },
+      "jeHajen": false,
+      "dolniMira": 50
+    }
+  ],
+  "podminkaLovu": [
+    {
+      "sid": "1172904604207479501331906563",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "druhPodminkyLovu": {
+        "id": 1,
+        "popis": "lov pod ledem ",
+        "poznamka": "lov pod ledem "
+      },
+      "jeZakazano": true
+    },
+    {
+      "sid": "1172905526544683186809487363",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhPodminkyLovu": {
+        "id": 8,
+        "popis": "lov ryb",
+        "poznamka": "lov ryb"
+      },
+      "jeZakazano": false
+    },
+    {
+      "sid": "1172904567313991353912803331",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "druhPodminkyLovu": {
+        "id": 2,
+        "popis": "lov z plavidla",
+        "poznamka": "lov z plavidla"
+      },
+      "jeZakazano": true
+    }
+  ],
+  "povinnaVybava": [
+    {
+      "sid": "1172909953763260877101875203",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "predmet": {
+        "id": 1,
+        "popis": "míra ke zjištění délky ryb ",
+        "poznamka": "míra ke zjištění délky ryb "
+      },
+      "jePovinne": true
+    },
+    {
+      "sid": "1172901431367498823289028611",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "predmet": {
+        "id": 2,
+        "popis": "podběrák ",
+        "poznamka": "podběrák "
+      },
+      "jePovinne": true
+    },
+    {
+      "sid": "1172902538172143245862125571",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "predmet": {
+        "id": 4,
+        "popis": "povolenka k lovu ",
+        "poznamka": "povolenka k lovu "
+      },
+      "jePovinne": true
+    },
+    {
+      "sid": "1172902575065631393281228803",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "predmet": {
+        "id": 5,
+        "popis": "rybářský lístek",
+        "poznamka": "rybářský lístek"
+      },
+      "jePovinne": true
+    },
+    {
+      "sid": "1172904235272598027140874243",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "platny": true,
+      "predmet": {
+        "id": 3,
+        "popis": "vyprošťovač háčků ",
+        "poznamka": "vyprošťovač háčků "
+      },
+      "jePovinne": true
+    }
+  ],
+  "rybolovnaTechnika": [
+    {
+      "sid": "1172965515356410890271342595",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRybolovneTech": {
+        "id": 1,
+        "popis": "Čeřínkování",
+        "poznamka": "Při lovu čeřínkováním se použije 1 vodorovná síť, jejíž plocha nepřevyšuje výměru 1 m2. Lov čeřínkováním se nekombinuje s lovem podle bodů A, B, C nebo D. Při lovu zachovávají osoby provádějící lov mezi sebou vzdálenost nejméně 3 m, pokud se nedohodnou na menší."
+      },
+      "jeZakazano": false,
+      "povolenyPocetUdic": 0,
+      "pouzitaSestava": "1 vodorovná síť, jejíž plocha nepřevyšuje výměru 1 m2. (Čeřínkování nelze kombinovat s jinou rybolovnou technikou - jestliže čeřínkuji, nesmím mít nahozenou žádnou udici)."
+    },
+    {
+      "sid": "1172903165361441751986880515",
+      "datumOd": "2026-01-01",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRybolovneTech": {
+        "id": 4,
+        "popis": "Muškaření",
+        "poznamka": "Při lovu muškařením se použije 1 udice, která je při lovu držena v ruce; jiná udice není nastražena. Na udici jsou nejvýše 2 návazce s jednoduchými háčky nebo 1 návazec s dvojháčkem nebo trojháčkem. Nástraha je nahazována pomocí muškařské šňůry nebo vlasce, kdy nosnou funkci zabezpečuje kulové nebo jiné plovátko, popřípadě jiná zátěž. Za nástrahu se použije i živý nebo mrtvý hmyz. Nástraha se nevybavuje doplňky, které svým pohybem zvyšují dráždivost pro ryby, například rotující plíšek nebo vrtulka. Při lovu zachovávají osoby provádějící lov mezi sebou vzdálenost nejméně 20 m, pokud se nedohodnou na menší."
+      },
+      "jeZakazano": false,
+      "povolenyPocetUdic": 1,
+      "pouzitaSestava": "Nástraha je nahazována pomocí muškařské šňůry nebo vlasce, kdy nosnou funkci zabezpečuje kulové nebo jiné plovátko, popřípadě jiná zátěž. Za nástrahu se použije i živý nebo mrtvý hmyz. Nástraha se nevybavuje doplňky, které svým pohybem zvyšují dráždivost pro ryby, například rotující plíšek nebo vrtulka.\nNa rybářském revíru nebo jeho části, kde je vyhlášeno a označeno „MUŠKAŘSKÉ PÁSMO“:\n– Lov ryb v těchto pásmech lze provádět pouze muškařským prutem, s muškařským navijákem a muškařskou šňůrou s návazcem.\n– Použití kulových plovátek, bavorských dřívek a ostatních zátěží je zakázáno.",
+      "povolenaNastraha": "2 návazce s jednoduchými háčky nebo 1 návazec s dvojháčkem nebo trojháčkem.\nNa rybářském revíru nebo jeho části, kde je vyhlášeno a označeno „MUŠKAŘSKÉ PÁSMO“:\n- Za nástrahu může být použita pouze umělá muška v počtu jednoho kusu bez zátěže umístěné mimo vlastní tělo mušky.\n– Je zakázáno lovit na jakékoliv gumové, pryžové a silikonové nástrahy.\n– Za umělou mušku se považují napodobeniny hmyzu včetně všech jeho vývojových stadií.\n– Za umělou mušku se nepovažují nástrahy opatřené plíšky nebo vrtulkou a marmyšky.\n-- Je zakázáno používat mušky twisterového typu s pryžovými, silikonovými a podobnými volně\nvlajícími prvky mimo tělíčko mušky, delšími než 1 cm (povoleny jsou volně vlající přírodní materiály\njako srst, peří a kůže – zonker, dále syntetické vlasy a lametky delší než 1 cm).\n"
+    },
+    {
+      "sid": "1172904013911669142626254851",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRybolovneTech": {
+        "id": 5,
+        "popis": "Plavaná",
+        "poznamka": "Při lovu na plavanou se použijí nejvýše 2 udice. Při lovu na plavanou může osoba provádějící lov pohyb nástrahy aktivně ovlivňovat. Na každé udici jsou nejvýše 2 návazce s jednoduchými háčky nebo 1 návazec s dvojháčkem nebo trojháčkem. Při lovu na živočišnou nástrahu mohou být použity i víceháčkové systémy s nejvýše 3 háčky (jedno, dvoj nebo trojháčky). Nástražní rybka se použije pouze v období od 16. června do 31. prosince. Jako nástražní rybka se nepoužijí ryby lososovité, úhoř, chráněné druhy ryb a ryby nedosahující nejmenší lovné míry. Při lovu zachovávají osoby provádějící lov mezi sebou vzdálenost nejméně 3 m, pokud se nedohodnou na menší."
+      },
+      "jeZakazano": false,
+      "povolenyPocetUdic": 2,
+      "pouzitaSestava": "Na udici nejvýše 2 návazce s jednoduchými háčky nebo 1 návazec s dvojháčkem nebo trojháčkem. Při lovu na živočišnou nástrahu mohou být použity i víceháčkové systémy s nejvýše 3 háčky (jedno, dvoj nebo trojháčky). Lovící zachovávají mezi sebou vzdálenost nejméně 3 m, pokud se nedohodnou jinak.\n",
+      "povolenaNastraha": "Rostlinná či živočišná. Živá ryba, mrtvá ryba i její části. Jako nástražní ryba se nepoužijí ryby lososovité, úhoř, chráněné druhy ryb, invazní nepůvodní druhy na unijním seznamu a ryby nedosahující nejmenší lovné míry."
+    },
+    {
+      "sid": "1172966179439197543815200771",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRybolovneTech": {
+        "id": 6,
+        "popis": "Položená",
+        "poznamka": "Při lovu na položenou se použijí nejvýše 2 udice. Při lovu na položenou není pohyb nástrahy osobou provádějící lov aktivně ovlivňován. Na každé udici jsou nejvýše 2 návazce s jednoduchými háčky nebo 1 návazec s dvojháčkem nebo trojháčkem. Při lovu na živočišnou nástrahu mohou být použity i víceháčkové systémy s nejvýše 3 háčky (jedno, dvoj nebo trojháčky). Nástražní rybka se použije pouze v období od 16. června do 31. prosince. Jako nástražní rybka se nepoužijí ryby lososovité, úhoř, chráněné druhy ryb a ryby nedosahující nejmenší lovné míry. Při lovu zachovávají osoby provádějící lov mezi sebou vzdálenost nejméně 3 m, pokud se nedohodnou na menší."
+      },
+      "jeZakazano": false,
+      "povolenyPocetUdic": 2,
+      "pouzitaSestava": "Na udici nejvýše 2 návazce s jednoduchými háčky. Na každé udici jsou nejvýše 2 návazce s jednoháčky nebo 1 návazec s dvojháčkem nebo trojháčkem. Při lovu na živočišnou nástrahu mohou být použity i víceháčkové systémy s nejvýše 3 háčky (jednoháčky, dvojháčky nebo trojháčky). Pohyb nástrahy není aktivně ovlivňován. Lovící zachovávají mezi sebou vzdálenost nejméně 3 m, pokud se nedohodnou jinak. ",
+      "povolenaNastraha": "Rostlinná či živočišná. Živá ryba, mrtvá ryba i její části. Jako nástražní ryba se nepoužijí ryby lososovité, úhoř, chráněné druhy ryb, invazní nepůvodní druhy na unijním seznamu a  ryby nedosahující\nnejmenší lovné míry"
+    },
+    {
+      "sid": "1172931315092898232762646531",
+      "datumOd": "2026-06-16",
+      "datumDo": "2026-12-31",
+      "typReviru": {
+        "id": 2,
+        "kod": "MIMOPSTRUHOVY",
+        "popis": "Mimopstruhový"
+      },
+      "platny": true,
+      "druhRybolovneTech": {
+        "id": 7,
+        "popis": "Přívlač",
+        "poznamka": "Při lovu přívlačí se použije 1 udice, která je při lovu držena v ruce; jiná udice není nastražena. Lov spočívá v aktivním vedení nástrahy vodním prostředím. Za nástrahu se použije 1 umělá nebo přirozená nástraha. Nástraha má podle své konstrukce nejvýše 3 háčky (jedno, dvoj nebo trojháčky). Za lov přívlačí se považuje i lov na umělou mušku, pokud je nástraha vybavena doplňky zvyšujícími dráždivost pro ryby, například rotující plíšek nebo vrtulka. Při lovu zachovávají osoby provádějící lov mezi sebou vzdálenost nejméně 20 m, pokud se nedohodnou na menší."
+      },
+      "jeZakazano": false,
+      "povolenyPocetUdic": 1,
+      "pouzitaSestava": "nejvýše 3 háčky (jedno, dvoj nebo trojháčky). Za lov přívlačí se považuje i lov na umělou mušku, pokud je nástraha vybavena doplňky zvyšujícími dráždivost pro ryby, například rotující plíšek nebo vrtulka. Na rybářském revíru nebo jeho části, kde je vyhlášeno a označeno „MUŠKAŘSKÉ PÁSMO“ je zakázán lov přívlačí.",
+      "povolenaNastraha": "1 umělá nebo přirozená nástraha."
+    }
+  ]
+}

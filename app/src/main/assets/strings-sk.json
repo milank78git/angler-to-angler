@@ -1206,7 +1206,7 @@
  "methods.technique": "Technika lovu",
  "methods.boat": "Lov z člna / plavidla",
  "methods.day": "Dátum lovu",
- "methods.include_conditional": "Zahrnúť aj povolenia s miestnymi podmienkami",
+ "methods.include_conditional": "Zahrnúť povolenia s podmienkami",
  "methods.coverage": "Overené denné pravidlá sú zatiaľ dostupné len pre revíry ČRS. Neznáme alebo neplatné údaje sa nepovažujú za povolenie. Filtre člna a techniky musia platiť súčasne.",
  "methods.empty": "Pre túto kombináciu a dátum nemáme potvrdené povolenie. Skúste iný dátum alebo zahrňte miestne podmienky. Chýbajúce údaje neznamenajú zákaz lovu.",
  "methods.check_conditions": "Podmienky lovu v detaile",

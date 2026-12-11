@@ -1206,7 +1206,7 @@
  "methods.technique": "Ribolovna tehnika",
  "methods.boat": "Ribolov iz čamca",
  "methods.day": "Datum ribolova",
- "methods.include_conditional": "Uključi dopuštenja s lokalnim uvjetima",
+ "methods.include_conditional": "Uključi dopuštenja s uvjetima",
  "methods.coverage": "Provjerena dnevna pravila zasad su dostupna samo za vode ČRS-a u Češkoj. Nedostajući ili istekli podaci nisu dopuštenje. Filtri čamca i tehnike moraju vrijediti istodobno.",
  "methods.empty": "Nema potvrđenog dopuštenja za odabir i datum. Pokušajte drugi datum ili uključite lokalne uvjete. Nedostatak podataka ne znači zabranu.",
  "methods.check_conditions": "Pogledaj uvjete ribolova",

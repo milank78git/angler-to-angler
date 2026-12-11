@@ -4,6 +4,8 @@ import { replaceMarkup } from './markup.js';
 
 export const fishingMethods = ['spinning', 'fly', 'float', 'bottom', 'trolling', 'net'];
 const keys = [...fishingMethods, 'boat', 'ice', 'bait_delivery'];
+const qualifications = ['note', 'gear', 'bait'];
+const textFields = [...qualifications, 'description'];
 
 /** Use only exact downloaded days; an absent decision never means permission or prohibition. */
 export function methodRulesForDay(water, day = today(water.zone || 'Europe/Prague')) {
@@ -14,12 +16,24 @@ export function methodRulesForDay(water, day = today(water.zone || 'Europe/Pragu
       const rule = table[key];
       if (
         !rule ||
+        typeof rule !== 'object' ||
+        Array.isArray(rule) ||
         !['allowed', 'conditional', 'prohibited'].includes(rule.status) ||
-        (rule.status === 'conditional' && (typeof rule.note !== 'string' || !rule.note.trim())) ||
-        (rule.status === 'allowed' && rule.note)
+        textFields.some(
+          (field) =>
+            field in rule &&
+            (typeof rule[field] !== 'string' ||
+              !rule[field].trim() ||
+              rule[field].length > 6000 ||
+              [...rule[field]].some((character) => character.charCodeAt(0) < 32)),
+        ) ||
+        ('rods' in rule && (!Number.isInteger(rule.rods) || rule.rods < 0 || rule.rods > 10))
       )
         return [];
-      return [[key, rule]];
+      const qualified = qualifications.some((field) => rule[field]);
+      if (rule.status === 'conditional' && !qualified) return [];
+      // Older method editions may label equipment/bait qualifications as unconditional.
+      return [[key, qualified && rule.status === 'allowed' ? { ...rule, status: 'conditional' } : rule]];
     }),
   );
 }
@@ -77,6 +91,7 @@ export function attachFishingMethods(host, water, view) {
               .map(
                 ([key, rule]) =>
                   `<details><summary>${esc(t('methods.' + key))} · ${esc(t('methods.' + rule.status))}</summary>` +
+                  (rule.description ? `<p>${esc(rule.description)}</p>` : '') +
                   ['note', 'rods', 'gear', 'bait']
                     .filter((field) => rule[field] !== undefined)
                     .map((field) => `<p>${esc(t('methods.' + field))}: ${esc(rule[field])}</p>`)

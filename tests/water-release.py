@@ -218,7 +218,7 @@ class WaterReleaseTest(unittest.TestCase):
         parse = conditions["daily_methods"]
         self.assertEqual(parse(data, start), {
             "boat": {"status": "allowed"}, "bait_delivery": {"status": "prohibited"},
-            "spinning": {"status": "allowed", "rods": 1, "gear": "One rod", "bait": "Artificial bait"},
+            "spinning": {"status": "conditional", "rods": 1, "gear": "One rod", "bait": "Artificial bait"},
             "trolling": {"status": "conditional", "note": "Main channel only"}})
         for invalid in [dict(boat, jeZakazano=None), dict(boat, jeZakazano="false"), dict(boat, platny=None),
                         dict(boat, datumOd="2027-01-01"), dict(boat, datumDo="2026-12-10"),
@@ -230,6 +230,39 @@ class WaterReleaseTest(unittest.TestCase):
         self.assertEqual(parse(dict(data, kratkodobeHajeni=[{"platny": True}]), start), {})
         # A missing boat decision cannot be inferred from permission to take bait out.
         self.assertNotIn("boat", parse({"podminkaLovu": [row("podminkaLovu", 7)]}, start))
+
+    def test_real_ris_method_qualifications_and_definitions_survive_publication(self):
+        conditions = runpy.run_path(str(root / "scripts/water_hours.py"))
+        day = date(2026, 12, 11)
+        fixtures = root / "tests/fixtures/ris-conditions"
+        cidlina = json.loads((fixtures / "cidlina-7-2026-12-11.json").read_bytes())
+        kamilov = json.loads((fixtures / "kamilovsky-2026-12-11.json").read_bytes())
+        _, _, edition = conditions["collect_conditions"](
+            {"1": "CZ:CRS:1", "2": "CZ:CRS:2"}, day,
+            lambda sid, requested: {"1": cidlina, "2": kamilov}[sid])
+        conditions["validate_methods"](edition, {"CZ:CRS:1", "CZ:CRS:2"})
+        first = edition["tables"][edition["byWater"]["CZ:CRS:1"][str(day)]]
+        second = edition["tables"][edition["byWater"]["CZ:CRS:2"][str(day)]]
+        self.assertEqual(first["spinning"]["status"], "conditional")
+        spinning = next(row for row in cidlina["rybolovnaTechnika"] if row["druhRybolovneTech"]["id"] == 7)
+        self.assertEqual(first["spinning"]["gear"], " ".join(spinning["pouzitaSestava"].split()))
+        original = next(row for row in kamilov["rybolovnaTechnika"] if row["druhRybolovneTech"]["id"] == 1)
+        self.assertNotIn("pouzitaSestava", original)
+        self.assertEqual(second["net"]["description"], " ".join(original["druhRybolovneTech"]["poznamka"].split()))
+        self.assertIn("1 m2", second["net"]["description"])
+        self.assertIn("nekombinuje", second["net"]["description"])
+        self.assertEqual(second["net"]["status"], "conditional")
+        # Every unstructured qualification is significant, regardless of its language or keywords.
+        parse = conditions["daily_methods"]
+        for field in ("poznamka", "pouzitaSestava", "povolenaNastraha"):
+            row = {k: v for k, v in original.items() if k != "povolenaNastraha"}
+            row[field] = "Section A / area B / zone C"
+            self.assertEqual(parse({"rybolovnaTechnika": [row]}, day)["net"]["status"], "conditional")
+        # The standard method definition alone is retained without inventing a local restriction.
+        plain = {k: v for k, v in original.items() if k != "povolenaNastraha"}
+        self.assertEqual(parse({"rybolovnaTechnika": [plain]}, day)["net"]["status"], "allowed")
+        plain["druhRybolovneTech"] = dict(plain["druhRybolovneTech"], poznamka=42)
+        self.assertNotIn("net", parse({"rybolovnaTechnika": [plain]}, day))
 
     def test_methods_share_requests_isolate_bad_groups_and_validate_exact_days(self):
         conditions = runpy.run_path(str(root / "scripts/water_hours.py"))
@@ -255,6 +288,9 @@ class WaterReleaseTest(unittest.TestCase):
         validate(edition, {"CZ:401001"})
         for table in [{"unknown": {"status": "allowed"}}, {"boat": {"status": "conditional"}},
                       {"boat": {"status": "allowed", "note": "Only one section"}},
+                      {"spinning": {"status": "allowed", "gear": "Only one section"}},
+                      {"spinning": {"status": "allowed", "bait": "Only in section A"}},
+                      {"net": {"status": "allowed", "description": 42}},
                       {"boat": {"status": "allowed", "rods": True}}]:
             with self.assertRaises(ValueError):
                 validate(dict(edition, tables=[table]), {"CZ:401001"})

@@ -1206,7 +1206,7 @@
  "methods.technique": "Žvejybos technika",
  "methods.boat": "Žvejyba iš valties",
  "methods.day": "Žvejybos data",
- "methods.include_conditional": "Įtraukti leidimus su vietinėmis sąlygomis",
+ "methods.include_conditional": "Įtraukti leidimus su sąlygomis",
  "methods.coverage": "Patikrintos dienos taisyklės kol kas pateikiamos tik Čekijos ČRS vandenims. Trūkstami ar pasenę duomenys nėra leidimas. Valties ir technikos filtrai turi atitikti kartu.",
  "methods.empty": "Šiam pasirinkimui ir datai nėra patvirtinto leidimo. Bandykite kitą datą arba įtraukite vietines sąlygas. Duomenų trūkumas nereiškia draudimo.",
  "methods.check_conditions": "Žvejybos sąlygos",

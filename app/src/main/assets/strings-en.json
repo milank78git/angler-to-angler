@@ -1219,7 +1219,7 @@
   "methods.technique": "Fishing technique",
   "methods.boat": "Fishing from a boat",
   "methods.day": "Fishing date",
-  "methods.include_conditional": "Include permissions with local conditions",
+  "methods.include_conditional": "Include permissions with conditions",
   "methods.coverage": "Verified daily rules are currently available for CRS waters only. Unknown or expired information is not treated as permission. Boat and technique filters must both match.",
   "methods.empty": "No confirmed permission for this selection and date. Try another date or include local conditions. Missing data does not mean fishing is prohibited.",
   "methods.check_conditions": "See fishing conditions",

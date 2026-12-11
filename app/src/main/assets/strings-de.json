@@ -1206,7 +1206,7 @@
  "methods.technique": "Angeltechnik",
  "methods.boat": "Angeln vom Boot",
  "methods.day": "Angeldatum",
- "methods.include_conditional": "Erlaubnisse mit örtlichen Bedingungen einbeziehen",
+ "methods.include_conditional": "Erlaubnisse mit Bedingungen einbeziehen",
  "methods.coverage": "Geprüfte Tagesregeln gibt es vorerst nur für ČRS-Gewässer in Tschechien. Fehlende oder veraltete Angaben sind keine Erlaubnis. Boot und Technik müssen beide passen.",
  "methods.empty": "Keine bestätigte Erlaubnis für diese Auswahl und dieses Datum. Anderes Datum wählen oder örtliche Bedingungen einbeziehen. Fehlende Daten bedeuten kein Verbot.",
  "methods.check_conditions": "Angelbedingungen ansehen",

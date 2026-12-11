@@ -1206,7 +1206,7 @@
  "methods.technique": "Püügitehnika",
  "methods.boat": "Kalapüük paadist",
  "methods.day": "Püügikuupäev",
- "methods.include_conditional": "Kaasa kohalike tingimustega load",
+ "methods.include_conditional": "Kaasa tingimustega load",
  "methods.coverage": "Kontrollitud päevareeglid on praegu ainult Tšehhi ČRS-i veekogudele. Puuduvad või aegunud andmed ei ole luba. Paadi ja tehnika filtrid peavad mõlemad sobima.",
  "methods.empty": "Valiku ja kuupäeva kohta pole kinnitatud luba. Proovi teist kuupäeva või kaasa kohalikud tingimused. Andmete puudumine ei tähenda keeldu.",
  "methods.check_conditions": "Vaata püügitingimusi",

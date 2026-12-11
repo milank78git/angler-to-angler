@@ -1206,7 +1206,7 @@
  "methods.technique": "Ribolovna tehnika",
  "methods.boat": "Ribolov iz čolna",
  "methods.day": "Datum ribolova",
- "methods.include_conditional": "Vključi dovoljenja z lokalnimi pogoji",
+ "methods.include_conditional": "Vključi dovoljenja s pogoji",
  "methods.coverage": "Preverjena dnevna pravila so za zdaj na voljo samo za vode ČRS na Češkem. Manjkajoči ali zastareli podatki niso dovoljenje. Filtra čolna in tehnike morata veljati hkrati.",
  "methods.empty": "Za ta izbor in datum ni potrjenega dovoljenja. Poskusite drug datum ali vključite lokalne pogoje. Manjkajoči podatki ne pomenijo prepovedi.",
  "methods.check_conditions": "Poglej pogoje ribolova",

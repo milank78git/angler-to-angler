@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const { setImmediate: yieldTurn } = require('node:timers/promises');
 const { JSDOM } = require('jsdom');
@@ -40,7 +41,7 @@ test('method filters share list/map decisions, preserve date and refresh safely 
   }));
   const note = '<img src=x onerror=alert(1)> Main channel only';
   const tables = [
-    { boat: { status: 'allowed' }, spinning: { status: 'allowed', gear: 'One rod', bait: 'Artificial lure', rods: 1 } },
+    { boat: { status: 'allowed' }, spinning: { status: 'allowed', description: 'One rod; Artificial lure', rods: 1 } },
     { boat: { status: 'conditional', note }, spinning: { status: 'allowed' } },
     { boat: { status: 'prohibited' }, spinning: { status: 'allowed' } },
   ];
@@ -144,5 +145,40 @@ test('method filters share list/map decisions, preserve date and refresh safely 
   document.dispatchEvent(new window.Event('visibilitychange'));
   assert.equal(host.hidden, true);
   assert.equal(host.textContent, '');
+  // Parse the publisher's actual response with the importer, then exercise the offline UI.
+  for (const [fixture, key] of [['cidlina-7-2026-12-11.json', 'spinning'], ['kamilovsky-2026-12-11.json', 'net']]) {
+    const table = JSON.parse(execFileSync('python3', ['-c',
+      'import sys,json; from datetime import date; sys.path.insert(0,"scripts"); from water_hours import daily_methods; print(json.dumps(daily_methods(json.load(open(sys.argv[1])),date(2026,12,11))))',
+      path.join(__dirname, 'fixtures/ris-conditions', fixture)], { cwd: path.join(__dirname, '..'), encoding: 'utf8' }));
+    const water = { methodRules: { '2026-12-11': table } };
+    const filter = { method: key, methodDay: '2026-12-11', includeConditional: false };
+    assert.equal(matchesFishingMethods(water, filter), false);
+    assert.equal(matchesFishingMethods(water, { ...filter, includeConditional: true }), true);
+    detail.dispose();
+    detail = { route: { methodDay: '2026-12-11' }, active: () => true, dispose() {} };
+    attachFishingMethods(host, water, detail);
+    if (key === 'spinning') assert.ok(host.textContent.includes(table[key].gear));
+    else {
+      assert.match(host.textContent, /1 m2/);
+      assert.match(host.textContent, /nekombinuje/);
+    }
+    // Earlier method tables must not bypass opt-in merely by retaining the old status label.
+    table[key].status = 'allowed';
+    assert.equal(matchesFishingMethods(water, filter), false);
+    assert.equal(matchesFishingMethods(water, { ...filter, includeConditional: true }), true);
+  }
+  for (const field of ['note', 'gear', 'bait']) {
+    const water = { methodRules: { '2026-12-11': { boat: { status: 'allowed', [field]: 'Section A only' } } } };
+    const filter = { boatOnly: true, methodDay: '2026-12-11' };
+    assert.equal(matchesFishingMethods(water, filter), false);
+    assert.equal(matchesFishingMethods(water, { ...filter, includeConditional: true }), true);
+    water.methodRules['2026-12-11'].boat[field] = 42;
+    assert.equal(matchesFishingMethods(water, { ...filter, includeConditional: true }), false);
+  }
+  detail.dispose();
+  detail = { route: { methodDay: '2026-12-11' }, active: () => true, dispose() {} };
+  attachFishingMethods(host, { methodRules: { '2026-12-11': { net: { status: 'allowed', description: note } } } }, detail);
+  assert.ok(host.textContent.includes(note));
+  assert.equal(host.querySelector('img'), null);
   assert.equal(requests, 0);
 });

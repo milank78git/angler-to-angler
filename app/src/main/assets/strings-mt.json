@@ -1206,7 +1206,7 @@
  "methods.technique": "Teknika tas-sajd",
  "methods.boat": "Sajd minn dgħajsa",
  "methods.day": "Data tas-sajd",
- "methods.include_conditional": "Inkludi permessi b’kundizzjonijiet lokali",
+ "methods.include_conditional": "Inkludi permessi b’kundizzjonijiet",
  "methods.coverage": "Regoli ta’ kuljum ivverifikati bħalissa jeżistu biss għall-ilmijiet taċ-ČRS fiċ-Ċekja. Data nieqsa jew skaduta mhijiex permess. Il-filtri tad-dgħajsa u tat-teknika jridu jaqblu t-tnejn.",
  "methods.empty": "Ebda permess ikkonfermat għal din l-għażla u d-data. Ipprova data oħra jew inkludi kundizzjonijiet lokali. Data nieqsa ma tfissirx projbizzjoni.",
  "methods.check_conditions": "Ara l-kundizzjonijiet tas-sajd",

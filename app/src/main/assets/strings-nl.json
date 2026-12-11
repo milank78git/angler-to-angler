@@ -1206,7 +1206,7 @@
  "methods.technique": "Vistechniek",
  "methods.boat": "Vissen vanuit een boot",
  "methods.day": "Visdatum",
- "methods.include_conditional": "Vergunningen met lokale voorwaarden meenemen",
+ "methods.include_conditional": "Toestemmingen met voorwaarden opnemen",
  "methods.coverage": "Geverifieerde dagregels zijn voorlopig alleen beschikbaar voor ČRS-wateren in Tsjechië. Ontbrekende of verlopen gegevens zijn geen toestemming. Boot en techniek moeten beide overeenkomen.",
  "methods.empty": "Geen bevestigde toestemming voor deze keuze en datum. Probeer een andere datum of neem lokale voorwaarden mee. Ontbrekende gegevens betekenen geen verbod.",
  "methods.check_conditions": "Bekijk visvoorwaarden",

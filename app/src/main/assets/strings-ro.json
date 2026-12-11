@@ -1206,7 +1206,7 @@
  "methods.technique": "Tehnică de pescuit",
  "methods.boat": "Pescuit din barcă",
  "methods.day": "Data pescuitului",
- "methods.include_conditional": "Include permisiuni cu condiții locale",
+ "methods.include_conditional": "Include permisiunile cu condiții",
  "methods.coverage": "Regulile zilnice verificate sunt disponibile momentan doar pentru apele ČRS din Cehia. Datele lipsă sau expirate nu reprezintă o permisiune. Filtrele pentru barcă și tehnică trebuie îndeplinite simultan.",
  "methods.empty": "Nu există permisiune confirmată pentru această selecție și dată. Încercați altă dată sau includeți condițiile locale. Lipsa datelor nu înseamnă interdicție.",
  "methods.check_conditions": "Vezi condițiile de pescuit",
