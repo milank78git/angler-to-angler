@@ -36,7 +36,7 @@ class WaterReleaseTest(unittest.TestCase):
             if day == start + timedelta(days=1):
                 return {"denniDobaLovu": [row, dict(late, hodDo="24:99")]}
             return {"denniDobaLovu": [dict(row, datumOd="2026-08-01"), late]}
-        edition = hours["collect_hours"]({"42": water, "7": other}, start, fetch)
+        edition, species = hours["collect_conditions"]({"42": water, "7": other}, start, fetch)
         self.assertEqual(len(set(queries)), 6)
         self.assertEqual(edition["byWater"], {
             water: {"2026-03-29": [["05:00","12:00"], ["15:00","24:00","Main channel only"]]},
@@ -51,6 +51,36 @@ class WaterReleaseTest(unittest.TestCase):
                 validate({"asOf": str(start), "byWater": {water: {day: windows}}}, {water})
         for invalid in [dict(row, jeZakazano=True), dict(row, datumDo="2026-03-28")]:
             self.assertEqual(hours["daily_windows"]({"denniDobaLovu": [invalid]}, start), [])
+
+    def test_species_share_the_hours_request_and_deduplicate_verified_water_days(self):
+        conditions = runpy.run_path(str(root / "scripts/water_hours.py"))
+        start = date(2026, 12, 10)
+        water, other = "CZ:401001", "CZ:CRS:7"
+        labels = json.loads((root / "app/src/main/assets/fish-names-cs.json").read_bytes())
+        row = {"druhRyby": {"popis": labels["Cyprinus carpio"]}, "datumOd": str(start), "datumDo": "2026-12-31",
+               "platny": True, "jeHajen": False, "dolniMira": 42, "horniMira": 70}
+        perch = dict(row, druhRyby={"popis": labels["Perca fluviatilis"]}, jeHajen=True)
+        queries = []
+        def fetch(sid, day):
+            queries.append((sid, day))
+            if day == start + timedelta(days=2):
+                return {"miryAHajeni": [row], "kratkodobeHajeni": [{"platny": True}]}
+            return {"miryAHajeni": [row, perch, dict(perch, dolniMira=35),
+                                    dict(row, druhRyby={"popis": "Unidentified"}),
+                                    dict(row, platny=False)]}
+        _, edition = conditions["collect_conditions"]({"42": water, "7": other}, start, fetch)
+        self.assertEqual(len(queries), len(set(queries)))
+        self.assertEqual(len(queries), 6)
+        days = {str(start): 0, "2026-12-11": 0}
+        self.assertEqual(edition["byWater"], {water: days, other: days})
+        self.assertEqual(edition["tables"], [{"Cyprinus carpio": {"closed": False, "minCm": 42, "maxCm": 70}}])
+        validate = conditions["validate_species"]
+        validate(edition, {water, other})
+        for refs in [{water: {"2026-12-13": 0}}, {water: {str(start): -1}}, {"CZ:MRS:unknown": days}]:
+            with self.assertRaises(ValueError):
+                validate(dict(edition, byWater=refs), {water, other})
+        with self.assertRaises(ValueError):
+            validate(dict(edition, tables=[{"Cyprinus carpio": {"closed": True, "minCm": 60, "maxCm": 50}}]), {water, other})
 
     def test_hours_only_change_and_withdrawal_reach_the_validated_mobile_archive(self):
         with tempfile.TemporaryDirectory() as folder:

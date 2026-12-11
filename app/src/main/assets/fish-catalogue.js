@@ -100,10 +100,14 @@ export function countryOptions(data) {
 }
 
 /** Filter against the requested country and normalized names before locale-aware sorting. */
-export function matchingSpecies(data, country, query) {
+export function matchingSpecies(data, country, query, additional = null) {
   const term = fold(query.trim());
   return data.species
-    .filter((fish) => (!country || fish.countries.includes(country)) && fish.search.includes(term))
+    .filter(
+      (fish) =>
+        (!country || fish.countries.includes(country) || additional?.has(fish.latin)) &&
+        fish.search.includes(term),
+    )
     .sort((a, b) => a.label.localeCompare(b.label, languageTag));
 }
 

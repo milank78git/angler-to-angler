@@ -32,7 +32,14 @@ export function createWaterDirectory(
     });
   }
   for (const water of waters) {
-    if (water.provider === 'CRS') water.fishingHours = snapshot.fishingHours?.byWater?.[water.key];
+    if (water.provider !== 'CRS') continue;
+    water.fishingHours = snapshot.fishingHours?.byWater?.[water.key];
+    const references = snapshot.speciesRules?.byWater[water.key];
+    if (references) {
+      water.speciesRules = Object.fromEntries(
+        Object.entries(references).map(([day, index]) => [day, snapshot.speciesRules.tables[index]]),
+      );
+    }
   }
   const outlines = {};
   const countryCodes = new Set(Object.keys(countries));

@@ -6,7 +6,6 @@ import { areaImagery } from '../../app/src/main/assets/water-photo.js';
 import { loadWaterShapes } from '../../app/src/main/assets/water-directory.js';
 import { parkingEditor } from '../../app/src/main/assets/parking-editor.js';
 import { rulesScreen } from '../../app/src/main/assets/seasons.js';
-import { waterFishRules } from '../../app/src/main/assets/water-fish-rules.js';
 import { fishDetail } from '../../app/src/main/assets/fish-catalogue.js';
 
 const by = (id) => document.getElementById(id);
@@ -179,7 +178,6 @@ export async function run({ check, words, json }) {
         hints: {},
       });
       assert.equal(by('rule-water').disabled, true);
-      await waterFishRules(view, nav, site);
       assert.equal(Boolean(by('lookup-class')), trout === undefined);
       const choice = by('lookup-species');
       choice.value = 'Esox lucius';

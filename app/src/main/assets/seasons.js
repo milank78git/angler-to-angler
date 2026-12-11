@@ -1,6 +1,7 @@
 import { replaceMarkup } from './markup.js';
 import { attachHints } from './guide.js';
-import { waterFishRules } from './water-fish-rules.js';
+import { nationalRulesHtml } from './water-fish-rules.js';
+import { fishDirectory, fishOption, matchingSpecies } from './fish-catalogue.js';
 import { bindWaterPicker, waterOption, waterPicker } from './water-picker.js';
 import { localRuleWater } from './water-directory.js';
 import { languageTag } from './i18n.js';
@@ -22,14 +23,14 @@ import {
 } from './ui.js';
 /** Return the authority period for this water, species and fishing date, when monitored. */
 function datedRule(water, species, day) {
-  if (!Domain.validDay(day) || !water.risSince || day < water.risSince || !water.datedRules?.[species])
+  if (!Domain.validDay(day) || !water?.risSince || day < water.risSince || !water.datedRules?.[species])
     return undefined;
   return water.datedRules[species].find((rule) => rule.from <= day && day <= rule.until) || null;
 }
 
 /** Resolve dated local observations and the reviewed fallback for both the detail and catch form. */
-export function localSeasonRule(pack, w, section, speciesId, day) {
-  const official = section === 'main' ? datedRule(w, speciesId, day) : undefined;
+export function localSeasonRule(pack, w, section, speciesId, day, daily = null) {
+  const official = section === 'main' ? daily || datedRule(w, speciesId, day) : undefined;
   let status = Domain.season(pack, speciesId, section, day);
   if (official !== undefined) status = official ? (official.closed ? 'closed' : 'outside') : 'unknown';
   const verified = status === 'closed' || status === 'outside';
@@ -42,8 +43,8 @@ export function localSeasonRule(pack, w, section, speciesId, day) {
 }
 
 /** Show a size and date window only for a verified result on the selected section. */
-export function localSeasonHtml(pack, w, section, speciesId, day) {
-  const { status, official, minCm, maxCm } = localSeasonRule(pack, w, section, speciesId, day);
+export function localSeasonHtml(pack, w, section, speciesId, day, daily = null) {
+  const { status, official, minCm, maxCm } = localSeasonRule(pack, w, section, speciesId, day, daily);
   const labels = {
     closed: t('seasons.closed_season'),
     outside: t('seasons.outside_the_listed_closed_season'),
@@ -61,7 +62,9 @@ export function localSeasonHtml(pack, w, section, speciesId, day) {
   if (status === 'unknown' || status === 'prohibited')
     return `<div class="panel result ${status}">${heading}</div>`;
   const windowLabel = official
-    ? [official.from, official.until].map(displayDay).join(' – ')
+    ? daily
+      ? displayDay(day)
+      : [official.from, official.until].map(displayDay).join(' – ')
     : pack.species[speciesId].window
         .map((d) =>
           new Intl.DateTimeFormat(languageTag, {
@@ -76,33 +79,10 @@ export function localSeasonHtml(pack, w, section, speciesId, day) {
   return `<div class="panel result ${status}">${heading}<p>${windowLabel}${minimum}${maximum}</p></div>`;
 }
 
-/** Refresh the local status, evidence period and available reminder action together. */
-function ruleResult(pack, w) {
-  const section = by('section').value,
-    speciesId = by('species').value;
-  const selectedDay = by('rule-date').value;
-  by('watch').replaceChildren();
-  by('rule-sources').hidden = !speciesId;
-  if (!speciesId) {
-    by('status').replaceChildren();
-    by('rule-coverage').textContent = '';
-    return;
-  }
-  replaceMarkup(by('status'), localSeasonHtml(pack, w, section, speciesId, selectedDay));
-  const period = section === 'main' ? datedRule(w, speciesId, selectedDay) : undefined;
-  by('rule-coverage').textContent = period
-    ? [period.from, period.until].map(displayDay).join(' – ')
-    : period === null
-      ? t('seasons.no_verified_rule_for_this_selection')
-      : t('seasons.checked') +
-        ' ' +
-        displayDay(pack.revision) +
-        ' · ' +
-        t('seasons.valid_through') +
-        ' ' +
-        displayDay(pack.until);
+/** Refresh reminders using the stable species keys understood by the Android scheduler. */
+function showReminder(pack, w, speciesId) {
   const key = pack.id + '/' + w.id + '/' + speciesId;
-  if (!window.Device || section !== 'main') return;
+  if (!window.Device) return;
   const watching = Device.watching(key),
     today = Domain.today(pack.zone);
   const current = datedRule(w, speciesId, today);
@@ -150,6 +130,7 @@ export async function rulesScreen({ view, pack, nav, waterDirectory, hints }) {
     }
     route.id = water?.id ?? null;
     for (const id of ['rule-fields', 'status', 'watch', 'rule-sources']) by(id).replaceChildren();
+    by('rule-sources').hidden = true;
     // A slow species catalog response must never repopulate the rules for an earlier search.
     const result = { route, active: () => view.active() && current === result, dispose: () => {} };
     current = result;
@@ -197,11 +178,7 @@ export async function rulesScreen({ view, pack, nav, waterDirectory, hints }) {
 async function showWaterRules(view, pack, nav, waterDirectory, site) {
   const { route } = view;
   const w = localRuleWater(pack, site);
-  const fishId =
-    route.latin && Object.keys(pack.species).find((key) => pack.species[key].latin === route.latin);
-  // Directory membership alone supplies no local size limit, closed season or reminder.
-  if (!w || (route.latin && !fishId)) {
-    if (site.country === 'CZ') return waterFishRules(view, nav, site);
+  if (site.country !== 'CZ') {
     const authority = waterDirectory.countries[site.country]?.authority;
     replaceMarkup(
       by('status'),
@@ -221,47 +198,129 @@ async function showWaterRules(view, pack, nav, waterDirectory, site) {
     }
     return;
   }
-  const species = Object.entries(pack.species).map(([key, v]) => [key, loc(v)]);
+  const data = await fishDirectory();
+  if (!view.active()) return;
+  const localIds = new Map(Object.entries(pack.species).map(([id, fish]) => [fish.latin, id]));
+  const requested = route.lookupLatin ?? route.latin ?? pack.species[route.species]?.latin ?? '';
+  const published = new Set(Object.values(site.speciesRules || {}).flatMap((table) => Object.keys(table)));
+  if (w) for (const latin of localIds.keys()) published.add(latin);
+  if (requested) published.add(requested);
+  const species = matchingSpecies(data, site.country, '', published);
+  const publishedClass = typeof site.trout === 'boolean' ? (site.trout ? 'cztrout' : 'nontrout') : '';
+  const classes = [
+    ['nontrout', t('waters.non_trout_water')],
+    ['cztrout', t('waters.trout_water')],
+  ];
   replaceMarkup(
     by('rule-fields'),
-    `
-    ${selectField(
-      'section',
-      t('seasons.section'),
-      [
-        ['main', t('seasons.main_river')],
-        ['restricted', loc(w.restriction)],
-        ['other', t('seasons.other_section_tributary')],
-      ],
-      route.section || 'main',
-    )}
-    <div class="pair"><div>
-      ${selectField(
-        'species',
+    (w
+      ? selectField(
+          'section',
+          t('seasons.section'),
+          [
+            ['main', t('seasons.main_river')],
+            ['restricted', loc(w.restriction)],
+            ['other', t('seasons.other_section_tributary')],
+          ],
+          route.section || 'main',
+        )
+      : '') +
+      (publishedClass
+        ? '<p>' +
+          esc(t('fish_rules.water_class')) +
+          ' · ' +
+          esc(t(site.trout ? 'waters.trout_water' : 'waters.non_trout_water')) +
+          '</p>'
+        : selectField(
+            'lookup-class',
+            t('fish_rules.water_class'),
+            [['', t('dated_rules.choose_class')], ...classes],
+            route.lookupClass || '',
+          )) +
+      selectField(
+        'lookup-species',
         t('common.fish_species'),
-        [['', t('dated_rules.choose_species')], ...species],
-        route.species ?? fishId ?? '',
-      )}</div><div>
-      <label for="rule-date">${t('seasons.fishing_date')}</label><input id="rule-date" type="date"
-      value="${esc(route.day ?? Domain.today(pack.zone))}"></div></div>`,
+        [['', t('dated_rules.choose_species')], ...species.map((fish) => [fish.latin, fishOption(fish)])],
+        requested,
+      ) +
+      '<label for="rule-date">' +
+      esc(t('seasons.fishing_date')) +
+      '</label><input id="rule-date" type="date" value="' +
+      esc(route.day ?? Domain.today(site.zone)) +
+      '">' +
+      button('water-fish-rules', t('fish_catalogue.title'), 'secondary'),
   );
-  replaceMarkup(
-    by('rule-sources'),
-    `<details class="fold"><summary>${icon('info')}${t('seasons.coverage_and_sources')}</summary><div class="fold-body"><p>
-      ${t('seasons.the_selected_rule_covers_this_species_and')}</p><p class="sub" id="rule-coverage"></p>
-      <div class="rulesrc">${link(w.source, t('seasons.fishery_authority'))}
-      ${link(pack.law, t('seasons.national_closed_seasons'))}</div></div></details>`,
-  );
-  for (const key of ['section', 'species', 'rule-date'])
-    by(key).onchange = () => {
-      route.section = by('section').value;
-      route.species = by('species').value;
-      route.day = by('rule-date').value;
-      ruleResult(pack, w);
-    };
-  /** Refresh the displayed rule when Android reports a change to the reminder. */
-  const refresh = () => ruleResult(pack, w);
-  window.addEventListener('reminderchange', refresh);
-  view.dispose = () => window.removeEventListener('reminderchange', refresh);
-  ruleResult(pack, w);
+  /** Prefer an exact-day water rule and keep unverified dates and section restrictions explicit. */
+  function refresh() {
+    const latin = by('lookup-species').value;
+    const day = by('rule-date').value;
+    const section = w ? by('section').value : 'main';
+    const type = publishedClass || by('lookup-class').value;
+    Object.assign(route, { lookupLatin: latin, day, section, lookupClass: type });
+    by('watch').replaceChildren();
+    by('rule-sources').hidden = true;
+    if (!latin && w) {
+      by('status').replaceChildren();
+      return;
+    }
+    const speciesId = localIds.get(latin);
+    const daily = section === 'main' && site.speciesRules?.[day]?.[latin];
+    if (daily || (w && latin && (speciesId || section !== 'main'))) {
+      const local = localSeasonHtml(pack, w, section, speciesId, day, daily);
+      const period = daily || (section === 'main' ? datedRule(w, speciesId, day) : undefined);
+      const coverage = daily
+        ? displayDay(day)
+        : period
+          ? [period.from, period.until].map(displayDay).join(' – ')
+          : period === null
+            ? t('seasons.no_verified_rule_for_this_selection')
+            : t('seasons.checked') +
+              ' ' +
+              displayDay(pack.revision) +
+              ' · ' +
+              t('seasons.valid_through') +
+              ' ' +
+              displayDay(pack.until);
+      replaceMarkup(
+        by('rule-sources'),
+        `<details class="fold"><summary>${icon('info')}${t('seasons.coverage_and_sources')}</summary>
+          <div class="fold-body"><p>${t('seasons.the_selected_rule_covers_this_species_and')}</p>
+          <p class="sub">${esc(coverage)}</p><div class="rulesrc">${link(site.source, t('seasons.fishery_authority'))}
+          ${w && !daily ? link(pack.law, t('seasons.national_closed_seasons')) : ''}</div></div></details>`,
+      );
+      by('rule-sources').hidden = false;
+      if (section === 'main' && w && speciesId) showReminder(pack, w, speciesId);
+      replaceMarkup(
+        by('status'),
+        local +
+          (section === 'main' && !period && (period === null || day < pack.from || day > pack.until)
+            ? nationalRulesHtml(data, site, type, latin, day, true)
+            : ''),
+      );
+    } else {
+      replaceMarkup(by('status'), nationalRulesHtml(data, site, type, latin, day, true));
+    }
+  }
+  for (const id of [
+    'lookup-species',
+    'rule-date',
+    ...(w ? ['section'] : []),
+    ...(publishedClass ? [] : ['lookup-class']),
+  ])
+    by(id).onchange = refresh;
+  bind('water-fish-rules', () => {
+    const { lookupLatin: latin, lookupClass: waterClass, day } = route;
+    nav.open(latin ? 'fishDetail' : 'fishCatalogue', {
+      country: site.country,
+      siteId: site.id,
+      waterClass,
+      latin,
+      day,
+    });
+  });
+  if (w) {
+    window.addEventListener('reminderchange', refresh);
+    view.dispose = () => window.removeEventListener('reminderchange', refresh);
+  }
+  refresh();
 }
