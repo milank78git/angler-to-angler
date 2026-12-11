@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Periodi di divieto di pesca</string>
-  <string name="location_error">La posizione non è disponibile. Puoi inserire le coordinate manualmente.</string>
+  <string name="location_error">Il telefono non è riuscito a determinare la tua posizione. Riprova in un luogo con un segnale migliore.</string>
+  <string name="location_permission_denied">Consenti a questa app di accedere alla posizione nelle impostazioni del telefono, poi riprova.</string>
+  <string name="location_disabled">La posizione è disattivata sul telefono. Attivala e riprova.</string>
+  <string name="location_timeout">Il telefono non ha determinato la tua posizione in tempo. Riprova in un luogo con un segnale migliore.</string>
   <string name="open_error">Nessuna applicazione compatibile disponibile.</string>
   <string name="notify_error">Le notifiche sono disattivate.</string>
   <string name="pack_expired">Le norme locali salvate sono scadute. Verifica le condizioni in vigore.</string>

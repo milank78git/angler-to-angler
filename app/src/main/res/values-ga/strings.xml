@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Séasúir choiscthe</string>
-  <string name="location_error">Níl an suíomh ar fáil. Is féidir na comhordanáidí a chur isteach de láimh.</string>
+  <string name="location_error">Níorbh fhéidir leis an bhfón do shuíomh a aimsiú. Bain triail eile as in áit a bhfuil comhartha níos fearr ann.</string>
+  <string name="location_permission_denied">Ceadaigh rochtain ar do shuíomh don aip seo i socruithe an fhóin, ansin bain triail eile as.</string>
+  <string name="location_disabled">Tá an suíomh múchta ar an bhfón. Cuir ar siúl é agus bain triail eile as.</string>
+  <string name="location_timeout">Níor aimsigh an fón do shuíomh in am. Bain triail eile as in áit a bhfuil comhartha níos fearr ann.</string>
   <string name="open_error">Níl aon aip chomhoiriúnach ar fáil.</string>
   <string name="notify_error">Tá fógraí múchta.</string>
   <string name="pack_expired">Tá na rialacha áitiúla sábháilte as dáta. Seiceáil na coinníollacha reatha.</string>

@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Períodos de veda</string>
-  <string name="location_error">La ubicación no está disponible. Puedes introducir las coordenadas manualmente.</string>
+  <string name="location_error">El teléfono no pudo determinar tu ubicación. Inténtalo de nuevo en un lugar con mejor señal.</string>
+  <string name="location_permission_denied">Permite el acceso a la ubicación para esta aplicación en los ajustes del teléfono e inténtalo de nuevo.</string>
+  <string name="location_disabled">La ubicación está desactivada en el teléfono. Actívala e inténtalo de nuevo.</string>
+  <string name="location_timeout">El teléfono no determinó tu ubicación a tiempo. Inténtalo de nuevo en un lugar con mejor señal.</string>
   <string name="open_error">No hay ninguna aplicación compatible.</string>
   <string name="notify_error">Las notificaciones están desactivadas.</string>
   <string name="pack_expired">Las normas locales guardadas han caducado. Consulta las condiciones vigentes.</string>

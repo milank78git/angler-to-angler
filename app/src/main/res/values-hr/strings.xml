@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Razdoblja lovostaja</string>
-  <string name="location_error">Lokacija nije dostupna. Koordinate možete unijeti ručno.</string>
+  <string name="location_error">Telefon nije mogao odrediti tvoju lokaciju. Pokušaj ponovno na mjestu s boljim signalom.</string>
+  <string name="location_permission_denied">U postavkama telefona dopusti ovoj aplikaciji pristup lokaciji i pokušaj ponovno.</string>
+  <string name="location_disabled">Lokacija je isključena na telefonu. Uključi je i pokušaj ponovno.</string>
+  <string name="location_timeout">Telefon nije na vrijeme odredio tvoju lokaciju. Pokušaj ponovno na mjestu s boljim signalom.</string>
   <string name="open_error">Nema kompatibilne aplikacije.</string>
   <string name="notify_error">Obavijesti su isključene.</string>
   <string name="pack_expired">Spremljena lokalna pravila više ne vrijede. Provjerite važeće uvjete.</string>

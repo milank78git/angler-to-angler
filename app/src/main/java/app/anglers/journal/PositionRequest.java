@@ -7,6 +7,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -15,7 +16,7 @@ import android.os.SystemClock;
 final class PositionRequest {
   interface Result {
     /** Deliver the fix or cancellation to the owner of the specified request ID. */
-    void deliver(int id, Location fix);
+    void deliver(int id, Location fix, Failure failure);
   }
 
   static final int PERMISSION = 52;
@@ -25,11 +26,13 @@ final class PositionRequest {
   private final LocationManager manager;
   private int active;
   enum Mode { STANDARD, ATLAS, PRECISE }
+  enum Failure { NONE, CANCELLED, PERMISSION_DENIED, LOCATION_DISABLED, UNAVAILABLE, TIMEOUT }
   private boolean permissionPending, requestedCoarseOnly;
   private Mode mode = Mode.STANDARD;
   private LocationListener listener;
+  private java.util.List<CancellationSignal> currentCancellations;
   /** Finish the pending Android location request without a fix when its deadline expires. */
-  private final Runnable timeout = () -> finish(active, null);
+  private final Runnable timeout = () -> finish(active, null, Failure.TIMEOUT);
 
   /** Bind native location results to the owning activity and callback. */
   PositionRequest(Activity activity, Result result) {
@@ -46,7 +49,7 @@ final class PositionRequest {
   /** Atlas lookups request coarse access only and can reuse a recent local fix. */
   void request(int id, Mode mode) {
     if (id <= 0) return;
-    if (active != 0) finish(active, null);
+    if (active != 0) finish(active, null, Failure.CANCELLED);
     active = id;
     this.mode = mode;
     if (permissionPending) return;
@@ -71,7 +74,7 @@ final class PositionRequest {
     else if (requestedCoarseOnly && mode == Mode.PRECISE
         && activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
       askPermission();
-    else finish(active, null);
+    else finish(active, null, Failure.PERMISSION_DENIED);
   }
 
   /** Check whether the app currently holds an appropriate location permission. */
@@ -88,6 +91,10 @@ final class PositionRequest {
       finish(id, null);
       return;
     }
+    if (!manager.isLocationEnabled()) {
+      finish(id, null, Failure.LOCATION_DISABLED);
+      return;
+    }
     final long started = SystemClock.elapsedRealtimeNanos();
     String[] providers = mode == Mode.ATLAS && android.os.Build.VERSION.SDK_INT >= 31
         ? new String[] {LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER}
@@ -98,13 +105,19 @@ final class PositionRequest {
         finish(id, recent);
         return;
       }
+      if (android.os.Build.VERSION.SDK_INT >= 30) {
+        requestCurrentFix(id, providers);
+        return;
+      }
     }
     listener =
         new LocationListener() {
-          /** Ignore cached fixes older than the position request's start time. */
+          /** Atlas accepts recent delivered fixes; capture and journal requests require a new fix. */
           @Override
           public void onLocationChanged(Location fix) {
-            if (this != listener || fix.getElapsedRealtimeNanos() < started) return;
+            if (this != listener || fix == null) return;
+            if (mode == Mode.ATLAS ? !recentAtlasFix(fix, SystemClock.elapsedRealtimeNanos())
+                : fix.getElapsedRealtimeNanos() < started) return;
             if (mode == Mode.PRECISE && !acceptableEvidenceFix(fix)) return;
             finish(id, fix);
           }
@@ -136,6 +149,39 @@ final class PositionRequest {
     else finish(id, null);
   }
 
+  /** Ask each available provider for one fix without depending on the coarse update interval. */
+  private void requestCurrentFix(int id, String[] providers) {
+    final java.util.List<CancellationSignal> cancellations = new java.util.ArrayList<>();
+    currentCancellations = cancellations;
+    final int[] remaining = {0};
+    for (String provider : providers) {
+      try {
+        if (!manager.isProviderEnabled(provider)) continue;
+        CancellationSignal cancellation = new CancellationSignal();
+        manager.getCurrentLocation(provider, cancellation, handler::post, fix -> {
+          if (active != id || currentCancellations != cancellations) return;
+          if (recentAtlasFix(fix, SystemClock.elapsedRealtimeNanos())) finish(id, fix);
+          else if (--remaining[0] == 0) finish(id, null);
+        });
+        cancellations.add(cancellation);
+        remaining[0]++;
+      } catch (SecurityException | IllegalArgumentException ignored) {
+        // A missing or restricted provider must not prevent the others from returning a fix.
+      }
+    }
+    if (remaining[0] > 0) handler.postDelayed(timeout, 25000);
+    else finish(id, null);
+  }
+
+  /** Apply the same age and coordinate checks to cached and asynchronously delivered atlas fixes. */
+  private static boolean recentAtlasFix(Location fix, long now) {
+    if (fix == null || !Double.isFinite(fix.getLatitude()) || !Double.isFinite(fix.getLongitude())
+        || Math.abs(fix.getLatitude()) > 90 || Math.abs(fix.getLongitude()) > 180) return false;
+    long measured = fix.getElapsedRealtimeNanos();
+    long age = now - measured;
+    return measured > 0 && age >= 0 && age <= java.util.concurrent.TimeUnit.MINUTES.toNanos(5);
+  }
+
   /** Require a genuine fix with acceptable measurement quality for catch evidence. */
   static boolean acceptableEvidenceFix(Location fix) {
     return fix != null && !fix.isFromMockProvider() && fix.hasAccuracy()
@@ -149,9 +195,7 @@ final class PositionRequest {
       try {
         if (!manager.isProviderEnabled(provider)) continue;
         Location fix = manager.getLastKnownLocation(provider);
-        if (fix == null) continue;
-        long age = now - fix.getElapsedRealtimeNanos();
-        if (age >= 0 && age <= java.util.concurrent.TimeUnit.MINUTES.toNanos(5)
+        if (recentAtlasFix(fix, now)
             && (newest == null || fix.getElapsedRealtimeNanos() > newest.getElapsedRealtimeNanos())) newest = fix;
       } catch (SecurityException | IllegalArgumentException ignored) {
         // The device may only expose a coarse network or fused provider.
@@ -169,6 +213,11 @@ final class PositionRequest {
   void stop() {
     active = 0;
     handler.removeCallbacks(timeout);
+    if (currentCancellations != null) {
+      java.util.List<CancellationSignal> cancellations = currentCancellations;
+      currentCancellations = null;
+      for (CancellationSignal cancellation : cancellations) cancellation.cancel();
+    }
     if (listener != null) {
       try {
         manager.removeUpdates(listener);
@@ -181,8 +230,13 @@ final class PositionRequest {
 
   /** Stop the request before delivering its single result to the awaiting caller. */
   private void finish(int id, Location fix) {
+    finish(id, fix, fix == null ? Failure.UNAVAILABLE : Failure.NONE);
+  }
+
+  /** Preserve the failure reason while releasing all work before notifying the caller. */
+  private void finish(int id, Location fix, Failure failure) {
     if (id == 0 || id != active) return;
     stop();
-    result.deliver(id, fix);
+    result.deliver(id, fix, failure);
   }
 }

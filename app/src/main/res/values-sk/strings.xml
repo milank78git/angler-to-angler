@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Obdobia ochrany rýb</string>
-  <string name="location_error">Poloha nie je dostupná. Súradnice môžete zadať ručne.</string>
+  <string name="location_error">Telefón nedokázal určiť polohu. Skús to znova na mieste s lepším signálom.</string>
+  <string name="location_permission_denied">V nastaveniach telefónu povoľ tejto aplikácii prístup k polohe a skús to znova.</string>
+  <string name="location_disabled">Poloha je v telefóne vypnutá. Zapni ju a skús to znova.</string>
+  <string name="location_timeout">Telefón nestihol určiť polohu. Skús to znova na mieste s lepším signálom.</string>
   <string name="open_error">Nie je dostupná žiadna kompatibilná aplikácia.</string>
   <string name="notify_error">Upozornenia sú vypnuté.</string>
   <string name="pack_expired">Platnosť uložených miestnych pravidiel uplynula. Overte si aktuálne podmienky.</string>

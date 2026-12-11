@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Zvejas lieguma periodi</string>
-  <string name="location_error">Atrašanās vieta nav pieejama. Koordinātas var ievadīt manuāli.</string>
+  <string name="location_error">Tālrunis nevarēja noteikt tavu atrašanās vietu. Mēģini vēlreiz vietā ar labāku signālu.</string>
+  <string name="location_permission_denied">Tālruņa iestatījumos atļauj šai lietotnei piekļūt atrašanās vietai un mēģini vēlreiz.</string>
+  <string name="location_disabled">Atrašanās vietas noteikšana tālrunī ir izslēgta. Ieslēdz to un mēģini vēlreiz.</string>
+  <string name="location_timeout">Tālrunis laikus nenoteica tavu atrašanās vietu. Mēģini vēlreiz vietā ar labāku signālu.</string>
   <string name="open_error">Nav pieejama saderīga lietotne.</string>
   <string name="notify_error">Paziņojumi ir izslēgti.</string>
   <string name="pack_expired">Saglabātie vietējie noteikumi ir novecojuši. Pārbaudiet pašreizējos nosacījumus.</string>

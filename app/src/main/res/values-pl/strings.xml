@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Okresy ochronne</string>
-  <string name="location_error">Lokalizacja jest niedostępna. Możesz wpisać współrzędne ręcznie.</string>
+  <string name="location_error">Telefon nie mógł ustalić Twojej lokalizacji. Spróbuj ponownie w miejscu z lepszym sygnałem.</string>
+  <string name="location_permission_denied">Zezwól tej aplikacji na dostęp do lokalizacji w ustawieniach telefonu i spróbuj ponownie.</string>
+  <string name="location_disabled">Lokalizacja jest wyłączona w telefonie. Włącz ją i spróbuj ponownie.</string>
+  <string name="location_timeout">Telefon nie ustalił Twojej lokalizacji na czas. Spróbuj ponownie w miejscu z lepszym sygnałem.</string>
   <string name="open_error">Brak zgodnej aplikacji.</string>
   <string name="notify_error">Powiadomienia są wyłączone.</string>
   <string name="pack_expired">Zapisane lokalne zasady straciły ważność. Sprawdź aktualne warunki.</string>

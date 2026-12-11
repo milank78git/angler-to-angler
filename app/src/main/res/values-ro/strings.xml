@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Perioade de prohibiție</string>
-  <string name="location_error">Poziția nu este disponibilă. Poți introduce coordonatele manual.</string>
+  <string name="location_error">Telefonul nu a putut determina locația ta. Încearcă din nou într-un loc cu semnal mai bun.</string>
+  <string name="location_permission_denied">Permite accesul la locație pentru această aplicație în setările telefonului, apoi încearcă din nou.</string>
+  <string name="location_disabled">Localizarea este dezactivată pe telefon. Activeaz-o și încearcă din nou.</string>
+  <string name="location_timeout">Telefonul nu a determinat locația ta la timp. Încearcă din nou într-un loc cu semnal mai bun.</string>
   <string name="open_error">Nu este disponibilă nicio aplicație compatibilă.</string>
   <string name="notify_error">Notificările sunt dezactivate.</string>
   <string name="pack_expired">Regulile locale salvate au expirat. Verifică condițiile în vigoare.</string>

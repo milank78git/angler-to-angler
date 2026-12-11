@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Varstvene dobe</string>
-  <string name="location_error">Lokacija ni na voljo. Koordinate lahko vnesete ročno.</string>
+  <string name="location_error">Telefon ni mogel določiti tvoje lokacije. Poskusi znova na mestu z boljšim signalom.</string>
+  <string name="location_permission_denied">V nastavitvah telefona tej aplikaciji dovoli dostop do lokacije in poskusi znova.</string>
+  <string name="location_disabled">Lokacija je v telefonu izklopljena. Vklopi jo in poskusi znova.</string>
+  <string name="location_timeout">Telefon ni pravočasno določil tvoje lokacije. Poskusi znova na mestu z boljšim signalom.</string>
   <string name="open_error">Na voljo ni nobene združljive aplikacije.</string>
   <string name="notify_error">Obvestila so izklopljena.</string>
   <string name="pack_expired">Shranjena krajevna pravila so potekla. Preverite veljavne pogoje.</string>
