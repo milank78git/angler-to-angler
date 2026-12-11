@@ -7,11 +7,14 @@ Pass --sql PATH to write a NEW additive migration for a reviewed release.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from http.client import HTTPException
 import json
 from pathlib import Path
 import re
+import sys
 import time
 from urllib.parse import quote, urlencode
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from osgeo import ogr, osr
@@ -264,7 +267,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.download:
-        download(args.cache, args.as_of)
+        try:
+            download(args.cache, args.as_of)
+        except (URLError, TimeoutError, ConnectionError, HTTPException) as error:
+            print(f"CZ: Source unavailable: {error}", file=sys.stderr)
+            sys.exit(75)  # Parsing, local IO and programming errors remain fatal.
     stamp = args.as_of.isoformat()
     waters, shapes = build(args.cache, stamp)
     if args.sql:
