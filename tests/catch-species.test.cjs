@@ -180,6 +180,104 @@ test('catch autocomplete commits explicit identities through the visible species
     assert.equal(by('picker-form').checkValidity(), false);
   });
 
+  await t.test('all 27 EU countries filter real catalogue occurrences through the catch selector', () => {
+    localStorage.setItem('fish.country', 'IE');
+    mount();
+    const countries = 'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
+    const options = [...by('catch-country-scope').options];
+    assert.deepEqual(options.map((option) => option.value).sort(), ['', ...countries].sort());
+    const names = new Intl.DisplayNames(['cs'], { type: 'region' });
+    for (const country of countries) {
+      assert.equal(options.find((option) => option.value === country).text, names.of(country));
+      scope(country);
+      assert.equal(by('catch-country-scope').value, country);
+      const present = directory.species.find((fish) => fish.countries.includes(country));
+      const absent = directory.species.find((fish) => !fish.countries.includes(country));
+      assert.ok(present && absent, 'Expected both occurrence cases for ' + country);
+      type(present.latin);
+      assert.ok(catalogueRows().some((row) => row.dataset.key === present.latin), country + ' includes ' + present.latin);
+      type(absent.latin);
+      assert.ok(!catalogueRows().some((row) => row.dataset.key === absent.latin), country + ' excludes ' + absent.latin);
+    }
+    type('Alepocephalus agassizii');
+    scope('IE');
+    choose('Alepocephalus agassizii');
+    scope('ES');
+    assert.equal(current.record().speciesId, 'Alepocephalus agassizii');
+    scope('CZ');
+    assert.equal(by('catch-search').value, '');
+    assert.equal(by('fish').value, '');
+    assert.equal(by('picker-form').checkValidity(), false);
+    assert.equal(localStorage.getItem('fish.country'), 'IE', 'Catch filtering must not overwrite catalogue preferences');
+  });
+
+  await t.test('water country supplies the default while same-water refreshes preserve the chosen filter', () => {
+    mount({ country: null });
+    assert.equal(by('catch-country-scope').value, '');
+    const water = { id: 'austrian-water', name: 'Austrian water', country: 'AT' };
+    current.setWater(water);
+    assert.equal(by('catch-country-scope').value, 'AT');
+    scope('PL');
+    current.setWater({ ...water, name: 'Updated water name' });
+    assert.equal(by('catch-country-scope').value, 'PL');
+    current.setWater({ id: 'czech-water', country: 'CZ' });
+    assert.equal(by('catch-country-scope').value, 'CZ');
+    for (const country of [null, 'US']) {
+      mount({ country });
+      assert.equal(by('catch-country-scope').value, '');
+      scope('AT');
+      type('Esox lucius');
+      choose('Esox lucius');
+      assert.equal(current.record().speciesId, 'pike');
+    }
+  });
+
+  await t.test('country changes leave saved historical and manual identities editable', () => {
+    for (const original of [
+      { speciesId: 'Alepocephalus agassizii', speciesName: 'Saved species from another country' },
+      { speciesId: null, speciesName: 'Local name' },
+    ]) {
+      mount({ original });
+      for (const country of ['AT', 'PL', 'MT', '', 'CZ']) {
+        scope(country);
+        assert.equal(by('catch-country-scope').value, country);
+        assert.deepEqual(current.record(), original);
+        assert.equal(by('picker-form').checkValidity(), true);
+      }
+    }
+  });
+
+  await t.test('searching Czech species cannot assign Czech rules to a foreign or missing water', () => {
+    mount({ country: 'AT' });
+    assert.equal(by('catch-country-scope').value, 'AT');
+    current.setWater({
+      ...pack.waters[0],
+      name: 'Austrian test water',
+      country: 'AT',
+      trout: false,
+      source: 'https://example.test/at-rules',
+      speciesRules: { [trip.day]: { 'Esox lucius': { closed: false, minCm: 73 } } },
+    });
+    type('Esox lucius');
+    choose('Esox lucius');
+    by('catch-rules').open = true;
+    by('catch-rules').dispatchEvent(new Event('toggle'));
+    const waterRules = by('catch-rule-body').textContent;
+    assert.match(waterRules, /Austrian test water/);
+    assert.match(waterRules, /73 cm/);
+    assert.doesNotMatch(waterRules, /50 cm|60 cm/);
+    for (const country of ['CZ', 'ES', '']) {
+      scope(country);
+      assert.equal(by('catch-country-scope').value, country);
+      assert.equal(by('catch-rule-body').textContent, waterRules);
+    }
+    current.setWater(undefined);
+    scope('CZ');
+    assert.equal(by('catch-rules').hidden, true);
+    assert.equal(by('catch-rule-body').textContent, '');
+    assert.equal(by('catch-season-warning').hidden, true);
+  });
+
   await t.test('arrows and Enter commit a highlighted choice while composition events leave it pending', () => {
     mount();
     type('stika');
@@ -398,12 +496,29 @@ test('catch autocomplete commits explicit identities through the visible species
     assert.match(by('catch-size-warning').textContent, /10 cm.*40 cm/);
     assert.equal(by('catch-length').hasAttribute('aria-invalid'), false);
     assert.equal(by('form').checkValidity(), true);
+    by('catch-rules').open = true;
+    by('catch-rules').dispatchEvent(new Event('toggle'));
+    const waterRules = by('catch-rule-body').textContent;
+    const sizeWarning = by('catch-size-warning').textContent;
+    for (const country of ['AT', 'PL', '', 'AT']) {
+      scope(country);
+      assert.equal(by('catch-country-scope').value, country);
+      assert.equal(by('fish').value, 'Barbus barbus');
+      assert.equal(by('catch-rule-body').textContent, waterRules, 'Rules must still describe the Czech water');
+      assert.equal(by('catch-season-warning').textContent, label('seasons.closed_season'));
+      assert.equal(by('catch-size-warning').textContent, sizeWarning);
+      current.refreshWaters(waterDirectory);
+      assert.equal(by('catch-country-scope').value, country, 'Atlas refresh must preserve an explicit search scope');
+      assert.equal(by('catch-rule-body').textContent, waterRules);
+    }
     await by('form').onsubmit(new Event('submit', { cancelable: true }));
     assert.deepEqual(written, [outing.id]);
+    assert.deepEqual(await Journal.trip(outing.id), outing, 'A search scope must never change the saved trip country or water');
     const [saved] = await Journal.catches(outing.id);
     assert.equal(saved.speciesId, 'barbel');
     assert.equal(saved.lengthMm, 100);
     await open(saved.id);
+    assert.equal(by('catch-country-scope').value, 'CZ');
     assert.ok(visible(by('catch-season-warning')) && visible(by('catch-size-warning')));
 
     // Updating or withdrawing a dated water rule must also update a draft already on screen.
