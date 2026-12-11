@@ -11,9 +11,11 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 from urllib.parse import urlencode, urlsplit
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from osgeo import ogr, osr
@@ -291,12 +293,15 @@ def polish_union():
     # Both sites serve the national register. Restart pagination on failover so
     # a single edition never mixes pages from different publisher replicas.
     failures = []
+    invalid = False
     for host in ("pzw.pl", "zezwolenia.pzw.pl"):
         try:
             return polish_pages("https://" + host + path)
         except (OSError, HTTPException, ValueError) as error:
             failures.append(f"{host}: {error}")
-    raise ValueError("PZW register unavailable: " + " / ".join(failures))
+            invalid |= not isinstance(error, (URLError, TimeoutError, ConnectionError, HTTPException))
+    error_type = ValueError if invalid else URLError
+    raise error_type("PZW register unavailable: " + " / ".join(failures))
 
 
 def polish_pages(base):
@@ -372,6 +377,10 @@ if __name__ == "__main__":
     parser.add_argument("--as-of", required=True, type=date.fromisoformat)
     parser.add_argument("--previous", type=Path)
     args = parser.parse_args()
-    records = build(args.provider, json.loads(args.previous.read_text())["waters"] if args.previous else None)
+    try:
+        records = build(args.provider, json.loads(args.previous.read_text())["waters"] if args.previous else None)
+    except (URLError, TimeoutError, ConnectionError, HTTPException) as error:
+        print(f"{args.provider}: Source unavailable: {error}", file=sys.stderr)
+        sys.exit(75)  # Only network failures may reuse a previously validated edition.
     save(args.output, {"asOf": args.as_of.isoformat(), "waters": records})
     print(args.provider, len(records))

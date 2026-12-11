@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Gesloten tijden</string>
-  <string name="location_error">De locatie is niet beschikbaar. Je kunt de coördinaten handmatig invoeren.</string>
+  <string name="location_error">De telefoon kon je locatie niet bepalen. Probeer het opnieuw op een plek met een beter signaal.</string>
+  <string name="location_permission_denied">Geef deze app toegang tot je locatie in de telefooninstellingen en probeer het opnieuw.</string>
+  <string name="location_disabled">Locatie is uitgeschakeld op de telefoon. Schakel dit in en probeer het opnieuw.</string>
+  <string name="location_timeout">De telefoon heeft je locatie niet op tijd bepaald. Probeer het opnieuw op een plek met een beter signaal.</string>
   <string name="open_error">Er is geen geschikte app beschikbaar.</string>
   <string name="notify_error">Meldingen zijn uitgeschakeld.</string>
   <string name="pack_expired">De opgeslagen lokale regels zijn verlopen. Controleer de huidige voorwaarden.</string>

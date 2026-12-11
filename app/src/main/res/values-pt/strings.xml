@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Períodos de defeso</string>
-  <string name="location_error">A localização não está disponível. Pode introduzir as coordenadas manualmente.</string>
+  <string name="location_error">O telemóvel não conseguiu determinar a tua localização. Tenta novamente num local com melhor sinal.</string>
+  <string name="location_permission_denied">Permite o acesso à localização para esta aplicação nas definições do telemóvel e tenta novamente.</string>
+  <string name="location_disabled">A localização está desativada no telemóvel. Ativa-a e tenta novamente.</string>
+  <string name="location_timeout">O telemóvel não determinou a tua localização a tempo. Tenta novamente num local com melhor sinal.</string>
   <string name="open_error">Não há nenhuma aplicação compatível disponível.</string>
   <string name="notify_error">As notificações estão desativadas.</string>
   <string name="pack_expired">As regras locais guardadas expiraram. Consulte as condições em vigor.</string>

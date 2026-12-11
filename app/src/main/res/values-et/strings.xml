@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Püügikeeluajad</string>
-  <string name="location_error">Asukoht pole saadaval. Koordinaadid saab sisestada käsitsi.</string>
+  <string name="location_error">Telefon ei suutnud sinu asukohta määrata. Proovi uuesti parema signaaliga kohas.</string>
+  <string name="location_permission_denied">Luba telefoni seadetes sellel rakendusel asukohale juurde pääseda ja proovi uuesti.</string>
+  <string name="location_disabled">Telefoni asukohateenus on välja lülitatud. Lülita see sisse ja proovi uuesti.</string>
+  <string name="location_timeout">Telefon ei määranud sinu asukohta õigeaegselt. Proovi uuesti parema signaaliga kohas.</string>
   <string name="open_error">Sobiv rakendus puudub.</string>
   <string name="notify_error">Teavitused on välja lülitatud.</string>
   <string name="pack_expired">Salvestatud kohalike eeskirjade kehtivus on lõppenud. Kontrolli kehtivaid tingimusi.</string>

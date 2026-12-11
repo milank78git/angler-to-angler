@@ -1,7 +1,10 @@
 <resources>
   <string name="app_name">Rybáři sobě</string>
   <string name="season">Doby hájení</string>
-  <string name="location_error">Aktuální poloha není dostupná. Souřadnice lze zadat ručně.</string>
+  <string name="location_error">Telefon nedokázal určit polohu. Zkus to znovu na místě s lepším signálem.</string>
+  <string name="location_permission_denied">V nastavení telefonu povol této aplikaci přístup k poloze a zkus to znovu.</string>
+  <string name="location_disabled">Poloha je v telefonu vypnutá. Zapni ji a zkus to znovu.</string>
+  <string name="location_timeout">Telefon nestihl určit polohu. Zkus to znovu na místě s lepším signálem.</string>
   <string name="open_error">Není dostupná aplikace pro otevření odkazu.</string>
   <string name="notify_error">Upozornění jsou vypnutá.</string>
   <string name="app_name_preview">Rybáři sobě · Náhled</string>

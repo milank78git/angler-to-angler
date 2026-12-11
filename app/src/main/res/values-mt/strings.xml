@@ -1,6 +1,9 @@
 <resources>
   <string name="season">Staġuni magħluqa għas-sajd</string>
-  <string name="location_error">Il-post attwali mhux disponibbli. Tista’ ddaħħal il-koordinati manwalment.</string>
+  <string name="location_error">It-telefon ma setax jiddetermina l-pożizzjoni tiegħek. Erġa’ pprova f’post b’sinjal aħjar.</string>
+  <string name="location_permission_denied">Ħalli din l-app taċċessa l-pożizzjoni tiegħek fis-settings tat-telefon, imbagħad erġa’ pprova.</string>
+  <string name="location_disabled">Il-lokalizzazzjoni hija mitfija fuq it-telefon. Ixgħelha u erġa’ pprova.</string>
+  <string name="location_timeout">It-telefon ma ddeterminax il-pożizzjoni tiegħek fil-ħin. Erġa’ pprova f’post b’sinjal aħjar.</string>
   <string name="open_error">M’hemm l-ebda app kompatibbli disponibbli.</string>
   <string name="notify_error">In-notifiki huma mitfija.</string>
   <string name="pack_expired">Ir-regoli lokali ssejvjati skadew. Iċċekkja l-kundizzjonijiet fis-seħħ.</string>

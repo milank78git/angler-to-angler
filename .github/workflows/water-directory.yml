@@ -4,6 +4,8 @@ on:
     paths: &atlas-inputs
       - '.github/workflows/water-directory.yml'
       - 'scripts/*water*.py'
+      - 'tests/water-release.py'
+      - 'tests/pzw-import.py'
       - 'scripts/atlas-signature.py'
       - 'scripts/refresh-atlas-rules.py'
       - 'scripts/rule_sources.py'
@@ -41,6 +43,7 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y python3-gdal poppler-utils
       - run: /usr/bin/python3 tests/pzw-import.py
+      - run: /usr/bin/python3 tests/water-release.py
       - name: Refresh provider editions without publication credentials
         run: |
           mkdir -p "$RUNNER_TEMP/edition"
@@ -51,7 +54,7 @@ jobs:
             test "$?" -eq 2
           fi
           /usr/bin/python3 scripts/water-release.py "$RUNNER_TEMP/edition" "$RUNNER_TEMP/cache" --refresh --as-of "$(date -u +%F)"
-          cp "$RUNNER_TEMP/cache/"{failed-sources.txt,manifest.json} "$RUNNER_TEMP/edition/"
+          cp "$RUNNER_TEMP/cache/"{failed-sources.txt,source-warnings.txt,manifest.json} "$RUNNER_TEMP/edition/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: unsigned-atlas
@@ -117,9 +120,8 @@ jobs:
           RULE_SOURCE_ISSUES: ${{ needs.refresh-rules.outputs.issue_count }}
         run: |
           cache="$RUNNER_TEMP/water-cache"
+          python3 scripts/report-water-sources.py "$cache"
           python3 scripts/refresh-atlas-rules.py apply "$cache" "$RUNNER_TEMP/rules/rules.json" "$RULE_DIGEST"
-          cat "$cache/failed-sources.txt"
-          test ! -s "$cache/failed-sources.txt"
           test "$RULE_SOURCE_ISSUES" = 0
           gzip -dc "$cache/atlas.json.gz" | jq -r '
             "Validated \(.cz.waters | length) Czech waters, \(.europe.PZW.waters | length) PZW waters, and \(.anglingRules["europe-rules.json"] | fromjson | .entries | length) rule entries."
@@ -150,6 +152,7 @@ jobs:
           channel=water-atlas-v1
           published="$RUNNER_TEMP/water-publication"
           cache="$RUNNER_TEMP/water-cache"
+          python3 scripts/report-water-sources.py "$cache"
           if git ls-remote --exit-code --heads origin "$channel" > /dev/null; then
             git fetch origin "refs/heads/$channel:refs/remotes/origin/$channel"
             git worktree add -b "$channel" "$published" "origin/$channel"
@@ -196,17 +199,11 @@ jobs:
         run: |
           gh auth setup-git
           git -C "$RUNNER_TEMP/water-publication" push origin HEAD:refs/heads/water-atlas-v1
-      - name: Report water and rule source failures after publication
+      - name: Report rule source failures after publication
         env:
           RULE_SOURCE_ISSUES: ${{ needs.refresh-rules.outputs.issue_count }}
         run: |
           status=0
-          failures="$RUNNER_TEMP/water-cache/failed-sources.txt"
-          if test -s "$failures"; then
-            cat "$failures"
-            echo "::error::One or more water providers could not be refreshed. See the import job."
-            status=1
-          fi
           if [[ "$RULE_SOURCE_ISSUES" != 0 ]]; then
             echo "::error::Fishing rule sources require attention. See the Fishing rule update summary."
             status=1
