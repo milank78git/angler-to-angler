@@ -94,12 +94,34 @@ export async function run({ check, words, json, locale }) {
       assert.ok(size.textContent.includes(words('fish_catalogue.minimum_size')));
       assert.match(size.textContent, /45 cm/);
       assert.equal(field('catch-length').getAttribute('aria-describedby'), size.id);
+      const expectedSeason = season.textContent, expectedSize = size.textContent;
+      for (const country of ['AT', 'PL', '', 'CZ']) {
+        const scope = field('catch-country-scope');
+        scope.value = country;
+        scope.dispatchEvent(new Event('change', { bubbles: true }));
+        assert.equal(scope.value, country);
+        assert.equal(field('fish').value, 'Esox lucius');
+        assert.equal(season.textContent, expectedSeason);
+        assert.equal(size.textContent, expectedSize);
+      }
       choose('Cyprinus carpio');
       assert.equal(season.textContent, words('seasons.fishing_is_prohibited_in_this_section'));
       assert.equal(size.hidden, true);
       enterLength('');
       view.refreshWaters({ byId: new Map() });
       assert.equal(season.hidden, true);
+    });
+    await check('search/localized-eu-country-options', () => {
+      const scope = field('catch-country-scope');
+      const codes = 'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK'.split(' ');
+      const options = [...scope.options];
+      assert.deepEqual(options.map((option) => option.value).sort(), ['', ...codes].sort());
+      assert.equal(scope.value, trip.country);
+      assert.equal(options[0].text, words('fish_catalogue.all_of_europe'));
+      const names = new Intl.DisplayNames([locale], { type: 'region' });
+      for (const code of codes) assert.equal(options.find((option) => option.value === code).text, names.of(code));
+      const labels = options.slice(1).map((option) => option.text);
+      assert.deepEqual(labels, [...labels].sort((a, b) => a.localeCompare(b, locale)));
     });
     await check('search/packaged-common-name', async () => {
       const latin = 'Coryphaena hippurus';

@@ -1,5 +1,5 @@
 import { replaceMarkup } from './markup.js';
-import { countryName, fishOption, matchingSpecies } from './fish-catalogue.js';
+import { countryOptions, fishOption, matchingSpecies } from './fish-catalogue.js';
 import { localSeasonHtml, localSeasonRule } from './seasons.js';
 import { scopedFishRules, forFishingDate } from './fish-rules.js';
 import { nationalRulesHtml } from './water-fish-rules.js';
@@ -130,6 +130,7 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
   let rulePack = pack,
     ruleDirectory = directory,
     site,
+    scopeDefault = directory?.countries.includes(trip.country) ? trip.country : '',
     limit = pageSize,
     confirmedKey = savedId || '',
     confirmedName = original?.speciesName || '',
@@ -140,7 +141,7 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
     active;
   /** Ignore late events after the form is retired or disabled. */
   const alive = () => !disposed && host.isConnected && !search.disabled;
-  /** Use the trip country until a search scope is available. */
+  /** Keep the occurrence filter independent of the water used for catch rules. */
   const country = () => by('catch-country-scope')?.value ?? trip.country;
   /** Resolve catalogue and offline pilot names by scientific identifier. */
   const fish = (key) => directory?.names.get(key) || fallback.find((entry) => entry.latin === key);
@@ -153,37 +154,33 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
     confirmedKey === savedId &&
     (confirmedKey !== manual || confirmedName === original.speciesName);
 
-  if (directory && trip.country) {
+  if (directory) {
     replaceMarkup(
       by('catch-scope'),
-      selectField(
-        'catch-country-scope',
-        t('catch_picker.scope'),
-        [
-          [trip.country, countryName(trip.country)],
-          ['', t('fish_catalogue.all_of_europe')],
-        ],
-        trip.country,
-      ),
+      selectField('catch-country-scope', t('catch_picker.scope'), countryOptions(directory), scopeDefault),
     );
     by('catch-country-scope').onchange = () => {
       if (!alive()) return;
-      limit = pageSize;
-      // A historical entry stays editable, but a newly chosen species must fit the selected country.
-      if (
-        confirmedKey &&
-        confirmedKey !== manual &&
-        !unchanged() &&
-        country() &&
-        !directory.names.get(confirmedKey)?.countries.includes(country())
-      ) {
-        confirmedKey = confirmedName = '';
-        select.value = '';
-        if (!editing) search.value = '';
-      }
-      populate();
+      filterSelection();
       showSelection();
     };
+  }
+
+  /** Apply occurrence filtering without losing a historical entry or a pending search. */
+  function filterSelection() {
+    limit = pageSize;
+    if (
+      confirmedKey &&
+      confirmedKey !== manual &&
+      !unchanged() &&
+      country() &&
+      !directory.names.get(confirmedKey)?.countries.includes(country())
+    ) {
+      confirmedKey = confirmedName = '';
+      select.value = '';
+      if (!editing) search.value = search.title = '';
+    }
+    populate();
   }
 
   /** Keep rules tied to a confirmed identity, never to a partially typed query. */
@@ -370,11 +367,18 @@ export function bindCatchSpecies(pack, trip, directory, original = null, onSelec
       close();
       document.removeEventListener('pointerdown', outside);
     },
-    /** Refresh the draft's rule reference when the selected atlas record changes. */
+    /** Refresh water rules and its country default; routine edition refreshes retain the user's filter. */
     setWater(water, edition = null) {
       site = water;
       rulePack = edition?.pack ?? pack;
       ruleDirectory = edition?.rules ? { rules: edition.rules } : directory;
+      const waterCountry = site?.country ?? trip.country;
+      const nextDefault = directory?.countries.includes(waterCountry) ? waterCountry : '';
+      if (directory && nextDefault !== scopeDefault) {
+        scopeDefault = nextDefault;
+        by('catch-country-scope').value = scopeDefault;
+        filterSelection();
+      }
       showSelection();
     },
     /** Project the selection back to the journal's legacy, scientific or manual species representation. */
