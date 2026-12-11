@@ -28,7 +28,7 @@ def geometry(value, depth):
 def validate_edition(edition, czech=False):
     expected = {"asOf", "waters"}
     if czech:
-        expected.update(edition.keys() & {"fishingHours", "speciesRules"})
+        expected.update(edition.keys() & {"fishingHours", "speciesRules", "methodRules"})
     if set(edition) != expected or not isinstance(edition["waters"], list) or not edition["waters"]:
         raise ValueError("Invalid provider edition")
     required = {"id", "number", "provider", "slug", "name"} if czech else {"code", "name"}
@@ -53,6 +53,8 @@ def validate_edition(edition, czech=False):
         crs = {w["id"] for w in edition["waters"] if w["provider"] == "CRS"}
         if "fishingHours" in edition:
             conditions["validate_hours"](edition["fishingHours"], crs)
+        if "methodRules" in edition:
+            conditions["validate_methods"](edition["methodRules"], crs)
         if "speciesRules" in edition:
             conditions["validate_species"](edition["speciesRules"], crs)
 

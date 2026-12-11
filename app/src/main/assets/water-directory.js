@@ -34,6 +34,12 @@ export function createWaterDirectory(
   for (const water of waters) {
     if (water.provider !== 'CRS') continue;
     water.fishingHours = snapshot.fishingHours?.byWater?.[water.key];
+    const methodReferences = snapshot.methodRules?.byWater?.[water.key];
+    if (methodReferences) {
+      water.methodRules = Object.fromEntries(
+        Object.entries(methodReferences).map(([day, index]) => [day, snapshot.methodRules.tables?.[index]]),
+      );
+    }
     const references = snapshot.speciesRules?.byWater[water.key];
     if (references) {
       water.speciesRules = Object.fromEntries(
@@ -92,6 +98,11 @@ export function matchesWater(water, foldedQuery) {
         .join(' '),
     ).includes(foldedQuery)
   );
+}
+
+/** An unclassified water must not silently become a non-trout water. */
+export function matchesWaterType(water, type) {
+  return !type || (type === 'trout' ? water.trout === true : type === 'nontrout' && water.trout === false);
 }
 
 /** Only reviewed pack records carry section rules, dates and size limits. */

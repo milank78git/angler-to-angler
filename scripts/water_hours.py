@@ -14,6 +14,8 @@ from urllib.request import Request, urlopen
 COVERAGE_DAYS = 3
 CLOCK = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 HOUR_FIELDS = {"sid", "datumOd", "datumDo", "typReviru", "platny", "jeZakazano", "hodOd", "hodDo", "poznamka"}
+METHOD_GROUPS = json.loads((Path(__file__).resolve().parents[1] / "data/waters/cz-provider-schema.json").read_bytes())["methodGroups"]
+METHOD_KEYS = {entry[0] for group in METHOD_GROUPS.values() for entry in group["values"].values()}
 
 
 def valid_window(window):
@@ -143,6 +145,65 @@ def daily_species(data, day, names):
     return {latin: rule for latin, rule in table.items() if latin not in rejected}
 
 
+def daily_methods(data, day):
+    """Use explicit dated publisher decisions; missing, ambiguous or extended rules stay unknown."""
+    if water_prohibited(data):
+        return {}
+    table, rejected = {}, set()
+    common = {"sid", "datumOd", "datumDo", "typReviru", "platny", "jeZakazano", "poznamka"}
+    for field, group in METHOD_GROUPS.items():
+        rows = data.get(field, [])
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError("Invalid RIS methods group")
+        for row in rows:
+            if row.get("platny") is False:
+                continue
+            kind = row.get(group["kind"])
+            if not isinstance(kind, dict) or type(kind.get("id")) is not int:
+                raise ValueError("Unidentified RIS method")
+            identity = group["values"].get(str(kind["id"]))
+            if not identity:
+                continue
+            key, label = identity
+            try:
+                start, end = (date.fromisoformat(row[k]) for k in ("datumOd", "datumDo"))
+                if start > end:
+                    raise ValueError("Inverted method dates")
+                if not start <= day <= end:
+                    continue
+                if (row.keys() - (common | {group["kind"]} | set(group["details"]))
+                        or row.get("platny") is not True or type(row.get("jeZakazano")) is not bool
+                        or kind.keys() - {"id", "popis", "poznamka"}
+                        or kind.get("popis", "").strip().casefold() != label.casefold()):
+                    raise ValueError("Unsupported RIS method rule")
+                # Preserve local qualifications, gear and bait restrictions as publisher text.
+                details = {}
+                for source, target in [("poznamka", "note"), *group["details"].items()]:
+                    value = row.get(source)
+                    if value is None:
+                        continue
+                    if target == "rods":
+                        if type(value) is not int or not 0 <= value <= 10:
+                            raise ValueError("Invalid rod count")
+                    else:
+                        if not isinstance(value, str):
+                            raise ValueError("Invalid method qualification")
+                        value = " ".join(value.split())
+                        if not value:
+                            continue
+                        if len(value) > 6000 or any(ord(c) < 32 for c in value):
+                            raise ValueError("Invalid method text")
+                    details[target] = value
+                state = "prohibited" if row["jeZakazano"] else "conditional" if details.get("note") else "allowed"
+                rule = {"status": state, **details}
+                if key in table:
+                    raise ValueError("Multiple active method rules")
+                table[key] = rule
+            except (ValueError, KeyError, TypeError, AttributeError):
+                rejected.add(key)
+    return {key: rule for key, rule in table.items() if key not in rejected}
+
+
 def collect_conditions(ids, as_of, fetch):
     """Isolate failures by water and date. Respect rate limiting across the whole import."""
     days = [as_of + timedelta(days=n) for n in range(COVERAGE_DAYS)]
@@ -151,7 +212,7 @@ def collect_conditions(ids, as_of, fetch):
 
     def collect_water(pair):
         sid, key = pair
-        hours, species = {}, {}
+        hours, species, methods = {}, {}, {}
         failed = 0
         for day in days:
             if limited.is_set():
@@ -167,22 +228,28 @@ def collect_conditions(ids, as_of, fetch):
                         hours[day.isoformat()] = windows
                 except (ValueError, KeyError, TypeError):
                     failed += 1
-                table = daily_species(data, day, names)
-                if table:
-                    species[day.isoformat()] = table
+                for target, parse in ((species, lambda: daily_species(data, day, names)),
+                                      (methods, lambda: daily_methods(data, day))):
+                    try:
+                        table = parse()
+                        if table:
+                            target[day.isoformat()] = table
+                    except (ValueError, KeyError, TypeError):
+                        failed += 1
             except HTTPError as error:
                 if error.code == 429:
                     limited.set()
                 failed += 1
             except (OSError, HTTPException, ValueError, TypeError, KeyError):
                 failed += 1
-        return key, hours, species, failed
+        return key, hours, species, methods, failed
 
     by_water = {}
     references, tables, indices = {}, [], {}
+    method_references, method_tables, method_indices = {}, [], {}
     failures = 0
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for key, hours, species, failed in pool.map(collect_water, ids.items()):
+        for key, hours, species, methods, failed in pool.map(collect_water, ids.items()):
             failures += failed
             if hours:
                 by_water[key] = hours
@@ -193,10 +260,50 @@ def collect_conditions(ids, as_of, fetch):
                     indices[identity] = len(tables)
                     tables.append(table)
                 references.setdefault(key, {})[day] = indices[identity]
+            for day, table in methods.items():
+                identity = json.dumps(table, sort_keys=True)
+                if identity not in method_indices:
+                    method_indices[identity] = len(method_tables)
+                    method_tables.append(table)
+                method_references.setdefault(key, {})[day] = method_indices[identity]
     if failures:
         print(f"::warning::{failures} water/date requests for RIS conditions unavailable or invalid")
     return ({"asOf": as_of.isoformat(), "byWater": by_water},
-            {"asOf": as_of.isoformat(), "byWater": references, "tables": tables})
+            {"asOf": as_of.isoformat(), "byWater": references, "tables": tables},
+            {"asOf": as_of.isoformat(), "byWater": method_references, "tables": method_tables})
+
+
+def validate_methods(edition, water_ids):
+    """Validate complete method tables and references before signing an offline edition."""
+    if not isinstance(edition, dict) or set(edition) != {"asOf", "byWater", "tables"}:
+        raise ValueError("Invalid methods edition")
+    stamp = date.fromisoformat(edition["asOf"])
+    if stamp.isoformat() != edition["asOf"] or stamp > datetime.now(timezone.utc).date():
+        raise ValueError("Invalid methods issue date")
+    days = {(stamp + timedelta(days=n)).isoformat() for n in range(COVERAGE_DAYS)}
+    tables, records = edition["tables"], edition["byWater"]
+    if not isinstance(tables, list) or not isinstance(records, dict) or not records.keys() <= water_ids:
+        raise ValueError("Invalid method tables or water")
+    for table in tables:
+        if not isinstance(table, dict) or not table or not table.keys() <= METHOD_KEYS:
+            raise ValueError("Invalid method identity")
+        for rule in table.values():
+            if (not isinstance(rule, dict) or rule.keys() - {"status", "note", "gear", "bait", "rods"}
+                    or rule.get("status") not in ("allowed", "conditional", "prohibited")):
+                raise ValueError("Invalid method decision")
+            for key, value in rule.items():
+                if key == "rods":
+                    if type(value) is not int or not 0 <= value <= 10:
+                        raise ValueError("Invalid method rod count")
+                elif not isinstance(value, str) or not value.strip() or len(value) > 6000 or any(ord(c) < 32 for c in value):
+                    raise ValueError("Invalid method text")
+            if (rule["status"] == "conditional" and not rule.get("note")
+                    or rule["status"] == "allowed" and rule.get("note")):
+                raise ValueError("Missing or hidden method condition")
+    for calendar in records.values():
+        if (not isinstance(calendar, dict) or not calendar or not calendar.keys() <= days
+                or any(type(i) is not int or not 0 <= i < len(tables) for i in calendar.values())):
+            raise ValueError("Invalid method day or reference")
 
 
 def validate_hours(edition, water_ids):

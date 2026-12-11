@@ -7,12 +7,18 @@ function waterButtons(selector) {
 import { parkingPoints, waterParking, waterRating } from './water-community.js';
 import { atlasMap } from './world-map.js';
 import { attachFishingHours } from './water-hours.js';
+import {
+  attachFishingMethods,
+  fishingMethods,
+  matchesFishingMethods,
+  watchFishingDay,
+} from './water-methods.js';
 import { attachWaterPhoto } from './water-photo.js';
 import { attachAtlasMap, waterFeature } from './atlas-map.js';
 import { languageTag } from './i18n.js';
 import { countryName } from './fish-catalogue.js';
 import { atlasCountryAt, suggestedAtlasCountry } from './country-lookup.js';
-import { localRuleWater, matchesWater, waterDistances } from './water-directory.js';
+import { localRuleWater, matchesWater, matchesWaterType, waterDistances } from './water-directory.js';
 import { waterReports } from './water-reports.js';
 import { rpc } from './profile-api.js';
 import * as Domain from './domain.js';
@@ -192,6 +198,30 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
       [['', t('waters.all_countries')], ...countries],
       route.country || '',
     )}
+    ${selectField(
+      'water-type',
+      t('waters.water_type'),
+      [
+        ['', t('common.all')],
+        ['trout', t('waters.trout_water')],
+        ['nontrout', t('waters.non_trout_water')],
+      ],
+      route.waterType || '',
+    )}
+    <fieldset><legend>${esc(t('methods.title'))}</legend>
+    ${selectField(
+      'water-method',
+      t('methods.technique'),
+      [['', t('common.all')], ...fishingMethods.map((key) => [key, t('methods.' + key)])],
+      route.method || '',
+    )}
+    <label class="card-option"><input id="water-boat" type="checkbox"${route.boatOnly ? ' checked' : ''}>
+      ${esc(t('methods.boat'))}</label>
+    <label for="water-method-day">${esc(t('methods.day'))}</label>
+    <input id="water-method-day" type="date" value="${esc(route.methodDay || Domain.today('Europe/Prague'))}">
+    <label class="card-option"><input id="water-method-conditional" type="checkbox"${route.includeConditional ? ' checked' : ''}>
+      ${esc(t('methods.include_conditional'))}</label>
+    <p class="meta">${esc(t('methods.coverage'))}</p></fieldset>
     <label class="card-option"><input id="water-parking" type="checkbox"${route.parkingOnly ? ' checked' : ''}
       ${parking ? '' : ' disabled'}>${esc(t('parking.filter'))}</label>
     <div id="parking-index-error" hidden><span role="status">${esc(t('parking.filter_offline'))}
@@ -219,6 +249,9 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
       t('settings.filters'),
       route.country && countryName(route.country),
       route.parkingOnly && t('parking.filter'),
+      route.method && t('methods.' + route.method),
+      route.boatOnly && t('methods.boat'),
+      route.waterType && t(route.waterType === 'trout' ? 'waters.trout_water' : 'waters.non_trout_water'),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -386,6 +419,8 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
         (!route.country || route.country === w.country) &&
         (!route.favorites || isFavorite(pack, w)) &&
         (!route.parkingOnly || parking[w.key]?.length > 0 || sharedParking.has(w.key)) &&
+        matchesFishingMethods(w, route) &&
+        matchesWaterType(w, route.waterType) &&
         matchesWater(w, q),
     );
     if (distances)
@@ -398,7 +433,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     by('map-toggle').querySelector('span').textContent = t(route.mapOpen ? 'atlas.list' : 'atlas.map');
     if (!route.mapOpen) map?.pause();
     if (route.mapOpen) {
-      map ||= atlasMap(mapHost, route, (id) => nav.open('water', { id }));
+      map ||= atlasMap(mapHost, route, (id) => nav.open('water', { id, methodDay: route.methodDay }));
       shapes ||= waterDirectory.geography().catch(() => {
         shapes = null;
         return {};
@@ -408,7 +443,17 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
           map.update(
             matches,
             geometry,
-            JSON.stringify([q, route.country, route.favorites, !!route.parkingOnly]),
+            JSON.stringify([
+              q,
+              route.country,
+              route.favorites,
+              !!route.parkingOnly,
+              route.method,
+              route.boatOnly,
+              route.methodDay,
+              route.includeConditional,
+              route.waterType,
+            ]),
           );
       });
     }
@@ -426,23 +471,26 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
             <span class="water-copy"><span class="number">
             ${esc([w.number || w.code, w.country].filter(Boolean).join(' · '))}</span><strong>${esc(w.name)}</strong>
             <span class="sub">${esc(w.area)}${distances?.has(w.id) ? ' · ' + distances.get(w.id).toFixed(1) + ' km' : ''}
+            ${route.method || route.boatOnly ? ' · ' + esc(t('methods.check_conditions')) : ''}
             </span></span></button>${favoriteButton(pack, w)}</article>`,
         )
         .join('') ||
         emptyState(
           route.favorites ? 'bookmark' : 'search',
-          route.favorites && !q && !route.parkingOnly
+          route.favorites && !q && !route.parkingOnly && !route.method && !route.boatOnly && !route.waterType
             ? t('waters.no_favorites_yet')
             : t('waters.no_matching_water'),
-          route.parkingOnly
-            ? t('parking.filter_empty')
-            : route.favorites && !q
-              ? t('waters.use_the_bookmark_beside_a_water_to')
-              : t('waters.try_another_number_name_or_town'),
+          route.method || route.boatOnly
+            ? t('methods.empty')
+            : route.parkingOnly
+              ? t('parking.filter_empty')
+              : route.favorites && !q
+                ? t('waters.use_the_bookmark_beside_a_water_to')
+                : t('waters.try_another_number_name_or_town'),
         ),
     );
     waterButtons('[data-water]').forEach(
-      (b) => (b.onclick = () => nav.open('water', { id: b.dataset.water })),
+      (b) => (b.onclick = () => nav.open('water', { id: b.dataset.water, methodDay: route.methodDay })),
     );
     waterButtons('[data-favorite]').forEach(
       (b) =>
@@ -488,9 +536,33 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     route.limit = pageSize;
     results();
   };
+  /** Keep selection, pagination, list and map synchronized when a method filter changes. */
+  function changeMethods() {
+    route.method = by('water-method').value;
+    route.boatOnly = by('water-boat').checked;
+    route.includeConditional = by('water-method-conditional').checked;
+    route.limit = pageSize;
+    syncFilters();
+    results();
+  }
+  by('water-method').onchange = changeMethods;
+  by('water-type').onchange = () => {
+    route.waterType = by('water-type').value;
+    changeMethods();
+  };
+  by('water-boat').onchange = changeMethods;
+  by('water-method-conditional').onchange = changeMethods;
+  by('water-method-day').onchange = () => {
+    route.methodDay = by('water-method-day').value || undefined;
+    by('water-method-day').value = route.methodDay || Domain.today('Europe/Prague');
+    changeMethods();
+  };
   by('atlas-sources').hidden = !route.country;
   replaceMarkup(by('water-coverage'), coverage(waterDirectory, route.country));
-  results();
+  watchFishingDay(view, () => {
+    by('water-method-day').value = route.methodDay || Domain.today('Europe/Prague');
+    results();
+  });
   if (route.parkingOnly) loadSharedParking();
 }
 /** Render the actions available on this water's detail screen. */
@@ -509,6 +581,7 @@ function waterActions() {
 /** Connect the detail controls to the selected water's stable identity. */
 function bindWaterActions(nav, water, view) {
   attachFishingHours(by('water-hours'), water, view);
+  attachFishingMethods(by('water-methods'), water, view);
   bind('new-trip', () => nav.open('newTrip', { water: water.id }));
   bind('open-rules', () => nav.open('waterRules', { id: water.id }));
   if (window.Device?.groupSharingOnly?.()) {
@@ -540,7 +613,8 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
     esc(site.name) +
     '</h1>' +
     (w ? favoriteButton(pack, w) : '') +
-    '</header><p class="area-line" id="water-hours" hidden></p><section id="water-photo"></section>';
+    '</header><p class="area-line" id="water-hours" hidden></p>' +
+    '<section class="surface" id="water-methods" hidden></section><section id="water-photo"></section>';
   if (!w) {
     const us = site.provider === 'FWP';
     const publisher =

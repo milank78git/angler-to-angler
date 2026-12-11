@@ -156,7 +156,7 @@ class WaterReleaseTest(unittest.TestCase):
             if day == start + timedelta(days=1):
                 return {"denniDobaLovu": [row, dict(late, hodDo="24:99")]}
             return {"denniDobaLovu": [dict(row, datumOd="2026-08-01"), late]}
-        edition, species = hours["collect_conditions"]({"42": water, "7": other}, start, fetch)
+        edition, species, _ = hours["collect_conditions"]({"42": water, "7": other}, start, fetch)
         self.assertEqual(len(set(queries)), 6)
         self.assertEqual(edition["byWater"], {
             water: {"2026-03-29": [["05:00","12:00"], ["15:00","24:00","Main channel only"]]},
@@ -188,7 +188,7 @@ class WaterReleaseTest(unittest.TestCase):
             return {"miryAHajeni": [row, perch, dict(perch, dolniMira=35),
                                     dict(row, druhRyby={"popis": "Unidentified"}),
                                     dict(row, platny=False)]}
-        _, edition = conditions["collect_conditions"]({"42": water, "7": other}, start, fetch)
+        _, edition, _ = conditions["collect_conditions"]({"42": water, "7": other}, start, fetch)
         self.assertEqual(len(queries), len(set(queries)))
         self.assertEqual(len(queries), 6)
         days = {str(start): 0, "2026-12-11": 0}
@@ -201,6 +201,94 @@ class WaterReleaseTest(unittest.TestCase):
                 validate(dict(edition, byWater=refs), {water, other})
         with self.assertRaises(ValueError):
             validate(dict(edition, tables=[{"Cyprinus carpio": {"closed": True, "minCm": 60, "maxCm": 50}}]), {water, other})
+
+    def test_methods_preserve_qualifications_and_reject_ambiguous_permissions(self):
+        conditions = runpy.run_path(str(root / "scripts/water_hours.py"))
+        start = date(2026, 12, 11)
+        schema = json.loads((root / "data/waters/cz-provider-schema.json").read_bytes())["methodGroups"]
+        def row(group, identity, **extra):
+            spec = schema[group]
+            return {"platny": True, "jeZakazano": False, "datumOd": "2026-01-01", "datumDo": "2026-12-31",
+                    spec["kind"]: {"id": identity, "popis": spec["values"][str(identity)][1]}, **extra}
+        boat = row("podminkaLovu", 2)
+        spinning = row("rybolovnaTechnika", 7, povolenyPocetUdic=1, pouzitaSestava="One rod", povolenaNastraha="Artificial bait")
+        trolling = row("rybolovnaTechnika", 2, poznamka="Main channel only")
+        data = {"podminkaLovu": [boat, row("podminkaLovu", 7, jeZakazano=True)],
+                "rybolovnaTechnika": [spinning, trolling]}
+        parse = conditions["daily_methods"]
+        self.assertEqual(parse(data, start), {
+            "boat": {"status": "allowed"}, "bait_delivery": {"status": "prohibited"},
+            "spinning": {"status": "allowed", "rods": 1, "gear": "One rod", "bait": "Artificial bait"},
+            "trolling": {"status": "conditional", "note": "Main channel only"}})
+        for invalid in [dict(boat, jeZakazano=None), dict(boat, jeZakazano="false"), dict(boat, platny=None),
+                        dict(boat, datumOd="2027-01-01"), dict(boat, datumDo="2026-12-10"),
+                        dict(boat, unknownRestriction=True), dict(boat, poznamka=42),
+                        dict(boat, druhPodminkyLovu={"id": 2, "popis": "Changed meaning"})]:
+            self.assertNotIn("boat", parse(dict(data, podminkaLovu=[invalid]), start))
+        self.assertNotIn("spinning", parse(dict(data, rybolovnaTechnika=[spinning, dict(spinning, jeZakazano=True)]), start))
+        self.assertEqual(parse({}, start), {})
+        self.assertEqual(parse(dict(data, kratkodobeHajeni=[{"platny": True}]), start), {})
+        # A missing boat decision cannot be inferred from permission to take bait out.
+        self.assertNotIn("boat", parse({"podminkaLovu": [row("podminkaLovu", 7)]}, start))
+
+    def test_methods_share_requests_isolate_bad_groups_and_validate_exact_days(self):
+        conditions = runpy.run_path(str(root / "scripts/water_hours.py"))
+        start = date(2026, 12, 11)
+        label = json.loads((root / "data/waters/cz-provider-schema.json").read_bytes())["methodGroups"]["podminkaLovu"]["values"]["2"][1]
+        row = {"platny": True, "jeZakazano": False, "datumOd": "2026-01-01", "datumDo": "2026-12-31",
+               "druhPodminkyLovu": {"id": 2, "popis": label}}
+        calls = []
+        def fetch(sid, day):
+            calls.append((sid, day))
+            if sid == "7":
+                raise OSError("Offline source")
+            if day == start + timedelta(days=2):
+                return {"kratkodobeHajeni": [{"platny": True}]}
+            # Species failure must not discard an independently valid method group.
+            return {"podminkaLovu": [row], "miryAHajeni": None}
+        _, _, edition = conditions["collect_conditions"]({"42": "CZ:401001", "7": "CZ:401009"}, start, fetch)
+        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(set(calls)), 6)
+        self.assertEqual(edition["tables"], [{"boat": {"status": "allowed"}}])
+        self.assertEqual(edition["byWater"], {"CZ:401001": {"2026-12-11": 0, "2026-12-12": 0}})
+        validate = conditions["validate_methods"]
+        validate(edition, {"CZ:401001"})
+        for table in [{"unknown": {"status": "allowed"}}, {"boat": {"status": "conditional"}},
+                      {"boat": {"status": "allowed", "note": "Only one section"}},
+                      {"boat": {"status": "allowed", "rods": True}}]:
+            with self.assertRaises(ValueError):
+                validate(dict(edition, tables=[table]), {"CZ:401001"})
+        for refs in [{"CZ:401001": {"2026-12-14": 0}}, {"CZ:401001": {"2026-12-11": True}},
+                     {"CZ:401001": {"2026-12-11": 1}}, {"CZ:MRS:7": {"2026-12-11": 0}}]:
+            with self.assertRaises(ValueError):
+                validate(dict(edition, byWater=refs), {"CZ:401001"})
+
+    def test_methods_only_update_and_withdrawal_reach_offline_archive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output, cache = Path(folder) / "out", Path(folder) / "cache"
+            bundled = release["bundled"]()
+            day = "2026-12-11"
+            methods = {"asOf": day, "byWater": {"CZ:401001": {day: 0}}, "tables": [{"boat": {"status": "allowed"}}]}
+            def download(script, *args):
+                if script != "import-czech-waters.py":
+                    raise OSError("Offline test provider")
+                stage = args[-1]
+                stage.mkdir(exist_ok=True)
+                (stage / "czech-waters.json").write_text(json.dumps(dict(bundled["cz"], methodRules=methods)))
+                (stage / "czech-water-shapes.json").write_text(json.dumps(bundled["shapes"]))
+            validate = runpy.run_path(str(root / "scripts/validate-atlas.py"))["validate"]
+            with patch.dict(build.__globals__, {"run_import": download}):
+                build(output, cache, day, True)
+                def accepted():
+                    (output / "manifest.json").write_bytes((cache / "manifest.json").read_bytes())
+                    return validate(output)["cz"]["methodRules"]
+                self.assertEqual(accepted(), methods)
+                checksum = json.loads((output / "manifest.json").read_bytes())["sha256"]
+                methods["byWater"].clear()
+                methods["tables"].clear()
+                build(output, cache, day, True)
+                self.assertEqual(accepted(), methods)
+                self.assertNotEqual(json.loads((output / "manifest.json").read_bytes())["sha256"], checksum)
 
     def test_hours_only_change_and_withdrawal_reach_the_validated_mobile_archive(self):
         with tempfile.TemporaryDirectory() as folder:

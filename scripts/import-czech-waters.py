@@ -109,7 +109,8 @@ def download(cache, as_of):
         list(pool.map(mrs_detail, ids))
 
     identities = {r["sid"]: PILOT.get(r["sid"], "CZ:CRS:" + r["sid"]) for r in crs}
-    hours, species = collect_conditions(identities, as_of, lambda sid, day: fetch_conditions(RIS_API, sid, day))
+    hours, species, methods = collect_conditions(identities, as_of, lambda sid, day: fetch_conditions(RIS_API, sid, day))
+    (cache / f"methods-{as_of}.json").write_text(compact(methods), encoding="utf-8")
     (cache / f"species-{as_of}.json").write_text(compact(species), encoding="utf-8")
     (cache / f"hours-{as_of}.json").write_text(compact(hours), encoding="utf-8")
 
@@ -232,13 +233,13 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
-def write_directory(path, stamp, waters, hours, species):
+def write_directory(path, stamp, waters, hours, species, methods):
     """Keep bundled and downloaded editions in the same format, with one water per line."""
     records = hours["byWater"]
     path.write_text('{"asOf":' + compact(stamp) + ',"waters":[\n' + ",\n".join(map(compact, waters))
                     + '\n],"fishingHours":{"asOf":' + compact(hours["asOf"]) + ',"byWater":{\n'
                     + ",\n".join(compact(k) + ":" + compact(records[k]) for k in sorted(records))
-                    + '\n}},"speciesRules":' + compact(species) + "}\n", encoding="utf-8")
+                    + '\n}},"speciesRules":' + compact(species) + ',"methodRules":' + compact(methods) + "}\n", encoding="utf-8")
 
 
 def seed(waters):
@@ -281,7 +282,9 @@ if __name__ == "__main__":
     hours = read(hours_file) if hours_file.exists() else {"asOf": stamp, "byWater": {}}
     species_file = args.cache / f"species-{stamp}.json"
     species = read(species_file) if species_file.exists() else {"asOf": stamp, "byWater": {}, "tables": []}
-    write_directory(args.output / "czech-waters.json", stamp, waters, hours, species)
+    methods_file = args.cache / f"methods-{stamp}.json"
+    methods = read(methods_file) if methods_file.exists() else {"asOf": stamp, "byWater": {}, "tables": []}
+    write_directory(args.output / "czech-waters.json", stamp, waters, hours, species, methods)
     (args.output / "czech-water-shapes.json").write_text("{\n" + ",\n".join(
         compact(key) + ":" + compact(shapes[key]) for key in sorted(shapes)) + "\n}\n")
     print(f"{len(waters)} directory entries, {len(shapes)} with outlines")

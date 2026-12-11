@@ -19,6 +19,7 @@ on:
       - 'scripts/validate-atlas.py'
       - 'data/europe/water-providers.json'
       - 'data/waters/europe-provider-terms.json'
+      - 'data/waters/cz-provider-schema.json'
       - 'app/src/main/assets/*waters.json'
       - 'app/src/main/assets/water-sources.json'
   schedule:
