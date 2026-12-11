@@ -23,6 +23,7 @@ class WaterReleaseTest(unittest.TestCase):
     def setUp(self):
         # Expected error annotations belong to fixtures, not to the CI run's annotations.
         self.enterContext(redirect_stdout(io.StringIO()))
+        self.enterContext(patch.dict(os.environ, GITHUB_STEP_SUMMARY=""))
 
     def published(self, output, cache):
         """A complete previous publication, including providers added after the APK baseline."""
