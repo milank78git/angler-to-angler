@@ -7,6 +7,13 @@ const { setImmediate: yieldTurn } = require('node:timers/promises');
 const { JSDOM } = require('jsdom');
 const { IDBFactory, IDBKeyRange } = require('fake-indexeddb');
 
+// The fixtures were captured for this exact day, including equipment and bait restrictions.
+function importMethods(fixture) {
+  return JSON.parse(execFileSync('python3', ['-c',
+    'import sys,json; from datetime import date; sys.path.insert(0,"scripts"); from water_hours import daily_methods; print(json.dumps(daily_methods(json.load(open(sys.argv[1])),date(2026,12,11))))',
+    path.join(__dirname, 'fixtures/ris-conditions', fixture)], { cwd: path.join(__dirname, '..'), encoding: 'utf8' }));
+}
+
 // Exercise the real atlas controls, directory overlay and offline detail renderer together.
 test('method filters share list/map decisions, preserve date and refresh safely offline', async (t) => {
   const assets = path.join(__dirname, '../app/src/main/assets');
@@ -87,6 +94,8 @@ test('method filters share list/map decisions, preserve date and refresh safely 
   assert.deepEqual(ids(), ['CZ:blocked', 'CZ:old', 'pilot']);
   change('water-type', '');
   change('water-boat', true);
+  assert.deepEqual(ids(), ['CZ:restricted', 'pilot']);
+  change('water-method-conditional', false);
   assert.deepEqual(ids(), ['pilot']);
   change('water-method', 'spinning');
   assert.deepEqual(ids(), ['pilot']);
@@ -147,9 +156,7 @@ test('method filters share list/map decisions, preserve date and refresh safely 
   assert.equal(host.textContent, '');
   // Parse the publisher's actual response with the importer, then exercise the offline UI.
   for (const [fixture, key] of [['cidlina-7-2026-12-11.json', 'spinning'], ['kamilovsky-2026-12-11.json', 'net']]) {
-    const table = JSON.parse(execFileSync('python3', ['-c',
-      'import sys,json; from datetime import date; sys.path.insert(0,"scripts"); from water_hours import daily_methods; print(json.dumps(daily_methods(json.load(open(sys.argv[1])),date(2026,12,11))))',
-      path.join(__dirname, 'fixtures/ris-conditions', fixture)], { cwd: path.join(__dirname, '..'), encoding: 'utf8' }));
+    const table = importMethods(fixture);
     const water = { methodRules: { '2026-12-11': table } };
     const filter = { method: key, methodDay: '2026-12-11', includeConditional: false };
     assert.equal(matchesFishingMethods(water, filter), false);
@@ -162,7 +169,7 @@ test('method filters share list/map decisions, preserve date and refresh safely 
       assert.match(host.textContent, /1 m2/);
       assert.match(host.textContent, /nekombinuje/);
     }
-    // Earlier method tables must not bypass opt-in merely by retaining the old status label.
+    // Earlier method tables must not bypass an explicit strict filter by retaining the old label.
     table[key].status = 'allowed';
     assert.equal(matchesFishingMethods(water, filter), false);
     assert.equal(matchesFishingMethods(water, { ...filter, includeConditional: true }), true);
@@ -180,5 +187,89 @@ test('method filters share list/map decisions, preserve date and refresh safely 
   attachFishingMethods(host, { methodRules: { '2026-12-11': { net: { status: 'allowed', description: note } } } }, detail);
   assert.ok(host.textContent.includes(note));
   assert.equal(host.querySelector('img'), null);
+  detail.dispose();
+  view.dispose();
+  active = false;
+  await t.test('non-trout float fishing includes qualified permissions and explains missing days', async () => {
+    const day = '2026-12-11';
+    t.mock.timers.setTime(Date.parse(day + 'T09:00:00Z'));
+    const cs = json('strings-cs.json');
+    const { float } = importMethods('cidlina-7-2026-12-11.json');
+    assert.equal(float.status, 'conditional');
+    assert.ok(float.gear && float.bait);
+    const methodRules = {
+      asOf: day,
+      tables: [
+        { float, boat: { status: 'conditional', note } },
+        { float: { status: 'prohibited', note }, boat: { status: 'allowed' } },
+        { float, boat: { status: 'prohibited' } },
+      ],
+      byWater: {
+        'CZ:pilot': { [day]: 0 }, 'CZ:restricted': { [day]: 0 },
+        'CZ:blocked': { [day]: 1 }, 'CZ:old': { [day]: 2 },
+      },
+    };
+    const current = createWaterDirectory(pack, { waters, asOf: day, methodRules }, {}, directory.sources, { CZ: {} }, {});
+    let settings = 0;
+    device.openWaterSettings = () => settings++;
+    const route = { country: 'CZ', filtersOpen: true };
+    let screen;
+    async function render(waterDirectory) {
+      screen?.dispose();
+      screen = { route, active: () => true, dispose() {} };
+      await listWaters({ view: screen, pack, nav: { open: (...args) => opened.push(args) }, waterDirectory });
+    }
+    try {
+      await render(legacy);
+      change('water-type', 'nontrout');
+      change('water-method', 'float');
+      assert.deepEqual(ids(), []);
+      assert.equal(by('water-method-message').textContent, cs['methods.no_day_data']);
+      assert.equal(by('water-method-settings').hidden, false);
+      by('water-method-settings').click();
+      assert.equal(settings, 1);
+
+      await render(current);
+      assert.equal(by('water-method-day').value, day);
+      assert.equal(by('water-method-conditional').checked, true);
+      assert.deepEqual(ids(), ['CZ:old', 'pilot']);
+      assert.equal(by('water-method-settings').hidden, true);
+      assert.equal(by('water-method-message').hidden, true);
+      assert.ok(by('waters').textContent.includes(cs['methods.conditional']));
+      assert.equal(by('water-method-more').hidden, true);
+      change('water-method-conditional', false);
+      await render(current);
+      assert.equal(by('water-method-conditional').checked, false);
+      assert.deepEqual(ids(), []);
+      assert.equal(by('water-method-more').hidden, false);
+      assert.equal(by('water-method-more').textContent, cs['methods.include_conditional'] + ' · 2');
+      change('water-boat', true);
+      assert.equal(by('water-method-more').textContent, cs['methods.include_conditional'] + ' · 1');
+      by('search').value = 'blocked';
+      by('search').dispatchEvent(new window.Event('input'));
+      assert.equal(by('water-method-more').hidden, true);
+      assert.equal(by('water-method-message').textContent, cs['methods.empty']);
+      by('search').value = '';
+      by('search').dispatchEvent(new window.Event('input'));
+      by('map-toggle').click();
+      await yieldTurn();
+      assert.deepEqual(markers(), []);
+      by('water-method-more').click();
+      await yieldTurn();
+      assert.equal(by('water-method-conditional').checked, true);
+      assert.deepEqual(ids(), ['pilot']);
+      assert.deepEqual(markers(), ['A pilot']);
+      assert.equal(by('water-method-more').hidden, true);
+      change('water-method-day', '2026-12-12');
+      await yieldTurn();
+      assert.deepEqual(markers(), []);
+      assert.deepEqual(ids(), []);
+      assert.equal(by('water-method-message').textContent, cs['methods.no_day_data']);
+      assert.equal(by('water-method-settings').hidden, true);
+      assert.equal(by('water-method-more').hidden, true);
+    } finally {
+      screen?.dispose();
+    }
+  });
   assert.equal(requests, 0);
 });

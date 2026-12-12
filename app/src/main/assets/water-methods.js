@@ -8,11 +8,12 @@ const qualifications = ['note', 'gear', 'bait'];
 const textFields = [...qualifications, 'description'];
 
 /** Use only exact downloaded days; an absent decision never means permission or prohibition. */
-export function methodRulesForDay(water, day = today(water.zone || 'Europe/Prague')) {
+export function methodRulesForDay(water, day = today(water.zone || 'Europe/Prague'), selected = keys) {
   const table = water.methodRules?.[day];
   if (!table || typeof table !== 'object' || Array.isArray(table)) return {};
   return Object.fromEntries(
-    keys.flatMap((key) => {
+    selected.flatMap((key) => {
+      if (!keys.includes(key)) return [];
       const rule = table[key];
       if (
         !rule ||
@@ -38,17 +39,23 @@ export function methodRulesForDay(water, day = today(water.zone || 'Europe/Pragu
   );
 }
 
-/** Boat and technique selections are conjunctive; qualified permissions require an explicit opt-in.
+/** Count a qualified water once, only after every requested permission has been verified.
  * @param {object} water
  * @param {{method?: string, boatOnly?: boolean, methodDay?: string, includeConditional?: boolean}} filters
+ * @param {Set<object>} [conditionalMatches] Includes matches hidden by the strict filter.
  */
-export function matchesFishingMethods(water, { method, boatOnly, methodDay, includeConditional }) {
+export function matchesFishingMethods(
+  water,
+  { method, boatOnly, methodDay, includeConditional },
+  conditionalMatches,
+) {
   const selected = [method, boatOnly && 'boat'].filter(Boolean);
   if (!selected.length) return true;
-  const rules = methodRulesForDay(water, methodDay);
-  return selected.every(
-    (key) => rules[key]?.status === 'allowed' || (includeConditional && rules[key]?.status === 'conditional'),
-  );
+  const rules = methodRulesForDay(water, methodDay, selected);
+  if (!selected.every((key) => ['allowed', 'conditional'].includes(rules[key]?.status))) return false;
+  if (selected.every((key) => rules[key].status === 'allowed')) return true;
+  conditionalMatches?.add(water);
+  return includeConditional === true;
 }
 
 /** Refresh dated decisions at an hourly boundary and after Android resumes; detach with the view. */
