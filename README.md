@@ -4,6 +4,8 @@ An offline-first Android field journal for anglers. The Czech launcher name is *
 
 Community fishing tips can be published and read free of charge in every Android edition.
 
+For iPhone and other browsers, see the [installable web journal](docs/ios-pwa.md) for offline installation, packaging, testing and release instructions.
+
 ## Try the pilot
 
 1. Open [GitHub Releases](https://github.com/milank78git/angler-to-angler/releases), select the desired pilot and download the **.apk** under **Assets**. Install it over the previous pilot to retain your private journal. Android 9 or later and an up-to-date Android System WebView are required.

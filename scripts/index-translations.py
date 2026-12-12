@@ -242,7 +242,20 @@ def check(show_coverage=False, against=None):
 
         validate_guide(locale, entries, english, guide_keys, guide_steps, hint_keys)
 
+    web = read(ROOT / "web/pwa/web-strings.json")
+    if set(web) != EU_LANGUAGES:
+        raise ValueError("Expected browser labels in all 24 application languages")
+    for language, messages in web.items():
+        if messages.keys() != web["en"].keys() or any(
+                not isinstance(message, str) or not message.strip() or "<" in message
+                for message in messages.values()):
+            raise ValueError(f"Incomplete browser labels for {language}")
+        if messages.keys() & english.keys():
+            raise ValueError("Browser strings must not shadow shared messages")
+
     def reference(value, path):
+        if path.startswith("web/pwa/") and value in web["en"]:
+            return
         if value not in english:
             raise ValueError(f"{path}: unknown message ID {value!r}")
 

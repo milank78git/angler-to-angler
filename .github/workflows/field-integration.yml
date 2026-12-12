@@ -36,6 +36,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
+      - name: Prepare WebKit for two-way Android journal checks
+        run: |
+          npm ci --ignore-scripts
+          python3 -m venv "$RUNNER_TEMP/interop-venv"
+          "$RUNNER_TEMP/interop-venv/bin/pip" install CairoSVG==2.8.2
+          echo "$RUNNER_TEMP/interop-venv/bin" >> "$GITHUB_PATH"
+          node_modules/.bin/playwright install --with-deps webkit
+          echo "ANGLER_WEB_INTEROP=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
       - name: Enable emulator acceleration
         run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d

@@ -1,6 +1,12 @@
 /** Decode and re-encode into pixels only, dropping source EXIF and location metadata. */
 export const pixelJpeg = (file, edge) => pixelCopy(file, edge, 'image/jpeg');
 
+let webpEncoder;
+/** Supply a local encoder on platforms where canvas silently returns PNG for WebP requests. */
+export function setWebpEncoder(encode) {
+  webpEncoder = encode;
+}
+
 /** Decode and redraw the image at a bounded size before exporting pixels in the requested format. */
 async function pixelCopy(file, maxEdge, type) {
   if (!file) return null;
@@ -21,9 +27,11 @@ async function pixelCopy(file, maxEdge, type) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise((resolve, reject) =>
-      canvas.toBlob((b) => (b?.type === type ? resolve(b) : reject(Error('photo'))), type, 0.84),
-    );
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.84));
+    if (blob?.type === type) return blob;
+    if (type === 'image/webp' && webpEncoder)
+      return await webpEncoder(ctx.getImageData(0, 0, canvas.width, canvas.height));
+    throw Error('photo');
   } finally {
     URL.revokeObjectURL(url);
   }

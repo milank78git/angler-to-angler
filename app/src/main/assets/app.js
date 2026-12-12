@@ -356,3 +356,29 @@ async function start() {
 }
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start, { once: true });
 else start();
+
+/** Let a host with in-page group management open the same board without replacing the journal. */
+export function openGroupBoard(groupId, groupName) {
+  nav.open('weeklyBoard', { groupId, groupName });
+}
+
+/** Read the currently installed rules, including a successfully reloaded signed atlas. */
+export function activeRules() {
+  return catalog.pack;
+}
+
+/** Let a host compare the same provider identities used by the atlas's additions filter. */
+export function waterIdentities() {
+  return catalog.waterDirectory?.waters.map((water) =>
+    water.code ? water.provider + ':' + water.code : water.key,
+  );
+}
+
+/** Use the regular discard guard when opening an atlas update from a notification. */
+export function showNewWaters(keys) {
+  nav.leave(() => {
+    nav.area = 'waters';
+    nav.stacks.set('waters', [{ page: 'waters', additions: new Set(keys) }]);
+    nav.show();
+  });
+}

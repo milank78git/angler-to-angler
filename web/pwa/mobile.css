@@ -1,0 +1,23 @@
+body.locked > :not(#access) {visibility:hidden!important}
+body.locked {overflow:hidden}
+#access {color:inherit;background:var(--paper,#fffef8);color-scheme:light;color:#163d38;
+  width:min(94vw,30rem);max-height:88dvh;overflow:auto;border:0;border-radius:22px;
+  padding:1.35rem;overscroll-behavior:contain;box-shadow:0 12px 60px #082a2740}
+#access::backdrop {background:#0b322e99;backdrop-filter:blur(8px)}
+.locked #access::backdrop {background:linear-gradient(155deg,#103e38,#1d6458)}
+#access h1 {font-size:1.35rem;line-height:1.25;color:inherit;margin:0 0 1rem}
+#access :is(input:not([type=checkbox]),select,textarea,button){width:100%;margin:.3rem 0;padding:.65rem .8rem;
+  font:inherit;border:1px solid #90a8a2;border-radius:12px;background:white;color:#154b43;min-height:44px}
+#access button.primary {background:#154b43;color:white;border:1px solid #154b43;font-weight:650}
+#access :is(p,label,summary) {font-size:.96rem;line-height:1.45;display:block;margin:.6rem 0;color:inherit}
+#access input[type=checkbox]{width:1.3rem;height:1.3rem;vertical-align:middle;margin-right:.55rem}
+#access [role=alert]{color:#932f24;overflow-wrap:anywhere}
+#access details p {white-space:pre-wrap;overflow-wrap:anywhere}
+#access .emblem {float:right;width:2.1rem;border-radius:.65rem}
+#access img:not(.emblem),#access video {max-width:100%;max-height:52dvh}
+#access a {color:#165449;text-decoration:underline}
+#access .hint {color:#526a64;font-size:.86rem}
+#access .account-name {font-weight:650;overflow-wrap:anywhere}
+html {padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html[data-large] {font-size:130%}
+@media (max-width:600px){input,textarea,select{font-size:max(16px,1em)}}

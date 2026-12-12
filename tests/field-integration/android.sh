@@ -35,6 +35,9 @@ adb install -r build/preview/angler-journal-debug.apk
 adb install -r "$stage/legacy/build/standalone/angler-journal-debug.apk"
 adb shell wm size 1080x2200
 adb shell wm density 320
+# Keep the emulator awake during package setup and the cross-client browser handoff.
+adb shell svc power stayon true
+adb shell settings put system screen_off_timeout 3600000
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 # Exercise the app, without system password-manager overlays consuming its sign-in taps.

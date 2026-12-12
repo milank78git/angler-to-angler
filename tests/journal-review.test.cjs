@@ -72,7 +72,9 @@ test('a legacy trip and a pruned history do not stop other records; restoration 
   bindJournalSync(panel);
   t.mock.timers.tick(701);
   async function until(predicate) {
-    for (let i=0; i<2000 && !predicate(); i++) await new Promise(resolve=>setImmediate(resolve));
+    // Crypto resolves on a worker thread. A count of event-loop turns can run out before it is scheduled.
+    const deadline = performance.now() + 5000;
+    while (!predicate() && performance.now() < deadline) await new Promise(resolve => setImmediate(resolve));
     assert.ok(predicate());
   }
   await until(() => !!photoReply);

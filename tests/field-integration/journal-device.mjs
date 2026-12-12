@@ -248,6 +248,19 @@ async function onPhone(action, fixture) {
     await until(()=>Device.licenseMessage(),'restored licence reminder');
     return;
   }
+  if (action==='browser-return') {
+    await state('done');
+    await click(button('retry'));
+    await until(async()=>(await Journal.trip('browser-return'))?.notes==='Written in WebKit','browser trip');
+    await state('done');
+    const catches = await Journal.catches('browser-return');
+    assert(catches.length===1 && catches[0].id==='browser-catch' && catches[0].speciesName==='Perch'
+      && catches[0].position.lat===48.1 && catches[0].lengthMm===420, 'Browser catch metadata changed');
+    const photo=await Journal.photo('browser-catch');
+    assert(photo?.type==='image/jpeg' && JSON.stringify(Array.from(new Uint8Array(await photo.arrayBuffer())))===JSON.stringify(fixture.photo),
+      'Browser JPEG did not survive the Android round trip');
+    return;
+  }
   if (action==='renew') {
     await saveLicence(dateAfter(90),'month');
     await until(()=>!Device.licenseMessage(),'rescheduled licence');
