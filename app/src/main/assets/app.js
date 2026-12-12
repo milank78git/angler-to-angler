@@ -356,3 +356,13 @@ async function start() {
 }
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start, { once: true });
 else start();
+
+/** Let a host with in-page group management open the same board without replacing the journal. */
+export function openGroupBoard(groupId, groupName) {
+  nav.open('weeklyBoard', { groupId, groupName });
+}
+
+/** Read the currently installed rules, including a successfully reloaded signed atlas. */
+export function activeRules() {
+  return catalog.pack;
+}

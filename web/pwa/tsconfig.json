@@ -1,0 +1,4 @@
+{
+  "compilerOptions": {"allowJs":true,"checkJs":true,"noEmit":true,"lib":["ES2023","WebWorker"],"target":"ES2022","types":[],"skipLibCheck":true},
+  "include":["worker.js","worker.d.ts"]
+}
