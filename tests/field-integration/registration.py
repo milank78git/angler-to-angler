@@ -63,7 +63,13 @@ def read_window(key):
     raise RuntimeError('Android window could not be read for ' + key)
 
 
-def control(key, field=None, optional=False, visible_text=None, actionable=False):
+def visible_controls(window, package):
+    # Expose only dictionary keys in failures, never the UI dump or field contents.
+    visible = {node.get('text') for node in window.iter('node') if node.get('package') == package}
+    return sorted(k for k, text in LABELS.items() if k.startswith(('account.', 'common.', 'age.')) and text in visible)
+
+
+def control(key, field=None, optional=False, visible_text=None, actionable=False, *, package=PACKAGE):
     label = LABELS[key] if visible_text is None else visible_text
     previous_bounds = None
     last_viewport = None
@@ -72,7 +78,8 @@ def control(key, field=None, optional=False, visible_text=None, actionable=False
         window = read_window(key)
         for node in window.iter('node'):
             attrs = node.attrib
-            if (label in (attrs.get('text'), attrs.get('hint'), attrs.get('content-desc'))
+            if (attrs.get('package') == package
+                    and label in (attrs.get('text'), attrs.get('hint'), attrs.get('content-desc'))
                     and (field is None or attrs.get('class') == field)
                     and (not actionable or (attrs.get('enabled') == 'true' and
                          attrs.get('clickable') == 'true'))):
@@ -83,7 +90,7 @@ def control(key, field=None, optional=False, visible_text=None, actionable=False
                 break
         else:
             previous_bounds = None
-            scroll = window.find(f".//node[@package='{PACKAGE}'][@class='android.widget.ScrollView'][@scrollable='true']")
+            scroll = window.find(f".//node[@package='{package}'][@class='android.widget.ScrollView'][@scrollable='true']")
             if not optional and scroll is not None and attempt >= 2:
                 # UiAutomator exposes only visible children. Reverse at the end of the form.
                 viewport = tuple((n.get('text'), n.get('bounds')) for n in scroll.iter('node'))
@@ -97,13 +104,12 @@ def control(key, field=None, optional=False, visible_text=None, actionable=False
                 shell('input', 'swipe', x, str(start), x, str(end), '300')
         time.sleep(.25)
     if not optional:
-        visible = {node.get('text') for node in window.iter('node')}
-        known = sorted(k for k, text in LABELS.items() if k.startswith(('account.', 'common.', 'age.')) and text in visible)
-        raise RuntimeError(f'Android control unavailable: {key}. Visible controls: {", ".join(known)}')
+        known = visible_controls(window, package)
+        raise RuntimeError(f'Android control unavailable for {package}: {key}. Visible controls: {", ".join(known)}')
 
 
-def tap(key, field=None, optional=False, visible_text=None):
-    attrs = control(key, field, optional, visible_text, actionable=True)
+def tap(key, field=None, optional=False, visible_text=None, *, package=PACKAGE):
+    attrs = control(key, field, optional, visible_text, actionable=True, package=package)
     if attrs:
         x, y, right, bottom = map(int, re.findall(r'\d+', attrs['bounds']))
         shell('input', 'tap', str((x+right)//2), str((y+bottom)//2))
@@ -134,12 +140,13 @@ def dismiss_keyboard():
     raise RuntimeError('Android soft keyboard did not close')
 
 
-def enter(key, value):
-    tap(key, 'android.widget.EditText')
+def enter(key, value, *, package=PACKAGE):
+    tap(key, 'android.widget.EditText', package=package)
     # Wait for focus before dispatching key events. A form or keyboard can still be moving.
     for _ in range(8):
         nodes = read_window(key).iter('node')
-        if any(node.get('class') == 'android.widget.EditText' and node.get('focused') == 'true'
+        if any(node.get('package') == package and node.get('class') == 'android.widget.EditText'
+               and node.get('focused') == 'true'
                and LABELS[key] in (node.get('text'), node.get('hint'), node.get('content-desc'))
                for node in nodes):
             break
@@ -147,7 +154,8 @@ def enter(key, value):
         raise RuntimeError('Input did not receive focus: ' + key)
     shell('input', 'text', value)
     # Read only the focused field. Passwords are masked by Android. Never log its contents.
-    fields = [node for node in read_window(key).iter('node') if node.get('focused') == 'true'
+    fields = [node for node in read_window(key).iter('node') if node.get('package') == package
+              and node.get('focused') == 'true'
               and node.get('class') == 'android.widget.EditText']
     if len(fields) != 1 or (fields[0].get('password') != 'true' and fields[0].get('text') != value):
         raise RuntimeError('Android did not accept input for ' + key)
@@ -218,19 +226,31 @@ def complete_profile(check_duplicate=False):
         dismiss_keyboard()
         tap('common.save_profile')
         tap('age.confirm_date')
-    tap('account.fresh_journal', optional=True)
-    wait_for_journal()
+    wait_for_journal(fresh=True)
 
 
-def wait_for_journal():
-    """Wait for the authenticated journal without logging the account's visible contents."""
-    for _ in range(25):
-        state = shell('dumpsys', 'activity', 'activities').splitlines()
-        if any('FishingActivity' in line for line in state
-               if 'topResumedActivity' in line or 'mResumedActivity' in line):
+def wait_for_journal(package=PACKAGE, *, fresh=False):
+    """Wait for the intended installation, before attempting to attach to its WebView."""
+    activity = re.compile(r'\s' + re.escape(package) + r'/(?:app\.anglers\.journal)?\.FishingActivity(?=\s|})')
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        try:
+            state = shell('dumpsys', '-t', '5', 'activity', 'activities').splitlines()
+        except RuntimeError:
+            time.sleep(.5)
+            continue
+        resumed = [line for line in state if 'topResumedActivity' in line]
+        if not resumed:
+            resumed = [line for line in state if 'mResumedActivity' in line]
+        if any(activity.search(line) for line in resumed):
             return
-        time.sleep(1)
-    raise RuntimeError('Authenticated journal activity did not open')
+        # A first login may prompt for ownership. Never answer this for an existing journal.
+        if fresh and 'account.fresh_journal' in visible_controls(read_window('journal-start'), package):
+            tap('account.fresh_journal', package=package)
+            fresh = False
+        time.sleep(.5)
+    known = visible_controls(read_window('journal-start'), package)
+    raise RuntimeError(f'Journal activity did not open for {package}. Visible controls: {", ".join(known)}')
 
 
 def phone_confirmation():
@@ -322,8 +342,7 @@ def existing_registration(identity):
     assert control('account.email', 'android.widget.EditText', visible_text=address)['text'] == address
     enter('account.password', password)
     tap('common.sign_in', 'android.widget.Button')
-    tap('account.fresh_journal', optional=True)
-    wait_for_journal()
+    wait_for_journal(fresh=True)
     after = {m['ID'] for m in mailbox('messages')['messages']
              if any(t['Address'] == address for t in m['To'])}
     assert after == before, 'Existing signup, resend or recovery navigation unexpectedly sent email'
