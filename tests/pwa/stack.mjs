@@ -4,17 +4,19 @@ import assert from 'node:assert/strict';
 
 const gateway = 'http://127.0.0.1:54321';
 /** Only the local disposable stack can create a synthetic email-confirmed user. */
-export async function fixture(email, password) {
+export async function fixture(email, password, existing = false) {
   const settings = JSON.parse(
     await readFile(join(process.env.RUNNER_TEMP, 'angler-integration/local.json'), 'utf8'),
   );
-  const admin = settings.SERVICE_ROLE_KEY;
-  const signup = await fetch(gateway + '/auth/v1/admin/users', {
-    method: 'POST',
-    headers: { apikey: admin, Authorization: 'Bearer ' + admin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, email_confirm: true }),
-  });
-  assert.equal(signup.ok, true, 'Could not create disposable angler ' + signup.status);
+  if (!existing) {
+    const admin = settings.SERVICE_ROLE_KEY;
+    const signup = await fetch(gateway + '/auth/v1/admin/users', {
+      method: 'POST',
+      headers: { apikey: admin, Authorization: 'Bearer ' + admin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, email_confirm: true }),
+    });
+    assert.equal(signup.ok, true, 'Could not create disposable angler ' + signup.status);
+  }
   return async (req, res, headers) => {
     if (!/^\/(auth\/v1\/|rest\/v1\/rpc\/angler_)/.test(req.url)) return res.writeHead(404).end();
     const parts = [];
@@ -78,4 +80,60 @@ export async function restore(page, browser, url, email, password) {
   } finally {
     await other.close();
   }
+}
+
+/** Read the real emulator's trip, then publish another catch for the native WebView to verify. */
+export async function roundTrip(page) {
+  const expected = JSON.parse(
+    await readFile(join(process.env.RUNNER_TEMP, 'angler-integration/journal-device.json'), 'utf8'),
+  );
+  await page.click('#tabtrips');
+  const complete = () =>
+    page.waitForSelector('#journal-sync[data-state=done]', { state: 'attached', timeout: 45000 });
+  await complete();
+  const actual = await page.evaluate(async () => {
+    const { Journal } = await import('./journal.js');
+    const trip = await Journal.trip('device-restore');
+    const [fish] = await Journal.catches(trip.id);
+    const photo = await Journal.photo(fish.id);
+    return [
+      trip.notes,
+      fish.speciesName,
+      fish.position.lon,
+      photo.type,
+      Array.from(new Uint8Array(await photo.arrayBuffer())),
+    ];
+  });
+  assert.deepEqual(actual, [
+    'Updated on the second installation',
+    'Perch',
+    14.2,
+    'image/jpeg',
+    expected.photo,
+  ]);
+  await page.evaluate(async () => {
+    const { Journal } = await import('./journal.js');
+    const photo = await Journal.photo('device-catch');
+    const tripId = 'browser-return';
+    await Journal.saveTrip({
+      id: tripId,
+      day: '2026-11-24',
+      waterName: 'Test Brook',
+      notes: 'Written in WebKit',
+      created: Date.now(),
+    });
+    await Journal.saveCatch(
+      {
+        id: 'browser-catch',
+        tripId,
+        speciesName: 'Perch',
+        lengthMm: 420,
+        position: { lat: 48.1, lon: 14.2 },
+        created: Date.now(),
+      },
+      photo,
+    );
+  });
+  await complete();
+  console.log('WebKit restored Android trip and exact JPEG, then synchronized a new catch for Android.');
 }

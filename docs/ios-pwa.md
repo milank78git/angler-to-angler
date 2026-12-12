@@ -62,7 +62,7 @@ bash tests/field-integration/start.sh
 ENGINE=chromium node tests/pwa/browser.mjs --stack
 ```
 
-The test compares every annotated Android bridge method with the running browser host, exercises a virtual platform authenticator and a synthetic camera in Chromium, and tests disconnected startup twice in each engine. Chromium also blocks the network through Playwright. WebKit disconnects both origins while leaving service worker navigation available. The integration case compares private metadata and every restored JPEG byte in a fresh browser context. Android keeps its separate package, upgrade, emulator and database checks.
+The test compares every annotated Android bridge method with the running browser host, exercises a virtual platform authenticator and a synthetic camera in Chromium, and tests disconnected startup twice in each engine. Chromium also blocks the network through Playwright. WebKit disconnects both origins while leaving service worker navigation available. The integration case compares private metadata and every restored JPEG byte in a fresh browser context. The emulator job also signs WebKit into the Android fixture over loopback. WebKit reads the Android trip and JPEG and saves a new catch. The installed Android WebView verifies the return trip, coordinates, length and JPEG bytes before continuing the conflict test.
 
 ### Physical device acceptance before public release
 

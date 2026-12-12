@@ -1,4 +1,6 @@
 """Drive two separately installed Android packages against a disposable Supabase project."""
+import json
+import os
 import subprocess
 import time
 import registration as ui
@@ -59,6 +61,12 @@ def verify_installations(stage, owner, other):
     notification(SECOND, True)
     run(SECOND, 'renew')
     notification(SECOND, False)
+    # Share only the disposable identity, over stdin, while both real packages are still installed.
+    if workspace := os.environ.get('ANGLER_WEB_INTEROP'):
+        subprocess.run(['node', 'tests/pwa/browser.mjs', '--android'], cwd=workspace,
+                       input=json.dumps(owner), text=True, timeout=120, check=True,
+                       env={**os.environ, 'ENGINE': 'webkit'})
+        run(SECOND, 'browser-return')
     sign_in(FIRST, owner)
     run(FIRST, 'resolve')
     notification(FIRST, False)

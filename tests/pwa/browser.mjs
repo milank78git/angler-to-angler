@@ -1,4 +1,5 @@
-import { fixture, register, restore } from './stack.mjs';
+import { json } from 'node:stream/consumers';
+import { fixture, register, restore, roundTrip } from './stack.mjs';
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
 import { createServer as tls } from 'node:https';
@@ -11,9 +12,11 @@ import { once } from 'node:events';
 
 const root = await mkdtemp(join(tmpdir(), 'angler-browser-'));
 const user = '12345678-1234-4123-a123-123456789012';
-const email = 'angler@example.invalid',
-  password = 'synthetic-field-journal';
-const remote = process.argv.includes('--stack') ? await fixture(email, password) : null;
+const android = process.argv.includes('--android');
+const [email, password] = android
+  ? await json(process.stdin)
+  : ['angler@example.invalid', 'synthetic-field-journal'];
+const remote = android || process.argv.includes('--stack') ? await fixture(email, password, android) : null;
 const staging = await mkdtemp(join(tmpdir(), 'angler-tls-'));
 execFileSync(
   'openssl',
@@ -178,6 +181,11 @@ try {
       await page.fill('input[type=email]', email);
       await page.fill('input[type=password]', password);
       await page.click('[data-action="common.sign_in"]');
+      if (android) {
+        await roundTrip(page);
+        assert.deepEqual(errors, []);
+        continue;
+      }
       if (remote) await register(page);
       await page.waitForSelector('#atlas-settings');
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, {
@@ -377,6 +385,7 @@ try {
         'passed login, membership, WebP, offline cold starts, lock, atlas, GPS, catch and photo persistence',
       );
     } catch (e) {
+      if (android) throw e;
       console.error(engine.name(), errors, calls, (await page.locator('body').innerText()).slice(0, 850));
       await page.screenshot({ path: join(tmpdir(), engine.name() + '-failure.png') });
       throw e;
