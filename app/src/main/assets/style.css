@@ -337,6 +337,14 @@ main {
 .filter-row {
   margin-top: 14px;
 }
+#water-method-message {
+  margin-bottom: 12px;
+}
+#water-method-message a,
+#water-methods .field-warning a {
+  display: inline-block;
+  padding-block: 4px;
+}
 .segments {
   display: inline-flex;
   gap: 5px;
@@ -416,6 +424,11 @@ small {
 .row-main strong {
   font-size: 1.19rem;
   letter-spacing: -0.024em;
+}
+.water-closure {
+  color: var(--focus);
+  font-size: 0.85rem;
+  font-weight: 650;
 }
 .water-copy .sub,
 .row-main .sub {

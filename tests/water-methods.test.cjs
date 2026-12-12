@@ -242,6 +242,7 @@ test('method filters share list/map decisions, preserve date and refresh safely 
       assert.equal(by('water-method-conditional').checked, false);
       assert.deepEqual(ids(), []);
       assert.equal(by('water-method-more').hidden, false);
+      assert.equal(by('water-method-browse').hidden, true);
       assert.equal(by('water-method-more').textContent, cs['methods.include_conditional'] + ' · 2');
       change('water-boat', true);
       assert.equal(by('water-method-more').textContent, cs['methods.include_conditional'] + ' · 1');
@@ -249,6 +250,7 @@ test('method filters share list/map decisions, preserve date and refresh safely 
       by('search').dispatchEvent(new window.Event('input'));
       assert.equal(by('water-method-more').hidden, true);
       assert.equal(by('water-method-message').textContent, cs['methods.empty']);
+      assert.equal(by('water-method-browse').hidden, false);
       by('search').value = '';
       by('search').dispatchEvent(new window.Event('input'));
       by('map-toggle').click();
@@ -271,5 +273,171 @@ test('method filters share list/map decisions, preserve date and refresh safely 
       screen?.dispose();
     }
   });
+  await t.test('a winter fly search immediately shows the closed waters without clearing the filters', async () => {
+    const day = '2026-12-12';
+    const cs = json('strings-cs.json');
+    const rules = json('europe-rules.json');
+    const source = rules.sources.cz13;
+    // Pin the reviewed window independently of future dictionary and atlas updates.
+    Object.assign(source, { checked: '2026-11-24', reviewBy: '2027-02-01' });
+    const winter = {
+      asOf: day,
+      waters: [...waters, { ...waters[1], id: 'CZ:second', name: 'Another water', provider: 'MRS' }],
+      methodRules: {
+        asOf: day, tables: [{ fly: { status: 'conditional', gear: 'One rod' } }],
+        byWater: { 'CZ:pilot': { [day]: 0 } },
+      },
+    };
+    const current = createWaterDirectory(pack, winter, {}, directory.sources, { CZ: {} }, {}, rules);
+    const route = { country: 'CZ', filtersOpen: true };
+    const screen = { route, active: () => true, dispose() {} };
+    const search = (value) => {
+      by('search').value = value;
+      by('search').dispatchEvent(new window.Event('input'));
+    };
+    try {
+      await listWaters({ view: screen, pack, nav: { open: (...args) => opened.push(args) }, waterDirectory: current });
+      change('water-type', 'trout');
+      change('water-method', 'fly');
+      change('water-method-day', day);
+      const message = by('water-method-message');
+      const browse = by('water-method-browse');
+      assert.deepEqual(ids(), ['CZ:restricted', 'CZ:second']);
+      assert.equal(by('found').textContent, cs['waters.waters'] + ' · 2');
+      assert.equal(by('water-method').value, 'fly');
+      assert.equal(by('water-method-conditional').checked, true);
+      assert.equal(by('waters').querySelectorAll('.water-closure').length, 2);
+      assert.ok(!by('waters').textContent.includes(cs['methods.check_conditions']));
+      assert.ok(!by('waters').textContent.includes(cs['methods.conditional']));
+      assert.ok(message.textContent.includes(cs['methods.closed_all']));
+      assert.equal(message.querySelector('a').href, source.url);
+      assert.equal(by('water-method-settings').hidden, true);
+      assert.equal(browse.hidden, true);
+      const winterView = { route: { methodDay: day }, active: () => true, dispose() {} };
+      try {
+        attachFishingMethods(host, current.byId.get('CZ:second'), winterView, rules);
+        assert.ok(host.textContent.includes(cs['methods.closed_all']));
+        assert.equal(host.querySelector('a').href, source.url);
+        winterView.route.methodDay = '2026-11-30';
+        document.dispatchEvent(new window.Event('visibilitychange'));
+        assert.equal(host.hidden, true);
+        assert.equal(host.textContent, '');
+      } finally {
+        winterView.dispose();
+      }
+      change('water-type', 'nontrout');
+      assert.deepEqual(ids(), ['pilot']);
+      assert.equal(by('waters').querySelector('.water-closure'), null);
+      assert.equal(message.hidden, true);
+      assert.equal(browse.hidden, true);
+      change('water-type', 'trout');
+      change('water-method-day', '2026-11-30');
+      assert.equal(message.textContent, cs['methods.no_day_data']);
+      assert.deepEqual(ids(), []);
+      change('water-method-day', day);
+      source.reviewBy = '2026-12-11';
+      document.dispatchEvent(new window.Event('visibilitychange'));
+      assert.equal(message.textContent, cs['methods.no_local_data']);
+      assert.deepEqual(ids(), []);
+      assert.equal(message.querySelector('a'), null);
+      source.reviewBy = '2027-02-01';
+      search('does not exist');
+      assert.equal(browse.hidden, true);
+      assert.equal(message.hidden, true);
+      assert.ok(by('waters').textContent.includes(cs['waters.no_matching_water']));
+      search('restricted');
+      change('water-method-conditional', false);
+      by('map-toggle').click();
+      await yieldTurn();
+      assert.deepEqual(markers(), ['restricted']);
+      change('water-boat', true);
+      await yieldTurn();
+      assert.deepEqual(markers(), []);
+      assert.match(browse.textContent, /1$/);
+      change('water-boat', false);
+      await yieldTurn();
+      assert.deepEqual(markers(), ['restricted']);
+      assert.equal(by('water-method').value, 'fly');
+      assert.equal(by('water-boat').checked, false);
+      assert.equal(by('water-method-conditional').checked, false);
+      assert.equal(by('water-type').value, 'trout');
+      assert.equal(by('water-country').value, 'CZ');
+      assert.equal(by('water-method-day').value, day);
+      assert.equal(by('search').value, 'restricted');
+      assert.equal(browse.hidden, true);
+      assert.ok(message.textContent.includes(cs['methods.closed_all']));
+      by('map-toggle').click();
+      assert.deepEqual(ids(), ['CZ:restricted']);
+      assert.ok(!by('waters').textContent.includes(cs['methods.conditional']));
+      by('waters').querySelector('[data-water]').click();
+      assert.deepEqual(opened.at(-1), ['water', { id: 'CZ:restricted', methodDay: day }]);
+      change('water-method', 'net');
+      assert.deepEqual(ids(), []);
+      browse.click();
+      assert.equal(by('water-method').value, '');
+      assert.deepEqual(ids(), ['CZ:restricted']);
+    } finally {
+      screen.dispose();
+    }
+  });
   assert.equal(requests, 0);
+});
+
+test('a closure needs a shared water class, a valid source and an inclusive, current all-species season', async () => {
+  const { sharedWaterClosure } = await import('../app/src/main/assets/fish-rules.js');
+  const trout = { country: 'CZ', trout: true };
+  const source = { checked: '2026-11-01', reviewBy: '2027-04-30' };
+  const rule = { country: 'CZ', scope: 'cztrout', source: 'national', species: [], allFreshwater: true,
+    closed: ['12-01', '04-15'] };
+  const rules = { sources: { national: source }, entries: [rule] };
+  const check = (day, sites = [trout]) => sharedWaterClosure(rules, sites, day);
+  for (const day of ['2026-12-01', '2026-12-31', '2027-01-01', '2027-04-15'])
+    assert.deepEqual(check(day), { source, period: rule.closed });
+  for (const day of ['2026-11-30', '2027-04-16', '2026-01-01', '2027-12-12', '2026-12-32'])
+    assert.equal(check(day), undefined);
+  const day = '2026-12-12';
+  for (const other of [{ country: 'CZ' }, { country: 'CZ', trout: false }, { country: 'SK', trout: true }]) {
+    assert.equal(check(day, [trout, other]), undefined);
+    assert.equal(check(day, [other]), undefined);
+  }
+  for (const change of [{ allFreshwater: false }, { validUntil: '2026-12-11' }, { validFrom: '2026-12-13' },
+    { source: 'missing' }, { closed: ['12-01', '04-31'] }]) {
+    rules.entries = [{ ...rule, ...change }];
+    assert.equal(check(day), undefined);
+  }
+});
+
+test('closed-season browsing cannot grant permission or bypass local method and boat restrictions', async () => {
+  const { filterWatersByMethod, matchesFishingMethods } = await import('../app/src/main/assets/water-methods.js');
+  const day = '2026-12-12';
+  const rules = {
+    sources: { national: { checked: '2026-12-01', reviewBy: '2027-01-31' } },
+    entries: [{ country: 'CZ', scope: 'cztrout', source: 'national', species: [],
+      allFreshwater: true, closed: ['12-01', '04-15'] }],
+  };
+  const closed = { country: 'CZ', trout: true };
+  const dated = fly => ({ ...closed, methodRules: { [day]: { fly } } });
+  const prohibited = dated({ status: 'prohibited' });
+  const invalid = dated({ status: 'conditional' });
+  const special = dated({ status: 'conditional', gear: 'Local exception' });
+  const options = { method: 'fly', methodDay: day, includeConditional: true };
+  const select = (waters, changes = {}) => filterWatersByMethod(waters, { ...options, ...changes }, rules);
+  for (const method of ['fly', 'float', 'bottom', 'spinning']) {
+    assert.equal(matchesFishingMethods(closed, { ...options, method }), false);
+    const result = select([closed], { method });
+    assert.deepEqual(result.matches, [closed]);
+    assert.ok(result.closure);
+    assert.equal(result.conditional.size, 0);
+    assert.deepEqual(select([closed], { method, boatOnly: true }).matches, []);
+  }
+  for (const method of ['net', 'trolling']) assert.deepEqual(select([closed], { method }).matches, []);
+  assert.deepEqual(select([prohibited, invalid, closed]).matches, [closed]);
+  assert.deepEqual(select([closed, { country: 'CZ', trout: false }]).matches, []);
+  const local = select([closed, special]);
+  assert.deepEqual(local.matches, [special]);
+  assert.equal(local.closure, undefined);
+  const strict = select([closed, special], { includeConditional: false });
+  assert.deepEqual(strict.matches, []);
+  assert.ok(strict.conditional.has(special));
+  assert.equal(strict.closure, undefined);
 });
