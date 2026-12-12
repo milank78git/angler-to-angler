@@ -4,12 +4,14 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from datetime import date, timedelta
 import hashlib
-from http.client import HTTPException
+from http.client import HTTPException, IncompleteRead, RemoteDisconnected
 import json
 import os
 from pathlib import Path
 import runpy
+import socket
 import sys
+from urllib.error import HTTPError, URLError
 
 from rule_sources import DATA, SourceChanged, extract_national, fetch_html, local_records, published_rules, source_error
 
@@ -18,6 +20,48 @@ validate = runpy.run_path(str(SCRIPTS / "validate-atlas.py"))["validate"]
 release = runpy.run_path(str(SCRIPTS / "water-release.py"))
 monitor = runpy.run_path(str(SCRIPTS / "review-field-guide.py"))
 encode = release["encode"]
+
+
+def unavailable(error):
+    """Only transport failures and retryable HTTP responses can downgrade to a warning."""
+    if isinstance(error, HTTPError):
+        return error.code in {408, 425, 429, 500, 502, 503, 504}
+    if isinstance(error, URLError):
+        return unavailable(error.reason)
+    return isinstance(error, (TimeoutError, ConnectionError, socket.gaierror, IncompleteRead, RemoteDisconnected))
+
+
+def current_period(start, end, day):
+    """Accept only explicit, well-formed dates covering the refresh day."""
+    try:
+        return date.fromisoformat(start) <= day <= date.fromisoformat(end)
+    except (TypeError, ValueError):
+        return False
+
+
+def national_fallback(source, rows, day):
+    """An expired review or effective period cannot make a failed source update successful."""
+    return bool(rows) and current_period(source.get("checked"), source.get("reviewBy"), day) and all(
+        current_period(row.get("validFrom", source.get("checked")),
+                       row.get("validUntil", source.get("reviewBy")), day) for row in rows)
+
+
+def local_fallback(water, catalog, species, day):
+    """Require a retained, current decision for every tracked local species."""
+    history = water.get("datedRules", {})
+    return (current_period(catalog.get("from"), catalog.get("until"), day)
+            and current_period(water.get("risSince"), catalog.get("until"), day)
+            and all(sum(current_period(row.get("from"), row.get("until"), day)
+                        for row in history.get(key, [])) == 1 for key in species))
+
+
+def source_issue(key, error, retained=False):
+    """Keep diagnostics structured so errors cannot be confused with usable fallback warnings."""
+    warning = retained and unavailable(error)
+    reason = source_error(error)
+    if warning:
+        reason = "Source unavailable; retaining current reviewed rules. " + reason
+    return {"source": key, "level": "warning" if warning else "error", "reason": reason}
 
 
 def refresh_rules(bundled, previous, day, fetch=fetch_html, fingerprint=monitor["fingerprint"]):
@@ -51,11 +95,11 @@ def refresh_rules(bundled, previous, day, fetch=fetch_html, fingerprint=monitor[
                 if observed != pin:
                     raise SourceChanged("Changed source without an unambiguous mapping")
         except (OSError, HTTPException) as error:
-            return key, old, old_rows, source_error(error)
+            return key, old, old_rows, source_issue(key, error, national_fallback(old, old_rows, day))
         except Exception as error:
             # Isolate a publisher's unreadable or ambiguous article from other workers.
             end = min(old["reviewBy"], (day - timedelta(days=1)).isoformat())
-            return key, dict(old, reviewBy=end), old_rows, source_error(error)
+            return key, dict(old, reviewBy=end), old_rows, source_issue(key, error)
 
         if adapter:
             source = dict(old)
@@ -73,7 +117,7 @@ def refresh_rules(bundled, previous, day, fetch=fetch_html, fingerprint=monitor[
             rules["sources"][key] = source
             groups[key] = rows
             if error:
-                issues.append(f"{key}: {error}")
+                issues.append(error)
     rules["entries"] = [row for group in groups.values() for row in group]
 
     for water in catalog["waters"]:
@@ -86,14 +130,15 @@ def refresh_rules(bundled, previous, day, fetch=fetch_html, fingerprint=monitor[
         try:
             records, rejected = local_records(fetch(water["source"]), water, config["risSpecies"])
         except (OSError, HTTPException) as error:
-            issues.append(f'{water["id"]}: {source_error(error)}')
+            retained = local_fallback(water, catalog, set(config["risSpecies"].values()), day)
+            issues.append(source_issue(water["id"], error, retained))
             continue
         except Exception as error:
             # An ambiguous document withdraws only this water's current RIS rules.
             records = {}
-            issues.append(f'{water["id"]}: {source_error(error)}')
+            issues.append(source_issue(water["id"], error))
         else:
-            issues.extend(f'{water["id"]}/{species}: {reason}' for species, reason in rejected.items())
+            issues.extend(source_issue(f'{water["id"]}/{species}', reason) for species, reason in rejected.items())
         water["risSince"] = water.get("risSince") or day.isoformat()
         history = water.setdefault("datedRules", {})
         for species in set(config["risSpecies"].values()) | history.keys():
@@ -128,10 +173,14 @@ def collect(folder, previous, day):
     data = encode(rules)
     (folder / "rules.json").write_bytes(data)
     for issue in issues:
-        print("Rule source requires attention:", issue, file=sys.stderr)
+        message = f'{issue["source"]}: {issue["reason"]}'
+        # stdout is captured as the artifact digest; annotations belong on stderr.
+        escaped = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f'::{issue["level"]}::{escaped}', file=sys.stderr)
     if output := os.environ.get("GITHUB_OUTPUT"):
         with open(output, "a", encoding="utf-8") as action:
-            action.write(f"issue_count={len(issues)}\n")
+            for level in ("error", "warning"):
+                action.write(f'{level}_count={sum(issue["level"] == level for issue in issues)}\n')
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as report:
@@ -139,8 +188,7 @@ def collect(folder, previous, day):
             if issues:
                 report.write("Sources with exceptions in this edition\n\n")
                 for issue in issues:
-                    key, _, reason = issue.partition(": ")
-                    report.write(f"- `{key}` {reason.splitlines()[0]}\n")
+                    report.write(f'- **{issue["level"]}** `{issue["source"]}` {issue["reason"].splitlines()[0]}\n')
             else:
                 report.write("All automatically monitored sources completed.\n")
     print(hashlib.sha256(data).hexdigest())

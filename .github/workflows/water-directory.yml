@@ -5,6 +5,8 @@ on:
       - '.github/workflows/water-directory.yml'
       - 'scripts/*water*.py'
       - 'tests/water-release.py'
+      - 'tests/refresh-atlas-rules.py'
+      - 'tests/fixtures/ris-conditions/**'
       - 'tests/pzw-import.py'
       - 'scripts/atlas-signature.py'
       - 'scripts/refresh-atlas-rules.py'
@@ -19,6 +21,7 @@ on:
       - 'scripts/validate-atlas.py'
       - 'data/europe/water-providers.json'
       - 'data/waters/europe-provider-terms.json'
+      - 'data/waters/cz-provider-schema.json'
       - 'app/src/main/assets/*waters.json'
       - 'app/src/main/assets/water-sources.json'
   schedule:
@@ -67,7 +70,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       digest: ${{ steps.rules.outputs.digest }}
-      issue_count: ${{ steps.rules.outputs.issue_count }}
+      error_count: ${{ steps.rules.outputs.error_count }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -84,6 +87,7 @@ jobs:
             test "$?" -eq 2
           fi
       - run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: python3 tests/refresh-atlas-rules.py
       - id: rules
         name: Import authority changes and effective periods
         env:
@@ -117,12 +121,12 @@ jobs:
       - name: Validate refreshed edition and source results
         env:
           RULE_DIGEST: ${{ needs.refresh-rules.outputs.digest }}
-          RULE_SOURCE_ISSUES: ${{ needs.refresh-rules.outputs.issue_count }}
+          RULE_SOURCE_ERRORS: ${{ needs.refresh-rules.outputs.error_count }}
         run: |
           cache="$RUNNER_TEMP/water-cache"
           python3 scripts/report-water-sources.py "$cache"
           python3 scripts/refresh-atlas-rules.py apply "$cache" "$RUNNER_TEMP/rules/rules.json" "$RULE_DIGEST"
-          test "$RULE_SOURCE_ISSUES" = 0
+          test "$RULE_SOURCE_ERRORS" = 0
           gzip -dc "$cache/atlas.json.gz" | jq -r '
             "Validated \(.cz.waters | length) Czech waters, \(.europe.PZW.waters | length) PZW waters, and \(.anglingRules["europe-rules.json"] | fromjson | .entries | length) rule entries."
           ' | tee -a "$GITHUB_STEP_SUMMARY"
@@ -201,10 +205,10 @@ jobs:
           git -C "$RUNNER_TEMP/water-publication" push origin HEAD:refs/heads/water-atlas-v1
       - name: Report rule source failures after publication
         env:
-          RULE_SOURCE_ISSUES: ${{ needs.refresh-rules.outputs.issue_count }}
+          RULE_SOURCE_ERRORS: ${{ needs.refresh-rules.outputs.error_count }}
         run: |
           status=0
-          if [[ "$RULE_SOURCE_ISSUES" != 0 ]]; then
+          if [[ "$RULE_SOURCE_ERRORS" != 0 ]]; then
             echo "::error::Fishing rule sources require attention. See the Fishing rule update summary."
             status=1
           fi

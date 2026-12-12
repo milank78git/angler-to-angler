@@ -215,6 +215,9 @@ type InputId =
   | 'trip-search'
   | 'water-name'
   | 'water-parking'
+  | 'water-boat'
+  | 'water-method-day'
+  | 'water-method-conditional'
   | 'water-photo-file';
 type SelectId =
   | 'activity-method'
@@ -242,6 +245,8 @@ type SelectId =
   | 'tip-group'
   | 'water'
   | 'water-country'
+  | 'water-method'
+  | 'water-type'
   | 'water-stars';
 type TextAreaId = 'biography' | 'discussion-text' | 'message-text' | 'notes' | 'share-tip-text';
 

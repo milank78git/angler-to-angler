@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -52,6 +53,67 @@ def ris(water, cm, upper=None, extra_fish=()):
 
 
 class DailyRulesTest(unittest.TestCase):
+    def test_only_transport_failures_with_current_fallback_are_warnings(self):
+        rules = json.loads(bundled["europe-rules.json"])
+        source = dict(rules["sources"]["ie"], url="https://example.test/size", checked="2026-11-24", reviewBy="2026-12-31")
+        rules["sources"] = {"gbsize": source}
+        rules["entries"] = [{"source": "gbsize", "species": ["Esox lucius"], "country": "IE", "maxCm": 65}]
+        fixture = dict(bundled, **{"europe-rules.json": json.dumps(rules)})
+        waters = json.loads(fixture["catalog.json"])["waters"]
+        config = {"sources": {"gbsize": definition("Each day you can only take from rivers: # pike (up to #cm)")},
+                  "risSpecies": {"75": "pike", "4": "zander", "51": "barbel"}}
+        documents = {source["url"]: change_size(1, 65)} | {
+            water["source"]: ris(water, 55, extra_fish=[(4, 45), (51, 25)]) for water in waters}
+        def fetch(url):
+            value = documents[url]
+            if isinstance(value, Exception):
+                raise value
+            return value
+        def refresh(previous):
+            return job["refresh_rules"](fixture, previous, day, fetch, lambda url: "unused")
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "imports.json"
+            path.write_text(json.dumps(config))
+            path.with_name("source-fingerprints.json").write_text("{}")
+            with patch.dict(job["refresh_rules"].__globals__, DATA=path):
+                previous, issues = refresh({})
+                self.assertEqual(issues, [])
+                for error, level in [(TimeoutError("Timed out"), "warning"),
+                                     (IncompleteRead(b"partial"), "warning"),
+                                     (URLError(ConnectionResetError()), "warning"),
+                                     (HTTPError(source["url"], 503, "Unavailable", {}, None), "warning"),
+                                     (HTTPError(source["url"], 404, "Missing", {}, None), "error"),
+                                     (OSError("Unexpected publisher response"), "error")]:
+                    with self.subTest(error=type(error).__name__, level=level):
+                        documents[source["url"]] = error
+                        retained, issues = refresh(previous)
+                        self.assertEqual(retained, previous)
+                        self.assertEqual([(issue["source"], issue["level"]) for issue in issues], [("gbsize", level)])
+                documents[source["url"]] = TimeoutError()
+                for field, value in [("reviewBy", "2026-11-25"), ("checked", "2026-12-01")]:
+                    stale = json.loads(previous["europe-rules.json"])
+                    stale["sources"]["gbsize"][field] = value
+                    _, issues = refresh(dict(previous, **{"europe-rules.json": json.dumps(stale)}))
+                    self.assertEqual(issues[0]["level"], "error")
+                for rows in ([], [dict(rules["entries"][0], validUntil="2026-11-25")]):
+                    stale = json.loads(previous["europe-rules.json"])
+                    stale["entries"] = rows
+                    _, issues = refresh(dict(previous, **{"europe-rules.json": json.dumps(stale)}))
+                    self.assertEqual(issues[0]["level"], "error")
+                documents[waters[0]["source"]] = TimeoutError()
+                _, issues = refresh(previous)
+                self.assertEqual([issue["level"] for issue in issues], ["warning", "warning"])
+                stale = json.loads(previous["catalog.json"])
+                stale["waters"][0]["datedRules"]["pike"][0]["until"] = "2026-11-25"
+                _, issues = refresh(dict(previous, **{"catalog.json": json.dumps(stale)}))
+                self.assertEqual([issue["level"] for issue in issues], ["warning", "error"])
+                _, issues = refresh({})
+                self.assertEqual(next(issue["level"] for issue in issues if issue["source"] == waters[0]["id"]), "error")
+                documents[source["url"]] = html(pike_text + " except in section A")
+                changed, issues = refresh(previous)
+                self.assertEqual([issue["level"] for issue in issues], ["error", "warning"])
+                self.assertEqual(json.loads(changed["europe-rules.json"])["sources"]["gbsize"]["reviewBy"], "2026-11-25")
+
     def test_cellar_uses_latest_related_consolidation_and_detects_amendments(self):
         import rule_documents as docs
         rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
@@ -142,8 +204,8 @@ class DailyRulesTest(unittest.TestCase):
         documents[first["source"]] = IncompleteRead(b"partial")
         documents[second["source"]] = ris(second, 63)
         edition, issues = job["refresh_rules"](bundled, previous, date(2026, 11, 27), fetch, expected.__getitem__)
-        self.assertEqual({issue.split(": ")[0] for issue in issues}, {"cz11", "cz13", first["id"]})
-        self.assertIn("cz13: TimeoutError", issues)
+        self.assertEqual({issue["source"] for issue in issues}, {"cz11", "cz13", first["id"]})
+        self.assertTrue(any(issue["source"] == "cz13" and "TimeoutError" in issue["reason"] for issue in issues))
         self.assertEqual(json.loads(edition["europe-rules.json"])["sources"]["cz13"]["reviewBy"],
                          rules["sources"]["cz13"]["reviewBy"])
         waters = json.loads(edition["catalog.json"])["waters"]
@@ -152,7 +214,7 @@ class DailyRulesTest(unittest.TestCase):
         self.assertEqual(waters[1]["datedRules"]["pike"][-1]["minCm"], 63)
         documents[first["source"]] = ris(first, 0, extra_fish=[(4, 55)])
         partial, issues = job["refresh_rules"](bundled, edition, date(2026, 11, 28), fetch, expected.__getitem__)
-        self.assertIn(f'{first["id"]}/pike: Invalid local length', issues)
+        self.assertIn({"source": first["id"] + "/pike", "level": "error", "reason": "Invalid local length"}, issues)
         local = json.loads(partial["catalog.json"])["waters"][0]["datedRules"]
         self.assertEqual(local["pike"][-1]["until"], "2026-11-27")
         self.assertEqual(local["zander"][-1]["minCm"], 55)
@@ -160,7 +222,7 @@ class DailyRulesTest(unittest.TestCase):
                          (partial, issues))
         documents[first["source"]] = ris(first, 59)
         recovered, issues = job["refresh_rules"](bundled, partial, date(2026, 11, 29), fetch, expected.__getitem__)
-        self.assertEqual({issue.split(": ")[0] for issue in issues}, {"cz11", "cz13"})
+        self.assertEqual({issue["source"] for issue in issues}, {"cz11", "cz13"})
         self.assertEqual(json.loads(recovered["catalog.json"])["waters"][0]["datedRules"]["pike"][-1]["minCm"], 59)
 
     def test_unusable_or_duplicate_fish_record_does_not_hide_other_fish_in_the_same_water(self):
@@ -200,7 +262,8 @@ class DailyRulesTest(unittest.TestCase):
         self.assertIn("next: changed source", log.getvalue())
 
     def test_collection_reports_source_failures_without_blocking_a_valid_edition(self):
-        for issues in ([], ["ie: Changed document", "lt: Download unavailable"]):
+        for issues in ([], [{"source": "ie", "level": "error", "reason": "Changed document"},
+                            {"source": "lt", "level": "warning", "reason": "Retaining current rules after timeout"}]):
             with self.subTest(issues=issues), tempfile.TemporaryDirectory() as work:
                 root = Path(work)
                 output, summary = root / "output", root / "summary"
@@ -211,9 +274,10 @@ class DailyRulesTest(unittest.TestCase):
                 data = (root / "rules.json").read_bytes()
                 self.assertEqual(json.loads(data), bundled)
                 self.assertEqual(digest.getvalue().strip(), sha256(data).hexdigest())
-                self.assertEqual(output.read_text().strip(), f"issue_count={len(issues)}")
+                self.assertEqual(output.read_text(), "".join(
+                    f'{level}_count={sum(issue["level"] == level for issue in issues)}\n' for level in ("error", "warning")))
                 for issue in issues:
-                    self.assertIn(issue.split(": ")[1], summary.read_text())
+                    self.assertIn(issue["reason"], summary.read_text())
 
     def test_scoped_article_ignores_layout_and_detects_missing_or_repeated_sections(self):
         def extract(document):
@@ -288,7 +352,7 @@ class DailyRulesTest(unittest.TestCase):
             (config_file.parent / "source-fingerprints.json").write_text(json.dumps(pins))
             with patch.dict(job["refresh_rules"].__globals__, {"DATA": config_file}):
                 first, issues = refresh({}, day)
-                self.assertTrue(any(e.startswith("sk:") for e in issues))
+                self.assertTrue(any(e["source"] == "sk" for e in issues))
                 rules = json.loads(first["europe-rules.json"])
                 imported = next(r for r in rules["entries"] if r["source"] == "gbsize")
                 self.assertEqual((imported["daily"], imported["maxCm"]), (2, 70))
@@ -302,7 +366,7 @@ class DailyRulesTest(unittest.TestCase):
                 self.assertEqual(retry, first)
                 documents[url] = html(pike_text + " except on weekends")
                 stale, warnings = refresh(first, date(2026, 11, 28))
-                self.assertTrue(any(e.startswith("gbsize:") for e in warnings))
+                self.assertTrue(any(e["source"] == "gbsize" for e in warnings))
                 self.assertEqual(json.loads(stale["europe-rules.json"])["sources"]["gbsize"]["reviewBy"], "2026-11-27")
                 documents[url] = change_size(1, 73)
                 restored, _ = refresh(stale, date(2026, 11, 30))

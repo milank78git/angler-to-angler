@@ -25,5 +25,59 @@
     "Rybník": "pond"
   },
   "geometryOption": "output.uzemniVymezeni",
-  "directoryUrl": "https://www.rybsvaz.cz/proxy/api/public/reviry"
+  "directoryUrl": "https://www.rybsvaz.cz/proxy/api/public/reviry",
+  "methodGroups": {
+    "podminkaLovu": {
+      "kind": "druhPodminkyLovu",
+      "details": {},
+      "values": {
+        "1": [
+          "ice",
+          "lov pod ledem"
+        ],
+        "2": [
+          "boat",
+          "lov z plavidla"
+        ],
+        "7": [
+          "bait_delivery",
+          "zavážení nástrah a návnad"
+        ]
+      }
+    },
+    "rybolovnaTechnika": {
+      "kind": "druhRybolovneTech",
+      "details": {
+        "povolenyPocetUdic": "rods",
+        "pouzitaSestava": "gear",
+        "povolenaNastraha": "bait"
+      },
+      "values": {
+        "1": [
+          "net",
+          "Čeřínkování"
+        ],
+        "2": [
+          "trolling",
+          "Hlubinná přívlač"
+        ],
+        "4": [
+          "fly",
+          "Muškaření"
+        ],
+        "5": [
+          "float",
+          "Plavaná"
+        ],
+        "6": [
+          "bottom",
+          "Položená"
+        ],
+        "7": [
+          "spinning",
+          "Přívlač"
+        ]
+      }
+    }
+  }
 }

@@ -123,6 +123,7 @@ def build(output, cache, stamp, refresh):
             validate_size(new["waters"], atlas["cz"]["waters"])
             if (new["waters"] != atlas["cz"]["waters"] or shapes != atlas["shapes"]
                     or new.get("fishingHours") != atlas["cz"].get("fishingHours")
+                    or new.get("methodRules") != atlas["cz"].get("methodRules")
                     or new.get("speciesRules") != atlas["cz"].get("speciesRules")):
                 atlas["cz"], atlas["shapes"] = new, shapes
         except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as err:
@@ -157,7 +158,8 @@ def edition_date(atlas):
     waters = [atlas["cz"], *atlas["europe"].values()]
     rules = json.loads(atlas["anglingRules"]["europe-rules.json"])
     hours = atlas["cz"].get("fishingHours", {})
-    return max([edition["asOf"] for edition in waters] + [hours.get("asOf", ""), rules.get("updated", "")])
+    methods = atlas["cz"].get("methodRules", {})
+    return max([edition["asOf"] for edition in waters] + [hours.get("asOf", ""), methods.get("asOf", ""), rules.get("updated", "")])
 
 
 def write_edition(atlas, output, cache):
