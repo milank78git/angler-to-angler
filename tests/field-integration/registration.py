@@ -118,7 +118,7 @@ def tap(key, field=None, optional=False, visible_text=None, *, package=PACKAGE):
 def dismiss_keyboard():
     """Dismiss a visible soft keyboard once; never send navigation to the form underneath."""
     def showing():
-        for attempt in range(3):
+        for attempt in range(5):
             try:
                 state = shell('dumpsys', '-t', '5', 'input_method')
             except RuntimeError:
@@ -126,9 +126,21 @@ def dismiss_keyboard():
             match = re.search(r'\bmInputShown=(true|false)\b', state)
             if match:
                 return match.group(1) == 'true'
-            if attempt < 2:
+            if attempt >= 2:
+                # The input service can omit its state while switching apps. Check the
+                # window manager's IME inset independently. Never guess from other bars.
+                try:
+                    windows = shell('dumpsys', '-t', '5', 'window', 'displays')
+                except RuntimeError:
+                    windows = ''
+                visible = set(re.findall(
+                    r'^[ \t]*InsetsSource id=[0-9a-f]+ type=ime\b.*?\bvisible=(true|false)\b',
+                    windows, re.MULTILINE))
+                if len(visible) == 1:
+                    return visible == {'true'}
+            if attempt < 4:
                 time.sleep(.25)
-        raise RuntimeError('Android keyboard visibility could not be read')
+        raise RuntimeError('Android keyboard visibility could not be read from input_method or window displays')
 
     if not showing():
         return

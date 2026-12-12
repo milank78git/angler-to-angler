@@ -47,8 +47,30 @@ class RegistrationWindowTest(unittest.TestCase):
         shell.return_value = 'incomplete dump'
         with self.assertRaisesRegex(RuntimeError, 'keyboard visibility could not be read'):
             registration.dismiss_keyboard()
-        self.assertEqual(shell.call_count, 3)
+        self.assertIn(('dumpsys', '-t', '5', 'window', 'displays'), [c.args for c in shell.call_args_list])
         self.assertTrue(all(call.args[0] == 'dumpsys' for call in shell.call_args_list))
+
+    @patch('registration.time.sleep')
+    @patch('registration.shell')
+    def test_incomplete_input_service_uses_only_the_ime_inset(self, shell, _sleep):
+        missing = [RuntimeError('ADB'), '', 'input method switching']
+        bars = '    InsetsSource id=22 type=statusBars frame=[0,0][100,10] visible=true\n'
+        ime = '    InsetsSource id=3ab type=ime frame=[0,90][100,100] visible='
+        shell.side_effect = [*missing, bars + ime + 'true', '', *missing, bars + ime + 'false']
+        registration.dismiss_keyboard()
+        self.assertEqual([c.args for c in shell.call_args_list if c.args[0] == 'input'],
+                         [('input', 'keyevent', 'KEYCODE_ESCAPE')])
+
+    @patch('registration.time.sleep')
+    @patch('registration.shell')
+    def test_conflicting_or_missing_ime_insets_never_trigger_navigation(self, shell, _sleep):
+        shell.side_effect = ['', '', '', 'InsetsSource id=1 type=navigationBars visible=true',
+                             '', 'InsetsSource id=2 type=ime visible=true\nInsetsSource id=3 type=ime visible=false',
+                             '', RuntimeError('private-value')]
+        with self.assertRaisesRegex(RuntimeError, 'keyboard visibility could not be read') as failure:
+            registration.dismiss_keyboard()
+        self.assertNotIn('private-value', str(failure.exception))
+        self.assertTrue(all(c.args[0] == 'dumpsys' for c in shell.call_args_list))
 
     @patch('registration.time.sleep')
     @patch('registration.subprocess.run')
