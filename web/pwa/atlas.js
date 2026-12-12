@@ -101,7 +101,8 @@ export function atlas(config, request) {
   const scope = new URL('./', location.href).href;
   /** Use immutable release URLs inside the scoped offline cache. */
   const url = (hash) => scope + 'water-update.json?revision=' + hash;
-  let updating;
+  let updating,
+    lastAttempt = 0;
   /** Read the last published pointer, with no implicit trust across signer changes. */
   function installed() {
     return JSON.parse(localStorage.getItem(key) || '{}');
@@ -109,6 +110,7 @@ export function atlas(config, request) {
   /** Install only the release published to the database's registered water directory. */
   async function update() {
     if (!config.atlasKey || !navigator.serviceWorker?.controller) throw Error('Offline service unavailable');
+    lastAttempt = Date.now();
     const m = await request('/rest/v1/rpc/angler_water_manifest', {});
     const old = installed();
     await verifyManifest(m, config.atlasKey, old.date);
@@ -122,8 +124,23 @@ export function atlas(config, request) {
       const data = await decode(response, m);
       await cache.put(url(m.sha256), new Response(data, { headers: { 'Content-Type': 'application/json' } }));
     }
-    localStorage.setItem(key, JSON.stringify({ hash: m.sha256, date: m.asOf, checked: Date.now() }));
+    const app = await import('./app.js');
+    const before =
+      localStorage.getItem('waterAlerts') === '1' && old.hash !== m.sha256 ? app.waterIdentities() : null;
+    const next = {
+      hash: m.sha256,
+      date: m.asOf,
+      checked: Date.now(),
+      added: old.hash === m.sha256 ? old.added : [],
+    };
+    localStorage.setItem(key, JSON.stringify(next));
     await window.waterCatalogueChanged?.();
+    if (before) {
+      const known = new Set(before);
+      next.added = app.waterIdentities().filter((id) => !known.has(id));
+      localStorage.setItem(key, JSON.stringify(next));
+      window.dispatchEvent(new Event('atlas-additions'));
+    }
     for (const entry of await cache.keys())
       if (![url(m.sha256), url(old.hash)].includes(entry.url)) await cache.delete(entry);
     return m.asOf;
@@ -137,6 +154,7 @@ export function atlas(config, request) {
   /** Skip background use when the angler disabled downloads. */
   function automatic() {
     if (
+      Date.now() - lastAttempt > 900000 &&
       navigator.onLine &&
       config.atlasKey &&
       localStorage.getItem('autoAtlas') !== '0' &&

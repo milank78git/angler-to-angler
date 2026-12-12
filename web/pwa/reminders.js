@@ -91,7 +91,13 @@ export function reminders(config, client, vault, request, preferences) {
   }
   /** Read non-identifying signal counters and ignore the initial baseline. */
   async function poll() {
-    if (!navigator.onLine || document.hidden || !client.active()) return;
+    if (
+      !navigator.onLine ||
+      document.hidden ||
+      document.body.classList.contains('locked') ||
+      !client.active()
+    )
+      return;
     let changed = false;
     for (const type of ['posts', 'community']) {
       const watch = state.signals[type];
@@ -175,7 +181,12 @@ export function reminders(config, client, vault, request, preferences) {
     if (!state.push || !navigator.serviceWorker?.controller) return;
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     if (sub) {
-      await Promise.allSettled([sub.unsubscribe(), schedule(sub, true)]);
+      await sub.unsubscribe();
+      if (navigator.onLine)
+        await Promise.race([
+          schedule(sub, true).catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 3000)),
+        ]);
     }
     state.push = false;
     await save();
@@ -193,6 +204,7 @@ export function reminders(config, client, vault, request, preferences) {
   /** Review, export or turn off reminders without granting notification permission on launch. */
   async function settings() {
     const active = page('alerts', preferences.settings);
+    node('p', t('privacy')).className = 'hint';
     for (const kind of ['posts', 'community']) {
       const box = input('alerts.' + kind, 'checkbox');
       box.checked = Boolean(state.signals[kind]);
@@ -241,6 +253,7 @@ export function reminders(config, client, vault, request, preferences) {
   /** Persist only data needed to compute the licence reminder. */
   function observe(name, result) {
     if (name !== 'my_details' || !result) return;
+    if (state.license.expiry === result.expiry && state.license.reminder === result.reminder) return;
     state.license = { expiry: result.expiry, reminder: result.reminder };
     changed();
   }
@@ -261,6 +274,7 @@ export function reminders(config, client, vault, request, preferences) {
       licenseNotificationsEnabled: () => true,
       enableLicenseNotifications: () => settings(),
       photoReminderDates: (raw) => {
+        if (JSON.stringify(state.photos) === raw) return;
         state.photos = JSON.parse(raw);
         changed();
       },

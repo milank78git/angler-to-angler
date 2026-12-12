@@ -37,6 +37,12 @@ execFileSync(
   { stdio: 'ignore' },
 );
 const calls = [];
+const java = await readFile('app/src/main/java/app/anglers/journal/FishingActivity.java', 'utf8');
+const deviceMethods = Array.from(
+  java.matchAll(/@JavascriptInterface\s+public\s+\w+\s+(\w+)\(/g),
+  (match) => match[1],
+);
+assert.ok(deviceMethods.length >= 40);
 const profile = { id: user, ageBand: 'adult', current: true, name: 'Trout' };
 const session = {
   user: { id: user, email, email_confirmed_at: '2026-01-01' },
@@ -118,9 +124,11 @@ execFileSync('python3', ['scripts/build-pwa.py', root], {
 });
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
-const url = 'http://127.0.0.1:' + server.address().port + '/';
+const url = 'http://localhost:' + server.address().port + '/';
 try {
   for (const engine of [chromium, webkit]) {
+    profile.id = session.user.id = user;
+    profile.ageBand = 'adult';
     if (process.env.ENGINE && process.env.ENGINE !== engine.name()) continue;
     const browser = await engine.launch(
       engine === chromium && process.env.CHROME ? { executablePath: process.env.CHROME } : {},
@@ -147,7 +155,26 @@ try {
       if (msg.type() === 'error' && !disconnected) console.log(msg.text().slice(0, 200));
     });
     try {
+      const virtualKey = engine === chromium && !remote;
+      if (virtualKey) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('WebAuthn.enable');
+        await cdp.send('WebAuthn.addVirtualAuthenticator', {
+          options: {
+            protocol: 'ctap2',
+            ctap2Version: 'ctap2_1',
+            transport: 'internal',
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+            hasPrf: true,
+          },
+        });
+      }
       await page.goto(url);
+      await page.waitForSelector('input[type=email]');
+      if (process.env.PWA_SCREENSHOTS)
+        await page.screenshot({ path: join(tmpdir(), engine.name() + '-login.png') });
       await page.fill('input[type=email]', email);
       await page.fill('input[type=password]', password);
       await page.click('[data-action="common.sign_in"]');
@@ -157,11 +184,53 @@ try {
         timeout: 45000,
       });
       assert.ok(calls.includes('angler_registration_profile'));
+      assert.deepEqual(
+        await page.evaluate(
+          (names) => names.filter((k) => typeof window.Device[k] !== 'function'),
+          deviceMethods,
+        ),
+        [],
+      );
+      const handoff = await page.evaluate(async () => {
+        let share, map;
+        Object.defineProperty(navigator, 'share', {
+          configurable: true,
+          value: async (data) => {
+            share = data;
+          },
+        });
+        Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+        window.open = (url) => {
+          map = url;
+        };
+        window.Device.shareCatch('Public caption', btoa('selected image'));
+        window.Device.driveToParking(49.9, 14.5);
+        return [share.text, share.files[0].name, await share.files[0].text(), map];
+      });
+      assert.deepEqual(handoff, [
+        'Public caption',
+        'catch.jpg',
+        'selected image',
+        'https://maps.apple.com/?daddr=49.9,14.5',
+      ]);
       assert.equal(
         await page.evaluate(() => JSON.stringify(localStorage).includes('refresh-fixture')),
         false,
       );
+      if (process.env.PWA_SCREENSHOTS)
+        await page.screenshot({ path: join(tmpdir(), engine.name() + '-atlas.png') });
       await page.click('#atlas-settings');
+      assert.equal(await page.locator('#access option').count(), 25);
+      if (virtualKey) {
+        await page.click('[data-action="enrol"]');
+        await page.fill('input[type=password]', password);
+        await page.click('[data-action="enrol"]');
+        await page.waitForSelector('[data-action="alerts"]');
+        assert.equal(await page.locator('[data-action="enrol"]').count(), 0);
+      }
+      await page.click('[data-action="alerts"]');
+      await page.waitForSelector('#access input[name="alerts.community"]');
+      await page.click('[data-action="common.back"]');
       await page.click('[data-action="common.fishing_groups"]');
       if (remote) {
         await page.click('[data-action="groups.create_a_group"]');
@@ -189,9 +258,24 @@ try {
       await page.click('[data-action="account.open_journal"]');
       await page.waitForSelector('#access [role=alert]');
       assert.equal(await page.locator('#tabtrips').count(), 0);
-      await page.fill('input[type=password]', password);
-      await page.click('[data-action="account.open_journal"]');
+      if (virtualKey) await page.click('[data-action="platform"]');
+      else {
+        await page.fill('input[type=password]', password);
+        await page.click('[data-action="account.open_journal"]');
+      }
       await page.waitForSelector('#atlas-settings');
+      await page.click('#tabtrips');
+      await page.click('#tabwaters');
+      await page.evaluate(() => localStorage.setItem('atlas.topographic', 'off'));
+      await page.fill('#search', '401 009');
+      await page.waitForSelector('[data-water="401009"]');
+      await page.click('#map-toggle');
+      await page.waitForSelector('#atlas-world svg');
+      await page.click('#map-toggle');
+      await page.click('[data-water="401009"]');
+      await page.waitForSelector('#atlas-map');
+      await page.click('#tabrules');
+      await page.waitForSelector('#rule-water-search');
       await page.click('#tabtrips');
       await page.click('#add-trip');
       await page.fill('#water-search', 'Offline pond');
@@ -202,6 +286,27 @@ try {
       await page.fill('#catch-search', 'Kapr');
       await page.locator('#catch-suggestions [role=option]').first().click();
       await page.fill('#catch-length', '54');
+      if (engine === chromium && !remote) {
+        await page.evaluate(() => {
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          const stream = canvas.captureStream(10);
+          const timer = setInterval(() => context.fillRect(0, 0, 100, 100), 50);
+          navigator.mediaDevices.getUserMedia = async () => stream;
+          window.released = () => {
+            if (stream.active) return false;
+            clearInterval(timer);
+            return true;
+          };
+        });
+        await page.click('label[for="camera-photo"]');
+        await page.click('[data-action="camera"]');
+        await page.waitForFunction(() => window.released() && !document.querySelector('#access').open);
+        assert.equal(
+          await page.evaluate(() => document.querySelector('#camera-photo').files[0].type),
+          'image/jpeg',
+        );
+      }
       await page.setInputFiles('#photo', join(root, 'fish-192.png'));
       await page.click('#position-fields summary');
       await page.click('#gps');
@@ -221,6 +326,7 @@ try {
         const trips = await Journal.listTrips();
         const catches = await Journal.catches(trips[0].id);
         const photo = await Journal.photo(catches[0].id);
+        if (catches[0].capture) throw Error('Gallery inherited a live camera fix');
         return [trips.length, catches.length, catches[0].lengthMm, photo.type, catches[0].position.lat];
       });
       assert.deepEqual(result, [1, 1, 540, 'image/jpeg', 49.9]);
@@ -228,6 +334,43 @@ try {
       if (engine === chromium) await context.setOffline(false);
       await page.evaluate(() => window.dispatchEvent(new Event('online')));
       if (remote) await restore(page, browser, url, email, password);
+      else {
+        await page.click('#tabwaters');
+        await page.click('#atlas-settings');
+        await page.click('[data-action="lock"]');
+        await page.waitForSelector('body.locked');
+        await page.fill('input[type=password]', password);
+        await page.click('[data-action="account.open_journal"]');
+        await page.waitForSelector('body:not(.locked)');
+        await page.click('#atlas-settings');
+        await page.click('[data-action="account.sign_out_on_this_phone"]');
+        await page.waitForSelector('input[type=email]');
+        assert.equal(await page.evaluate(() => localStorage.getItem('angler.pwa.v1')), null);
+        const initial = calls.filter((name) => name === 'angler_journal_sync').length;
+        profile.ageBand = 'child';
+        profile.id = session.user.id = '12345678-1234-4123-a123-123456789013';
+        await page.fill('input[type=email]', email);
+        await page.fill('input[type=password]', password);
+        await page.click('[data-action="common.sign_in"]');
+        await page.waitForSelector('#atlas-settings');
+        assert.equal(await page.locator('#home-market').isVisible(), false);
+        await page.click('#tabtrips');
+        await page.waitForSelector('#add-trip');
+        assert.equal(await page.locator('[data-trip]').count(), 0);
+        assert.equal(calls.filter((name) => name === 'angler_journal_sync').length, initial);
+        const cached = await page.evaluate(async () =>
+          Promise.all(
+            (await caches.keys()).map(async (key) =>
+              (await (await caches.open(key)).keys()).map((r) => new URL(r.url).pathname),
+            ),
+          ),
+        );
+        assert.ok(cached.flat().includes('/strings-cs.json'));
+        assert.equal(
+          cached.flat().some((p) => /^\/(auth|rest|api)\//.test(p)),
+          false,
+        );
+      }
       assert.deepEqual(errors, []);
       console.log(
         engine.name(),

@@ -1,8 +1,12 @@
 const encoder = new TextEncoder();
 const vault = 'angler.pwa.v1';
-/** Encode small binary keys or ciphertext without a platform-specific dependency. */
+/** Bound the argument list even for large encrypted reminder sets. */
 export function base64(data) {
-  return btoa(String.fromCharCode(...new Uint8Array(data)));
+  const bytes = new Uint8Array(data);
+  let value = '';
+  for (let offset = 0; offset < bytes.length; offset += 16384)
+    value += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
+  return btoa(value);
 }
 /** Decode a stored binary value. */
 export function bytes(text) {

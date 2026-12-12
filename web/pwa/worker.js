@@ -15,7 +15,12 @@ async function install() {
     await Promise.all(
       paths.slice(offset, offset + 8).map(async (path) => {
         const url = urlFor(path);
-        const response = await fetch(url, { cache: 'no-store', redirect: 'error', credentials: 'omit' });
+        // Static hosting may canonicalize /index.html and /guide.html to extensionless URLs.
+        const response = await fetch(path === 'index.html' ? scope : url, {
+          cache: 'no-store',
+          mode: 'same-origin',
+          credentials: 'omit',
+        });
         if (!response.ok) throw Error(path);
         const hash = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
         if (Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('') !== files[path])

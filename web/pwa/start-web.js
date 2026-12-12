@@ -9,8 +9,8 @@ const request = transport(config);
 const directory = atlas(config, request);
 // Dictionary imports resolve the selected language once. No user data may load before authentication.
 Object.assign(window, { Device: { localeTag: () => locale } });
-const { loadDictionary } = await import('./i18n.js');
-await loadDictionary();
+const dictionary = await import('./i18n.js');
+await dictionary.loadDictionary();
 const { action, node, t, input, prepare, page, documents, dismiss, error, panel } =
   await import('./panel.js');
 const { authenticate, callback } = await import('./access.js');
@@ -40,7 +40,7 @@ async function install() {
   watch();
   await navigator.serviceWorker.ready;
   offline(registration.waiting ? 'change' : 'ready');
-  directory.automatic();
+  if (window.waterCatalogueChanged) directory.automatic();
 }
 install().catch(() => offline('unavailable'));
 /** Apply settings only to this browser installation. */
@@ -108,12 +108,20 @@ async function start(client, vault) {
       localStorage.setItem('angler.language', language.value);
       location.reload();
     };
+    if (dictionary.machineTranslated) node('p', t('settings.machine_translation_notice')).className = 'hint';
     toggle('settings.large', 'large', appearance);
     if (navigator.wakeLock) toggle('settings.screen_on', 'awake', screenOn);
     toggle('alerts.nearby', 'nearby', () => window.Device.checkNearby());
     if (config.atlasKey) {
-      toggle('auto', 'autoAtlas', directory.automatic, true);
-      action('check', async () => {
+      toggle('alerts.waters', 'waterAlerts', () => {});
+      const additions = directory.installed().added;
+      if (additions?.length)
+        action('alerts.waters', () => {
+          dismiss();
+          app.showNewWaters(additions);
+        });
+      toggle('atlas_settings.check_automatically_every_day', 'autoAtlas', directory.automatic, true);
+      action('atlas_settings.check_now', async () => {
         const date = await directory.refresh();
         node('p', t('seasons.checked') + ' · ' + date);
       });
@@ -151,9 +159,14 @@ async function start(client, vault) {
     locked.add('locked');
     dismiss();
     const access = account.access;
-    if (navigator.onLine && access) request('/auth/v1/logout?scope=local', {}, access).catch(() => {});
+
     try {
       await alerts.stop();
+      if (navigator.onLine && access)
+        await Promise.race([
+          request('/auth/v1/logout?scope=local', {}, access).catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 3000)),
+        ]);
     } finally {
       client.close();
     }
@@ -255,7 +268,7 @@ async function start(client, vault) {
     openProfile: () => false,
     weeklyDestination: () => '',
     closeGroupBoard: () => window.handleBack?.(),
-    addedWaters: () => '[]',
+    addedWaters: () => JSON.stringify(directory.installed().added || []),
     fieldKind: () => '',
     fieldWater: () => '',
   };
@@ -280,6 +293,11 @@ async function start(client, vault) {
   const { setWebpEncoder } = await import('./photo.js');
   setWebpEncoder(encodeWebp);
   app = await import('./app.js');
+  window.addEventListener('atlas-additions', () => {
+    const count = directory.installed().added?.length;
+    if (count) alertUser(t('alerts.added').replace('{count}', String(count)));
+  });
+  directory.automatic();
   offline(status);
   setTimeout(() => screenOn().catch(() => {}), 0);
 }
@@ -287,6 +305,7 @@ async function start(client, vault) {
 async function launch(lock) {
   if (!lock) {
     page('busy');
+    if (code) input('code', 'text', code).readOnly = true;
     action('retry', () => location.reload());
     return;
   }

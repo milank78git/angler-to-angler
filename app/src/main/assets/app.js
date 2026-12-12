@@ -366,3 +366,19 @@ export function openGroupBoard(groupId, groupName) {
 export function activeRules() {
   return catalog.pack;
 }
+
+/** Let a host compare the same provider identities used by the atlas's additions filter. */
+export function waterIdentities() {
+  return catalog.waterDirectory?.waters.map((water) =>
+    water.code ? water.provider + ':' + water.code : water.key,
+  );
+}
+
+/** Use the regular discard guard when opening an atlas update from a notification. */
+export function showNewWaters(keys) {
+  nav.leave(() => {
+    nav.area = 'waters';
+    nav.stacks.set('waters', [{ page: 'waters', additions: new Set(keys) }]);
+    nav.show();
+  });
+}
