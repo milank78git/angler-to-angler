@@ -9,8 +9,9 @@ import { atlasMap } from './world-map.js';
 import { attachFishingHours } from './water-hours.js';
 import {
   attachFishingMethods,
+  closureHtml,
+  filterWatersByMethod,
   fishingMethods,
-  matchesFishingMethods,
   watchFishingDay,
 } from './water-methods.js';
 import { attachWaterPhoto } from './water-photo.js';
@@ -234,6 +235,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
       ${button('saved', t('waters.favorites'), '', 'bookmark')}</div><span class="count" id="found" role="status"></span></div></div>
     <button id="water-method-more" type="button" class="secondary" hidden></button>
     <p id="water-method-message" role="status" hidden></p>
+    <button id="water-method-browse" type="button" class="secondary" hidden></button>
     <button id="water-method-settings" type="button" class="secondary" hidden>${esc(t('common.water_atlas_updates'))}</button>
     ${route.additions ? '<p class="meta">' + t('alerts.waters') + ' · ' + button('clear-additions', t('common.all'), 'secondary') + '</p>' : ''}
       <section id="atlas-world" class="surface" hidden></section><div id="waters" class="water-list"></div>
@@ -416,7 +418,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     results();
   });
   /** Share the reason for an empty search and the appropriate action across the list and map. */
-  function methodFeedback(total, qualified, day, today) {
+  function methodFeedback(candidates, total, qualified, closure, day, today) {
     const count = [t('waters.waters'), total];
     if (qualified && route.includeConditional) {
       count.push(t('methods.conditional'));
@@ -426,20 +428,31 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     const more = by('water-method-more');
     more.hidden = route.includeConditional || !qualified;
     more.textContent = more.hidden ? '' : t('methods.include_conditional') + ' · ' + qualified;
+    const canBrowse = candidates.length > 0 && !total && !qualified;
+    const browse = by('water-method-browse');
+    browse.hidden = !canBrowse;
+    browse.textContent = canBrowse ? t('methods.browse') + ' ·\u00a0' + candidates.length : '';
     const message = by('water-method-message');
-    message.hidden = !!(total || qualified || (!route.method && !route.boatOnly));
+    const missingLocal = !closure && canBrowse && !candidates.some((water) => water.methodRules?.[day]);
     const missingDay =
-      !message.hidden &&
+      missingLocal &&
       (!route.country || route.country === 'CZ') &&
       !atlas.waters.some((water) => water.methodRules?.[day]);
-    message.textContent = message.hidden ? '' : t(missingDay ? 'methods.no_day_data' : 'methods.empty');
+    message.hidden = !closure && !canBrowse;
+    message.classList.toggle('field-warning', !!closure);
+    if (closure) {
+      replaceMarkup(message, closureHtml(closure));
+    } else {
+      message.textContent = message.hidden
+        ? ''
+        : t(missingDay ? 'methods.no_day_data' : missingLocal ? 'methods.no_local_data' : 'methods.empty');
+    }
     by('water-method-settings').hidden = !missingDay || day !== today || !window.Device?.openWaterSettings;
   }
   /** Rebuild the visible results from the current country, query and location filters. */
   function results() {
     const q = Domain.fold(route.query || '');
     const { distances, limit = pageSize } = route;
-    const conditional = new Set();
     const today = Domain.today('Europe/Prague');
     const day = route.methodDay || today;
     by('water-method-day').value = day;
@@ -449,15 +462,20 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
       methodDay: day,
       includeConditional: route.includeConditional,
     };
-    const matches = atlas.waters.filter(
+    const methodActive = route.method || route.boatOnly;
+    const candidates = atlas.waters.filter(
       (w) =>
         (!route.additions || route.additions.has(w.code ? w.provider + ':' + w.code : w.key)) &&
         (!route.country || route.country === w.country) &&
         (!route.favorites || isFavorite(pack, w)) &&
         (!route.parkingOnly || parking[w.key]?.length > 0 || sharedParking.has(w.key)) &&
         matchesWaterType(w, route.waterType) &&
-        matchesWater(w, q) &&
-        matchesFishingMethods(w, methodFilters, conditional),
+        matchesWater(w, q),
+    );
+    const { matches, conditional, closure } = filterWatersByMethod(
+      candidates,
+      methodFilters,
+      waterDirectory.ruleEdition?.rules,
     );
     if (distances)
       matches.sort((a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity));
@@ -496,8 +514,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     by('more-waters').hidden = !!route.mapOpen || matches.length <= limit;
     by('all-waters').setAttribute('aria-pressed', String(!route.favorites));
     by('saved').setAttribute('aria-pressed', String(!!route.favorites));
-    methodFeedback(matches.length, conditional.size, day, today);
-    const methodActive = route.method || route.boatOnly;
+    methodFeedback(candidates, matches.length, conditional.size, closure, day, today);
     replaceMarkup(
       by('waters'),
       shown
@@ -508,11 +525,12 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
             <span class="water-copy"><span class="number">
             ${esc([w.number || w.code, w.country].filter(Boolean).join(' · '))}</span><strong>${esc(w.name)}</strong>
             <span class="sub">${esc(w.area)}${distances?.has(w.id) ? ' · ' + distances.get(w.id).toFixed(1) + ' km' : ''}
-            ${methodActive ? ' · ' + esc(t(conditional.has(w) ? 'methods.conditional' : 'methods.check_conditions')) : ''}
-            </span></span></button>${favoriteButton(pack, w)}</article>`,
+            ${methodActive && !closure ? ' · ' + esc(t(conditional.has(w) ? 'methods.conditional' : 'methods.check_conditions')) : ''}
+            </span>${closure ? '<span class="water-closure">' + esc(t('fish-catalogue.closed.season')) + '</span>' : ''}
+            </span></button>${favoriteButton(pack, w)}</article>`,
         )
         .join('') ||
-        (methodActive
+        (methodActive && candidates.length
           ? ''
           : emptyState(
               route.favorites ? 'bookmark' : 'search',
@@ -593,6 +611,11 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     by('water-method-conditional').checked = true;
     changeMethods();
   });
+  bind('water-method-browse', () => {
+    by('water-method').value = '';
+    by('water-boat').checked = false;
+    changeMethods();
+  });
   by('water-method-day').onchange = () => {
     route.methodDay = by('water-method-day').value || undefined;
     changeMethods();
@@ -616,9 +639,9 @@ function waterActions() {
 }
 
 /** Connect the detail controls to the selected water's stable identity. */
-function bindWaterActions(nav, water, view) {
+function bindWaterActions(nav, water, view, rules) {
   attachFishingHours(by('water-hours'), water, view);
-  attachFishingMethods(by('water-methods'), water, view);
+  attachFishingMethods(by('water-methods'), water, view, rules);
   bind('new-trip', () => nav.open('newTrip', { water: water.id }));
   bind('open-rules', () => nav.open('waterRules', { id: water.id }));
   if (window.Device?.groupSharingOnly?.()) {
@@ -718,7 +741,7 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
         '</h2><div id="water-reports"></div></section>',
     );
     bindBack(nav);
-    bindWaterActions(nav, site, view);
+    bindWaterActions(nav, site, view, waterDirectory.ruleEdition?.rules);
     attachWaterPhoto(by('water-photo'), site, bundled, feature, view);
     attachAtlasMap(by('atlas-map'), site, waterDirectory, view, feature);
     if (window.Device?.groupSharingOnly?.()) by('water-reports').parentElement.hidden = true;
@@ -740,7 +763,7 @@ export function waterScreen({ view, pack, rivers, nav, waterDirectory }) {
     }</section></div>${waterActions()}`,
   );
   bindBack(nav);
-  bindWaterActions(nav, site, view);
+  bindWaterActions(nav, site, view, waterDirectory.ruleEdition?.rules);
   attachWaterPhoto(by('water-photo'), site, bundled, feature, view);
   attachAtlasMap(by('atlas-map'), site, waterDirectory, view, feature, w);
   const waterKey = site.key;

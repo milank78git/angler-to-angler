@@ -1,4 +1,6 @@
 import { today } from './domain.js';
+import { seasonalDay } from './fish-catalogue.js';
+import { sharedWaterClosure } from './fish-rules.js';
 import { displayDay, esc, link, t } from './ui.js';
 import { replaceMarkup } from './markup.js';
 
@@ -58,6 +60,40 @@ export function matchesFishingMethods(
   return includeConditional === true;
 }
 
+// Techniques listed for Czech trout waters in § 17 of Decree 197/2004.
+// https://mze.gov.cz/public/portal/mze/legislativa/vap57781-8191
+// This only scopes closed-season browsing. It cannot grant local or dated permission.
+const troutTechniques = new Set(['fly', 'spinning', 'float', 'bottom']);
+
+/** Separate waters displayed for planning from verified permission matches on the selected day. */
+export function filterWatersByMethod(candidates, filters, rules) {
+  const conditional = new Set();
+  const { method, methodDay, boatOnly } = filters;
+  const active = !!(method || boatOnly);
+  const matches = active
+    ? candidates.filter((water) => matchesFishingMethods(water, filters, conditional))
+    : candidates;
+  if (active && (matches.length || conditional.size)) return { matches, conditional };
+  const closure = sharedWaterClosure(rules, candidates, methodDay);
+  if (closure && candidates[0].trout && !boatOnly && troutTechniques.has(method)) {
+    // Closed waters normally have no RIS table. Never reinstate a local prohibition or an invalid row.
+    const closed = candidates.filter((water) => !Object.hasOwn(water.methodRules ?? {}, methodDay));
+    return { matches: closed, conditional, closure };
+  }
+  return { matches, conditional, closure };
+}
+
+/** Show the same reviewed closure and authority in the atlas and the offline water detail. */
+export function closureHtml({ period, source }) {
+  return (
+    esc(t('methods.closed_all')) +
+    '<br><strong>' +
+    esc(period.map(seasonalDay).join(' – ')) +
+    '</strong> ' +
+    link(source.url, source.title)
+  );
+}
+
 /** Refresh dated decisions at an hourly boundary and after Android resumes; detach with the view. */
 export function watchFishingDay(view, render) {
   let timer;
@@ -83,18 +119,28 @@ export function watchFishingDay(view, render) {
 }
 
 /** Present published decisions and their full local, bait and gear qualifications offline. */
-export function attachFishingMethods(host, water, view) {
-  if (!water.methodRules) return;
+export function attachFishingMethods(host, water, view, nationalRules = null) {
+  if (!water.methodRules && !(nationalRules && water.country === 'CZ' && typeof water.trout === 'boolean'))
+    return;
   watchFishingDay(view, () => {
     const day = view.route?.methodDay || today(water.zone || 'Europe/Prague');
     const rules = methodRulesForDay(water, day);
-    host.hidden = !Object.keys(rules).length;
+    const entries = Object.entries(rules);
+    const closure = !entries.length && sharedWaterClosure(nationalRules, [water], day);
+    host.hidden = !entries.length && !closure;
+    if (closure) {
+      replaceMarkup(
+        host,
+        `<h2>${esc(t('methods.title'))} · ${esc(displayDay(day))}</h2><p class="field-warning">${closureHtml(closure)}</p>`,
+      );
+      return;
+    }
     replaceMarkup(
       host,
       host.hidden
         ? ''
         : `<h2>${esc(t('methods.title'))} · ${esc(displayDay(day))}</h2>` +
-            Object.entries(rules)
+            entries
               .map(
                 ([key, rule]) =>
                   `<details><summary>${esc(t('methods.' + key))} · ${esc(t('methods.' + rule.status))}</summary>` +
