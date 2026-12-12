@@ -143,6 +143,8 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
   );
   const atlas = { ...pack, waters: ordered };
   const { route } = view;
+  // RIS often qualifies every permission with rig or bait rules. Respect an explicit strict search on return.
+  route.includeConditional ??= true;
   if (!parking && route.parkingOnly) {
     route.parkingOnly = false;
     route.filtersOpen = true;
@@ -218,7 +220,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     <label class="card-option"><input id="water-boat" type="checkbox"${route.boatOnly ? ' checked' : ''}>
       ${esc(t('methods.boat'))}</label>
     <label for="water-method-day">${esc(t('methods.day'))}</label>
-    <input id="water-method-day" type="date" value="${esc(route.methodDay || Domain.today('Europe/Prague'))}">
+    <input id="water-method-day" type="date">
     <label class="card-option"><input id="water-method-conditional" type="checkbox"${route.includeConditional ? ' checked' : ''}>
       ${esc(t('methods.include_conditional'))}</label>
     <p class="meta">${esc(t('methods.coverage'))}</p></fieldset>
@@ -230,6 +232,9 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     <details id="atlas-sources"><summary>${t('seasons.coverage_and_sources')}</summary><div id="water-coverage"></div></details></div>
     <div class="filter-row"><div class="segments">${button('all-waters', t('common.all'))}
       ${button('saved', t('waters.favorites'), '', 'bookmark')}</div><span class="count" id="found" role="status"></span></div></div>
+    <button id="water-method-more" type="button" class="secondary" hidden></button>
+    <p id="water-method-message" role="status" hidden></p>
+    <button id="water-method-settings" type="button" class="secondary" hidden>${esc(t('common.water_atlas_updates'))}</button>
     ${route.additions ? '<p class="meta">' + t('alerts.waters') + ' · ' + button('clear-additions', t('common.all'), 'secondary') + '</p>' : ''}
       <section id="atlas-world" class="surface" hidden></section><div id="waters" class="water-list"></div>
       ${button('more-waters', t('waters.show_more_waters'), 'secondary')}`,
@@ -290,6 +295,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     results();
   };
   bind('atlas-settings', () => window.Device?.openWaterSettings?.());
+  bind('water-method-settings', () => window.Device?.openWaterSettings?.());
   by('home-market').hidden = Boolean(window.Device?.groupSharingOnly?.());
   bind('home-market', () => nav.open('marketShelf'));
   bind('home-fish', () => nav.open('fishCatalogue'));
@@ -409,19 +415,49 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     route.mapOpen = !route.mapOpen;
     results();
   });
+  /** Share the reason for an empty search and the appropriate action across the list and map. */
+  function methodFeedback(total, qualified, day, today) {
+    const count = [t('waters.waters'), total];
+    if (qualified && route.includeConditional) {
+      count.push(t('methods.conditional'));
+      if (qualified !== total) count.push(qualified);
+    }
+    by('found').textContent = count.join(' · ');
+    const more = by('water-method-more');
+    more.hidden = route.includeConditional || !qualified;
+    more.textContent = more.hidden ? '' : t('methods.include_conditional') + ' · ' + qualified;
+    const message = by('water-method-message');
+    message.hidden = !!(total || qualified || (!route.method && !route.boatOnly));
+    const missingDay =
+      !message.hidden &&
+      (!route.country || route.country === 'CZ') &&
+      !atlas.waters.some((water) => water.methodRules?.[day]);
+    message.textContent = message.hidden ? '' : t(missingDay ? 'methods.no_day_data' : 'methods.empty');
+    by('water-method-settings').hidden = !missingDay || day !== today || !window.Device?.openWaterSettings;
+  }
   /** Rebuild the visible results from the current country, query and location filters. */
   function results() {
     const q = Domain.fold(route.query || '');
     const { distances, limit = pageSize } = route;
+    const conditional = new Set();
+    const today = Domain.today('Europe/Prague');
+    const day = route.methodDay || today;
+    by('water-method-day').value = day;
+    const methodFilters = {
+      method: route.method,
+      boatOnly: route.boatOnly,
+      methodDay: day,
+      includeConditional: route.includeConditional,
+    };
     const matches = atlas.waters.filter(
       (w) =>
         (!route.additions || route.additions.has(w.code ? w.provider + ':' + w.code : w.key)) &&
         (!route.country || route.country === w.country) &&
         (!route.favorites || isFavorite(pack, w)) &&
         (!route.parkingOnly || parking[w.key]?.length > 0 || sharedParking.has(w.key)) &&
-        matchesFishingMethods(w, route) &&
         matchesWaterType(w, route.waterType) &&
-        matchesWater(w, q),
+        matchesWater(w, q) &&
+        matchesFishingMethods(w, methodFilters, conditional),
     );
     if (distances)
       matches.sort((a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity));
@@ -450,7 +486,7 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
               !!route.parkingOnly,
               route.method,
               route.boatOnly,
-              route.methodDay,
+              day,
               route.includeConditional,
               route.waterType,
             ]),
@@ -460,7 +496,8 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
     by('more-waters').hidden = !!route.mapOpen || matches.length <= limit;
     by('all-waters').setAttribute('aria-pressed', String(!route.favorites));
     by('saved').setAttribute('aria-pressed', String(!!route.favorites));
-    by('found').textContent = t('waters.waters') + ' · ' + matches.length;
+    methodFeedback(matches.length, conditional.size, day, today);
+    const methodActive = route.method || route.boatOnly;
     replaceMarkup(
       by('waters'),
       shown
@@ -471,23 +508,23 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
             <span class="water-copy"><span class="number">
             ${esc([w.number || w.code, w.country].filter(Boolean).join(' · '))}</span><strong>${esc(w.name)}</strong>
             <span class="sub">${esc(w.area)}${distances?.has(w.id) ? ' · ' + distances.get(w.id).toFixed(1) + ' km' : ''}
-            ${route.method || route.boatOnly ? ' · ' + esc(t('methods.check_conditions')) : ''}
+            ${methodActive ? ' · ' + esc(t(conditional.has(w) ? 'methods.conditional' : 'methods.check_conditions')) : ''}
             </span></span></button>${favoriteButton(pack, w)}</article>`,
         )
         .join('') ||
-        emptyState(
-          route.favorites ? 'bookmark' : 'search',
-          route.favorites && !q && !route.parkingOnly && !route.method && !route.boatOnly && !route.waterType
-            ? t('waters.no_favorites_yet')
-            : t('waters.no_matching_water'),
-          route.method || route.boatOnly
-            ? t('methods.empty')
-            : route.parkingOnly
-              ? t('parking.filter_empty')
-              : route.favorites && !q
-                ? t('waters.use_the_bookmark_beside_a_water_to')
-                : t('waters.try_another_number_name_or_town'),
-        ),
+        (methodActive
+          ? ''
+          : emptyState(
+              route.favorites ? 'bookmark' : 'search',
+              route.favorites && !q && !route.parkingOnly && !route.waterType
+                ? t('waters.no_favorites_yet')
+                : t('waters.no_matching_water'),
+              route.parkingOnly
+                ? t('parking.filter_empty')
+                : route.favorites && !q
+                  ? t('waters.use_the_bookmark_beside_a_water_to')
+                  : t('waters.try_another_number_name_or_town'),
+            )),
     );
     waterButtons('[data-water]').forEach(
       (b) => (b.onclick = () => nav.open('water', { id: b.dataset.water, methodDay: route.methodDay })),
@@ -552,17 +589,17 @@ export async function listWaters({ view, pack, nav, waterDirectory }) {
   };
   by('water-boat').onchange = changeMethods;
   by('water-method-conditional').onchange = changeMethods;
+  bind('water-method-more', () => {
+    by('water-method-conditional').checked = true;
+    changeMethods();
+  });
   by('water-method-day').onchange = () => {
     route.methodDay = by('water-method-day').value || undefined;
-    by('water-method-day').value = route.methodDay || Domain.today('Europe/Prague');
     changeMethods();
   };
   by('atlas-sources').hidden = !route.country;
   replaceMarkup(by('water-coverage'), coverage(waterDirectory, route.country));
-  watchFishingDay(view, () => {
-    by('water-method-day').value = route.methodDay || Domain.today('Europe/Prague');
-    results();
-  });
+  watchFishingDay(view, results);
   if (route.parkingOnly) loadSharedParking();
 }
 /** Render the actions available on this water's detail screen. */
