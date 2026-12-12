@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { connectJournal } from './journal-connection.mjs';
 import { webviewControls } from './webview-controls.mjs';
 import { waterOnPhone } from './water-on-device.mjs';
 import { evidenceOnPhone } from './evidence-on-device.mjs';
@@ -12,31 +13,7 @@ const [pkg, stage, dir] = process.argv.slice(2);
 const adb = (...args) => execFileSync('adb', args, {encoding:'utf8', timeout:12000}).trim();
 const fixtureFile = join(dir,'journal-device.json');
 
-async function connect() {
-  let port, attachedPid;
-  for (let attempt=0; attempt<90; attempt++) {
-    try {
-      const pid = adb('shell','pidof',pkg);
-      if (!pid) throw Error('Starting Android process');
-      if (pid !== attachedPid) {
-        if (port) adb('forward', '--remove', 'tcp:' + port);
-        port = adb('forward','tcp:0','localabstract:webview_devtools_remote_'+pid);
-        attachedPid = pid;
-      }
-      const targets = await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
-      const target = targets.find(t => t.url === 'https://journal.invalid/index.html');
-      if (target) {
-        const socket = new WebSocket(target.webSocketDebuggerUrl);
-        await new Promise((resolve,reject) => { socket.onopen=resolve; socket.onerror=reject; });
-        return {port,socket};
-      }
-    } catch { /* The app may still be opening its first authenticated WebView. */ }
-    await delay(400);
-  }
-  throw Error('Authenticated journal did not open for '+pkg);
-}
-
-const {port,socket} = await connect();
+const {port,socket} = await connectJournal(pkg, adb);
 let sequence=0;
 function command(method,params) {
   const id=++sequence;

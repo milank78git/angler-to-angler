@@ -18,9 +18,10 @@ def sign_in(package, identity, fresh=False):
     ui.launch(package)
     # The sign-in screen may already contain an email after a cold restart.
     if fresh:
-        ui.enter('account.email', identity[0])
-    ui.enter('account.password', identity[1])
-    ui.tap('common.sign_in', 'android.widget.Button')
+        ui.enter('account.email', identity[0], package=package)
+    ui.enter('account.password', identity[1], package=package)
+    ui.tap('common.sign_in', 'android.widget.Button', package=package)
+    ui.wait_for_journal(package, fresh=fresh)
 
 
 def notification(package, expected):
