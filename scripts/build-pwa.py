@@ -58,6 +58,23 @@ def build(out):
         if (out/file.name).exists():
             raise SystemExit(f'Cannot overwrite shared file {file.name}')
         shutil.copyfile(file, out/file.name)
+    # Keep Android guidance out of the web build. Reuse translated commands for each platform flow.
+    labels = json.loads((out/'web-strings.json').read_text())
+    for locale in json.loads((out/'ui-locales.json').read_text()):
+        path = out/f'strings-{locale}.json'
+        entries = json.loads(path.read_text())
+        web = labels[locale]
+        entries['license.permission_info'] = web['alerts'] + ' · ' + web['calendar']
+        entries['license.allow'] = web['alerts']
+        entries['help-topics.accounts.steps.2'] = ' '.join([
+            entries['account.set_or_reset_password'], '→', entries['account.send_password_setup_link'],
+            '→', web['code'], entries['account.for_account_correction_access_or_deletion_contact']])
+        entries['help-topics.share.steps.1'] = ' '.join([
+            entries['share_card.your_card_includes_the_species_choose_any'],
+            entries['share_card.share_via_another_app'], '/', entries['common.fishing_groups']])
+        entries['help-topics.start.steps.3'] = web['account'] + ' → ' + ' · '.join([
+            entries['settings.large'], entries['settings.screen_on'], entries['alerts.nearby'], web['alerts']])
+        path.write_text(json.dumps(entries,ensure_ascii=False),encoding='utf-8')
     encoder = ROOT/'node_modules/@jsquash/webp'
     for src, dst in [('meta.js','webp-options.js'),('codec/enc/webp_enc.js','webp_enc.js'),
                      ('codec/enc/webp_enc.wasm','webp_enc.wasm'),('LICENSE','webp-license.txt')]:

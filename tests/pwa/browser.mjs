@@ -176,6 +176,27 @@ try {
       }
       await page.goto(url);
       await page.waitForSelector('input[type=email]');
+      if (!remote) {
+        const locales = JSON.parse(await readFile(join(root, 'ui-locales.json'), 'utf8'));
+        const labels = JSON.parse(await readFile(join(root, 'web-strings.json'), 'utf8'));
+        assert.deepEqual(Object.keys(labels).sort(), [...locales].sort());
+        await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, {
+          timeout: 45000,
+        });
+        for (const language of [...locales.filter((l) => l !== 'cs'), 'cs']) {
+          await page.evaluate((code) => localStorage.setItem('angler.language', code), language);
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('input[type=email]');
+          assert.equal(await page.getAttribute('html', 'lang'), language);
+          assert.equal(await page.locator('#access .hint').first().textContent(), labels[language].install);
+          const webCopy = await page.evaluate(async (keys) => {
+            const { t } = await import('./panel.js');
+            return Object.fromEntries(keys.map((k) => [k, t(k)]));
+          }, Object.keys(labels.en));
+          assert.deepEqual(webCopy, labels[language]);
+        }
+        console.log(engine.name(), 'passed all', locales.length, 'installed language packs');
+      }
       if (process.env.PWA_SCREENSHOTS)
         await page.screenshot({ path: join(tmpdir(), engine.name() + '-login.png') });
       await page.fill('input[type=email]', email);
@@ -246,6 +267,7 @@ try {
         await page.click('[data-action="groups.create_a_group"]');
       }
       await page.click('#access button.primary:has-text("River")');
+      assert.ok(await page.locator('[data-action="public_cards.revoke_link"]').isVisible());
       await page.click('[data-action="groups.member_list"]');
       await page.getByText('Trout', { exact: false }).first().waitFor();
       await page.keyboard.press('Escape');

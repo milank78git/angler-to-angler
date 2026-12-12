@@ -173,6 +173,7 @@ export function reminders(config, client, vault, request, preferences) {
     }
     state.push = true;
     await save();
+    window.refreshLicense?.();
     await settings();
   }
   /** Cancel local delivery even if the server is currently unavailable. */
@@ -190,6 +191,7 @@ export function reminders(config, client, vault, request, preferences) {
     }
     state.push = false;
     await save();
+    window.refreshLicense?.();
   }
   /** Register favourite waters only after opting in and revoke previous watch keys on opt-out. */
   async function toggle(kind, on) {
@@ -271,7 +273,8 @@ export function reminders(config, client, vault, request, preferences) {
     stop,
     methods: {
       licenseMessage,
-      licenseNotificationsEnabled: () => true,
+      licenseNotificationsEnabled: () =>
+        Boolean(state.push && globalThis.Notification?.permission === 'granted'),
       enableLicenseNotifications: () => settings(),
       photoReminderDates: (raw) => {
         if (JSON.stringify(state.photos) === raw) return;

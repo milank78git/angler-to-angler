@@ -40,7 +40,9 @@ def launch(package):
     components = [line.strip() for line in result.splitlines() if line.strip().startswith(package + '/')]
     if len(components) != 1:
         raise AssertionError(f'Expected one launcher for {package}, found {components}')
-    shell('am', 'start', '-W', *selector, '-n', components[0])
+    result = shell('am', 'start', '-W', *selector, '-n', components[0])
+    if not re.search(r'^Status: ok\s*$', result, re.MULTILINE):
+        raise RuntimeError('Android did not confirm the launch of ' + package)
 
 
 def read_window(key):
@@ -105,7 +107,11 @@ def control(key, field=None, optional=False, visible_text=None, actionable=False
         time.sleep(.25)
     if not optional:
         known = visible_controls(window, package)
-        raise RuntimeError(f'Android control unavailable for {package}: {key}. Visible controls: {", ".join(known)}')
+        # Only identify the foreground package. Never expose labels, login details or deep links.
+        packages = sorted({n.get('package') for n in window.iter('node')
+                           if re.fullmatch(r'[A-Za-z0-9_.]+', n.get('package', ''))})
+        raise RuntimeError(f'Android control unavailable for {package}: {key}. '
+                           f'Visible controls: {", ".join(known)}. Window packages: {", ".join(packages)}')
 
 
 def tap(key, field=None, optional=False, visible_text=None, *, package=PACKAGE):

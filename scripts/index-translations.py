@@ -243,8 +243,8 @@ def check(show_coverage=False, against=None):
         validate_guide(locale, entries, english, guide_keys, guide_steps, hint_keys)
 
     web = read(ROOT / "web/pwa/web-strings.json")
-    if not {"en", "cs"}.issubset(web) or not set(web).issubset(EU_LANGUAGES):
-        raise ValueError("Invalid browser languages")
+    if set(web) != EU_LANGUAGES:
+        raise ValueError("Expected browser labels in all 24 application languages")
     for language, messages in web.items():
         if messages.keys() != web["en"].keys() or any(
                 not isinstance(message, str) or not message.strip() or "<" in message

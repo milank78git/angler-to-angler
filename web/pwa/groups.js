@@ -1,3 +1,4 @@
+import { legalLanguageNote, languageTag } from './i18n.js';
 import { page, node, input, action, error, t, dismiss } from './panel.js';
 /** Accept only formats issued by the Android client. */
 export function invitation(value) {
@@ -45,7 +46,12 @@ export function groupPages(rpc, account, back, share, board) {
         const control = action(allowed ? 'age.allow' : 'age.withdraw', async () => {
           if (
             !confirm(
-              item.name + ' · ' + item.groupName + '\n' + t(allowed ? 'age.grant_info' : 'age.withdraw_info'),
+              item.name +
+                ' · ' +
+                item.groupName +
+                '\n' +
+                t(allowed ? 'age.grant_info' : 'age.withdraw_info') +
+                legalLanguageNote(),
             )
           )
             return;
@@ -95,6 +101,13 @@ export function groupPages(rpc, account, back, share, board) {
         board(group);
       });
     if (owner) {
+      /** Revoke any previously issued invitation, including after a restart. */
+      async function revoke() {
+        if (!confirm(name + '\n' + t('public_cards.revoke_link'))) return;
+        await rpc('group_revoke', { group_id });
+        await list();
+      }
+      action('public_cards.revoke_link', revoke);
       action('groups.member_list', () => members(group));
       action('groups.issue_invitation', async () => {
         if (!confirm(t('groups.the_code_lasts_24_hours_a_new'))) return;
@@ -105,10 +118,7 @@ export function groupPages(rpc, account, back, share, board) {
         action('groups.share_code', () =>
           share('https://milank78git.github.io/angler-to-angler/invite/#' + code, ''),
         );
-        action('public_cards.revoke_link', async () => {
-          await rpc('group_revoke', { group_id });
-          detail(group);
-        });
+        action('public_cards.revoke_link', revoke);
       });
     }
     action(owner ? 'groups.dissolve_group' : 'groups.leave_group', async () => {
@@ -145,9 +155,22 @@ export function groupPages(rpc, account, back, share, board) {
     const result = await rpc(tips ? 'group_tips' : 'group_catches', { group_id, before_position: cursor });
     if (!active()) return;
     action('common.refresh', () => posts(group, tips));
-    for (const item of tips ? result.tips : result.items) {
-      node('p', item.author + ' · ' + (tips ? new Date(item.postedAt).toLocaleString() : item.day));
-      node('p', tips ? item.text : item.species + (item.mm == null ? '' : ' · ' + item.mm / 10 + ' cm'));
+    const rows = tips ? result.tips : result.items;
+    if (!rows.length) node('p', t(tips ? 'common.no_tips_here_yet' : 'age.empty_catches'));
+    for (const item of rows) {
+      node(
+        'p',
+        item.author + ' · ' + (tips ? new Date(Number(item.postedAt)).toLocaleString(languageTag) : item.day),
+      );
+      node(
+        'p',
+        tips
+          ? item.text
+          : item.species +
+              (item.mm == null
+                ? ''
+                : ' · ' + new Intl.NumberFormat(languageTag).format(item.mm / 10) + ' cm'),
+      );
       if (!tips && item.photo) {
         const image = node('img');
         image.src = 'data:image/webp;base64,' + item.photo;
