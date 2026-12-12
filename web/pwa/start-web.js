@@ -274,6 +274,9 @@ async function start(client, vault) {
     if (event.persisted) lock();
   });
   navigator.storage?.persist?.().catch(() => {});
+  const { Journal } = await import('./journal.js');
+  const { binaryPhotos } = await import('./photo-storage.js');
+  Object.assign(Journal, binaryPhotos(Journal));
   const { setWebpEncoder } = await import('./photo.js');
   setWebpEncoder(encodeWebp);
   app = await import('./app.js');

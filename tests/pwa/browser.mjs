@@ -1,0 +1,249 @@
+import { fixture, register, restore } from './stack.mjs';
+import { chromium, webkit } from 'playwright';
+import assert from 'node:assert/strict';
+import { createServer as tls } from 'node:https';
+import { createServer } from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { once } from 'node:events';
+
+const root = await mkdtemp(join(tmpdir(), 'angler-browser-'));
+const user = '12345678-1234-4123-a123-123456789012';
+const email = 'angler@example.invalid',
+  password = 'synthetic-field-journal';
+const remote = process.argv.includes('--stack') ? await fixture(email, password) : null;
+const staging = await mkdtemp(join(tmpdir(), 'angler-tls-'));
+execFileSync(
+  'openssl',
+  [
+    'req',
+    '-x509',
+    '-newkey',
+    'rsa:2048',
+    '-nodes',
+    '-days',
+    '1',
+    '-subj',
+    '/CN=127.0.0.1',
+    '-addext',
+    'subjectAltName=IP:127.0.0.1',
+    '-keyout',
+    join(staging, 'key'),
+    '-out',
+    join(staging, 'cert'),
+  ],
+  { stdio: 'ignore' },
+);
+const calls = [];
+const profile = { id: user, ageBand: 'adult', current: true, name: 'Trout' };
+const session = {
+  user: { id: user, email, email_confirmed_at: '2026-01-01' },
+  access_token: 'access-fixture',
+  refresh_token: 'refresh-fixture',
+  expires_in: 3600,
+};
+let disconnected = false;
+const api = tls(
+  { key: await readFile(join(staging, 'key')), cert: await readFile(join(staging, 'cert')) },
+  async (req, res) => {
+    if (disconnected) return req.socket.destroy();
+    const path = req.url.split('?')[0].split('/').pop();
+    const headers = {
+      'access-control-allow-origin': url.slice(0, -1),
+      'access-control-allow-headers': 'apikey,authorization,content-type',
+      'access-control-allow-methods': 'GET,POST,PUT,OPTIONS',
+      'Content-Type': 'application/json',
+    };
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, headers);
+      res.end();
+      return;
+    }
+    calls.push(path);
+    if (remote) return remote(req, res, headers);
+    const values = {
+      settings: { external: {} },
+      token: session,
+      angler_registration_profile: profile,
+      angler_journal_sync: { enabled: false },
+      angler_my_details: { reminder: 'off' },
+      angler_groups: { ageBand: 'adult', groups: [{ owner: true, id: user, name: 'River', memberCount: 1 }] },
+      angler_group_members: { items: [], ownerName: 'Trout' },
+    };
+    res.writeHead(200, headers);
+    res.end(JSON.stringify(values[path] ?? {}));
+  },
+);
+api.listen(0, '127.0.0.1');
+await once(api, 'listening');
+const origin = 'https://127.0.0.1:' + api.address().port;
+const server = createServer(async (req, res) => {
+  if (disconnected) return req.socket.destroy();
+  const path = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
+  const mime = {
+    '.html': 'text/html',
+    '.js': 'text/javascript',
+    '.mjs': 'text/javascript',
+    '.css': 'text/css',
+    '.json': 'application/json',
+    '.webmanifest': 'application/manifest+json',
+    '.wasm': 'application/wasm',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.webp': 'image/webp',
+  };
+  try {
+    if (!/^[a-zA-Z0-9._/-]+$/.test(path) || path.includes('..')) throw Error();
+    const data = await readFile(join(root, path));
+    res.writeHead(200, { 'Content-Type': mime[extname(path)] || 'text/plain', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+});
+execFileSync('python3', ['scripts/build-pwa.py', root], {
+  env: {
+    ...process.env,
+    ANGLER_ACCOUNT_CONFIG_FILE: '',
+    ANGLER_ACCOUNT_CONFIG: JSON.stringify({
+      url: origin,
+      publishableKey: 'sb_publishable_synthetic',
+      deploymentCs: 'Test',
+      deploymentEn: 'Test',
+    }),
+  },
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const url = 'http://127.0.0.1:' + server.address().port + '/';
+try {
+  for (const engine of [chromium, webkit]) {
+    if (process.env.ENGINE && process.env.ENGINE !== engine.name()) continue;
+    const browser = await engine.launch(
+      engine === chromium && process.env.CHROME ? { executablePath: process.env.CHROME } : {},
+    );
+    const context = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      locale: 'cs-CZ',
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      geolocation: { latitude: 49.9, longitude: 14.5, accuracy: 10 },
+      permissions: ['geolocation'],
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    const errors = [];
+    calls.length = 0;
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on(
+      'requestfailed',
+      (r) => !disconnected && console.log('failed', r.url().split('?')[0], r.failure()?.errorText),
+    );
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && !disconnected) console.log(msg.text().slice(0, 200));
+    });
+    try {
+      await page.goto(url);
+      await page.fill('input[type=email]', email);
+      await page.fill('input[type=password]', password);
+      await page.click('[data-action="common.sign_in"]');
+      if (remote) await register(page);
+      await page.waitForSelector('#atlas-settings');
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, {
+        timeout: 45000,
+      });
+      assert.ok(calls.includes('angler_registration_profile'));
+      assert.equal(
+        await page.evaluate(() => JSON.stringify(localStorage).includes('refresh-fixture')),
+        false,
+      );
+      await page.click('#atlas-settings');
+      await page.click('[data-action="common.fishing_groups"]');
+      if (remote) {
+        await page.click('[data-action="groups.create_a_group"]');
+        await page.fill('input[name="groups.group_name_2_60_characters"]', 'River');
+        await page.click('[data-action="groups.create_a_group"]');
+      }
+      await page.click('#access button.primary:has-text("River")');
+      await page.click('[data-action="groups.member_list"]');
+      await page.getByText('Trout', { exact: false }).first().waitFor();
+      await page.keyboard.press('Escape');
+      const codec = await page.evaluate(async () => {
+        const { encodeWebp } = await import('./media.js');
+        const image = new ImageData(12, 12);
+        image.data.fill(255);
+        const result = await encodeWebp(image);
+        return await result.slice(8, 16).text();
+      });
+      assert.equal(codec, 'WEBPVP8 ');
+      // WebKit's protocol-level offline switch also disables SW navigation. Disconnect both test origins instead.
+      disconnected = true;
+      if (engine === chromium) await context.setOffline(true);
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.fill('input[type=password]', 'incorrect');
+      await page.click('[data-action="account.open_journal"]');
+      await page.waitForSelector('#access [role=alert]');
+      assert.equal(await page.locator('#tabtrips').count(), 0);
+      await page.fill('input[type=password]', password);
+      await page.click('[data-action="account.open_journal"]');
+      await page.waitForSelector('#atlas-settings');
+      await page.click('#tabtrips');
+      await page.click('#add-trip');
+      await page.fill('#water-search', 'Offline pond');
+      await page.click('#use-water-name');
+      await page.fill('#notes', 'Private notes');
+      await page.click('#form .savebar button');
+      await page.click('#add');
+      await page.fill('#catch-search', 'Kapr');
+      await page.locator('#catch-suggestions [role=option]').first().click();
+      await page.fill('#catch-length', '54');
+      await page.setInputFiles('#photo', join(root, 'fish-192.png'));
+      await page.click('#position-fields summary');
+      await page.click('#gps');
+      await page.waitForFunction(() => document.querySelector('#lat').value !== '');
+      await page.click('#form .savebar button');
+      await page.waitForSelector('#catch-list img');
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.fill('input[type=password]', password);
+      await page.click('[data-action="account.open_journal"]');
+      await page.click('#tabtrips');
+      await page.click('[data-trip]');
+      await page.waitForSelector('#add');
+      assert.match(await page.innerText('#screen'), /Offline pond/);
+      const result = await page.evaluate(async () => {
+        const { Journal } = await import('./journal.js');
+        const trips = await Journal.listTrips();
+        const catches = await Journal.catches(trips[0].id);
+        const photo = await Journal.photo(catches[0].id);
+        return [trips.length, catches.length, catches[0].lengthMm, photo.type, catches[0].position.lat];
+      });
+      assert.deepEqual(result, [1, 1, 540, 'image/jpeg', 49.9]);
+      disconnected = false;
+      if (engine === chromium) await context.setOffline(false);
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      if (remote) await restore(page, browser, url, email, password);
+      assert.deepEqual(errors, []);
+      console.log(
+        engine.name(),
+        'passed login, membership, WebP, offline cold starts, lock, atlas, GPS, catch and photo persistence',
+      );
+    } catch (e) {
+      console.error(engine.name(), errors, calls, (await page.locator('body').innerText()).slice(0, 850));
+      await page.screenshot({ path: join(tmpdir(), engine.name() + '-failure.png') });
+      throw e;
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  server.close();
+  api.close();
+  await rm(staging, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true });
+}

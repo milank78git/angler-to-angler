@@ -29,6 +29,8 @@ export function authenticate(config, request, code, start) {
   /** Only unlock the shared modules after the backend has verified the current subject. */
   async function enter(vault, check = false) {
     const { account } = vault;
+    if (account.origin !== config.url || account.revision !== config.revision)
+      return login('account.offline_expired');
     const client = connect(request, account, vault.save, () => {
       vault.forget();
       document.body.classList.add('locked');

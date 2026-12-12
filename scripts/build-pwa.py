@@ -37,7 +37,7 @@ def build(out):
     config = out/'account-config.json'
     subprocess.run([sys.executable, ROOT/'scripts/account-config.py', config], check=True)
     data = json.loads(config.read_text())
-    if not re.fullmatch(r'https://[a-z0-9][a-z0-9.-]*[a-z0-9]', data.get('url', '')):
+    if not re.fullmatch(r'https://[a-z0-9][a-z0-9.-]*[a-z0-9](:[0-9]{1,5})?', data.get('url', '')):
         raise SystemExit('A public HTTPS account configuration is required')
     pin = os.environ.get('ANGLER_ATLAS_PUBLIC_KEY', '')
     if pin and len(base64.b64decode(pin, validate=True)) != 91:
@@ -65,7 +65,7 @@ def build(out):
     icons(out)
     page = out/'index.html'
     html = page.read_text().replace('src="boot.js"', 'src="start-web.js"')
-    html = html.replace("connect-src 'self';", "worker-src 'self'; connect-src 'self' "+data['url']+
+    html = html.replace("connect-src 'self';", "manifest-src 'self'; worker-src 'self'; connect-src 'self' "+data['url']+
                         " https://raw.githubusercontent.com/milank78git/angler-to-angler/;")
     html = html.replace("script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';")
     page.write_text(html.replace('</head>', '''<link rel="manifest" href="app.webmanifest">
